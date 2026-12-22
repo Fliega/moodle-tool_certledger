@@ -34,6 +34,26 @@ $string['addqr'] = 'QR code';
 $string['addstage'] = 'Add a stage';
 $string['addtext'] = 'Text';
 $string['addtowallet'] = 'Add to a wallet';
+$string['alert'] = 'Alert';
+$string['alert:anchor'] = 'The ledger did not get its time stamp: {$a->problem}';
+$string['alert:certificate'] = 'The certificate "{$a->name}" expires on {$a->until}. Until it is replaced, nothing can be signed with it after that day.';
+$string['alert:certificatebroken'] = 'A certificate cannot be used: {$a->problem}';
+$string['alert:connection'] = 'The connection "{$a->name}" does not work. The page "Connections" shows the reason.';
+$string['alert:issued'] = '{$a->person} issued {$a->count} credentials within an hour.';
+$string['alert:ledger'] = 'The check of the ledger found problems. Number: {$a->count}. The first one: {$a->first}';
+$string['alert:quota'] = 'The issuer "{$a->tenant}" has few prepaid credentials left: {$a->left}.';
+$string['alert:refund'] = 'Payments that have to be returned: {$a->count}. They are on the page "Payments".';
+$string['alert:revoked'] = '{$a->person} revoked {$a->count} credentials within an hour.';
+$string['alertclosed'] = 'The alert is closed.';
+$string['alertdone'] = 'Closed';
+$string['alertopen'] = 'Open';
+$string['alertquota'] = 'Prepaid credentials left';
+$string['alertquota_desc'] = 'Tell staff when a tenant with a quota has fewer credentials left than this. 0 turns this off.';
+$string['alerts'] = 'Alerts';
+$string['alerts_desc'] = 'Unusual actions and problems appear on the page "Alerts". People with the permission "See and close alerts" and administrators also get a message.';
+$string['alertsintro'] = 'Alerts on certificates, connections, quotas, payments and the ledger close when the problem is solved. All others stay open until someone closes them. You cannot close an alert about yourself.';
+$string['alertvolume'] = 'Credentials within an hour';
+$string['alertvolume_desc'] = 'Tell staff when someone issues or revokes more credentials than this within an hour. Credentials that the site issues by itself do not count. 0 turns this off.';
 $string['algorithm'] = 'Algorithm';
 $string['align'] = 'Alignment';
 $string['align:center'] = 'Centre';
@@ -43,6 +63,8 @@ $string['allconnections'] = 'All connections';
 $string['allissuers'] = 'All issuers';
 $string['alltemplates'] = 'All templates';
 $string['amount'] = 'Amount';
+$string['anchorledger'] = 'Time stamps for the ledger';
+$string['anchorledger_desc'] = 'Once a day, the last entry of the ledger gets a time stamp. It proves that the entries up to then were not changed later, not even by someone with access to the database.';
 $string['applecertificateexpiring'] = 'The certificate for Apple Wallet has expired or expires within 30 days. Without a valid certificate, no new passes are made.';
 $string['applep12file'] = 'Apple Wallet: path to the .p12 file';
 $string['applep12file_desc'] = 'Full path on the server of the file with the certificate for a Pass Type ID and its key, from the Apple Developer Program. Keep it outside of the web folder. If this is empty, there are no passes for Apple Wallet.';
@@ -75,6 +97,41 @@ $string['backgroundimage'] = 'Background image';
 $string['backlog'] = 'Start with older credentials';
 $string['backlog_help'] = 'The first file then contains all credentials in the ledger. Otherwise, only credentials that are issued or changed from now on are sent.';
 $string['badtimestamp'] = 'There is a time stamp, but it is not valid.';
+$string['binder'] = 'Binder for auditors';
+$string['binderdocuments'] = 'Include PDF files';
+$string['binderdocuments_help'] = 'Only PDF files that have been made already are included. They contain names.';
+$string['binderintro'] = 'This makes a ZIP file with the credentials of a period, the approvals, the whole ledger and its time stamps. Auditors can check it without access to this site. It contains names of learners and staff, so give it only to those who may see them. The ledger notes that you made it.';
+$string['binderreadme'] = 'Binder for auditors
+
+Site: {$a->site}
+Address: {$a->url}
+Credentials issued from {$a->start} until before {$a->end}: {$a->count}
+Made: {$a->made}
+
+Check of the ledger on the day the binder was made
+Entries: {$a->entries}
+Last hash: {$a->hash}
+Last time stamp: {$a->anchor}
+Result:
+{$a->result}
+
+Files
+credentials.csv: the credentials of the period, also revoked and erased ones
+approvals.csv: who approved them
+people.csv: names of the people who acted in the ledger
+credentials.jsonl: the same credentials exactly as they were hashed
+ledger.jsonl: all entries of the ledger, also those of other periods and issuers. They contain no names
+timestamps: time stamps for entries of the ledger, as in RFC 3161
+documents: PDF files, if they were asked for
+check_binder.py: program that checks all of this without the site
+SHA256SUMS: SHA-256 of every file
+
+How to check
+1. Unpack the ZIP file and run: python3 check_binder.py
+2. Compare the last hash with a value that you got earlier or from someone else. Without one, the program cannot notice a ledger that was written again from the beginning.
+3. Check the time stamps with the certificate of the authority, for example for entry 12:
+openssl ts -verify -data timestamps/12.txt -in timestamps/12.tst -token_in -CAfile authority.pem
+The time in the output of "openssl ts -reply -in timestamps/12.tst -token_in -text" is when that entry existed.';
 $string['bold'] = 'Bold';
 $string['bringforward'] = 'Bring forward';
 $string['cancelorder'] = 'Cancel order';
@@ -90,6 +147,7 @@ $string['certificateuntil'] = 'Certificate valid until';
 $string['certledger:addexternal'] = 'Add own credentials from other issuers';
 $string['certledger:approve'] = 'Approve credentials';
 $string['certledger:checkaccess'] = 'Check by web service whether a credential counts';
+$string['certledger:exportbinder'] = 'Download binders for auditors';
 $string['certledger:issue'] = 'Issue credentials';
 $string['certledger:legalhold'] = 'Place credentials under legal hold';
 $string['certledger:manageconnections'] = 'Manage connections to other systems';
@@ -101,6 +159,7 @@ $string['certledger:orderprints'] = 'Order printed copies';
 $string['certledger:reviewexternal'] = 'Review credentials from other issuers';
 $string['certledger:revoke'] = 'Revoke credentials';
 $string['certledger:updateprints'] = 'Report by web service on orders for printed copies';
+$string['certledger:viewalerts'] = 'See and close alerts';
 $string['certledger:viewledger'] = 'View issued credentials';
 $string['ceucredits'] = 'Credits';
 $string['ceucredits_help'] = 'Continuing education credits (CEU, CPD) that this credential is worth.';
@@ -118,6 +177,7 @@ Options:
 
 Example:
 $ sudo -u www-data php admin/tool/certledger/cli/verify_ledger.php';
+$string['closealert'] = 'Close alert';
 $string['code'] = 'Verification code';
 $string['color'] = 'Colour';
 $string['connectiondeleted'] = 'The connection was deleted.';
@@ -147,6 +207,7 @@ $string['creditsintro'] = 'Credits count in the year in which the credential was
 $string['csvdelimiter'] = 'Separator';
 $string['csvhint'] = 'The first line names the columns. One of them has to be {$a->columns}; other columns are ignored. No more than {$a->max} people in one file.';
 $string['damaged'] = 'The record of this credential does not match the ledger. It may have been changed. Please contact the issuer.';
+$string['decision'] = 'Decision';
 $string['decisionoutdated'] = 'Made before the template was changed. It no longer counts.';
 $string['decisions'] = 'Decisions';
 $string['default:awardedto'] = 'This certifies that';
@@ -187,6 +248,8 @@ $string['error:alreadyissued'] = 'This user already has a valid credential from 
 $string['error:alreadyrequested'] = 'A credential from this template already waits for approval for this user.';
 $string['error:alreadyrevoked'] = 'This credential is already revoked.';
 $string['error:archived'] = 'This template is archived.';
+$string['error:binder'] = 'The ZIP file could not be made. There may not be enough space on the server.';
+$string['error:bindersize'] = 'A binder can have PDF files for at most {$a} credentials. Choose a shorter period.';
 $string['error:busy'] = 'The ledger is busy. Please try again.';
 $string['error:ceucredits'] = 'Enter a number from 0 to 9999.';
 $string['error:connectionurl'] = 'Enter a complete address that starts with https://.';
@@ -227,7 +290,9 @@ $string['error:notheld'] = 'This credential is not under legal hold.';
 $string['error:notpayable'] = 'This renewal cannot be paid now.';
 $string['error:notpdf'] = 'This is not a PDF file.';
 $string['error:nowallet'] = 'This credential cannot be added to this wallet.';
+$string['error:ownalert'] = 'You cannot close an alert about yourself. Someone else has to look at it.';
 $string['error:paymentused'] = 'This payment has already been used or refunded.';
+$string['error:period'] = 'This date has to be after the first one.';
 $string['error:printclosed'] = 'This order can no longer be changed.';
 $string['error:printunknown'] = 'There is no such order, or the status is not "shipped" or "failed".';
 $string['error:proctoringhash'] = 'Enter a SHA-256 value: 64 characters, 0 to 9 and a to f.';
@@ -255,6 +320,7 @@ $string['error:userinactive'] = 'This user account is not active.';
 $string['error:usernotfound'] = 'No user matches.';
 $string['error:validitydays'] = 'Enter a number from 0 to 36500.';
 $string['error:wallet'] = 'This did not work. Please try again later or contact the administrator.';
+$string['event:binder_exported'] = 'Binder for auditors downloaded';
 $string['event:cards_exported'] = 'Data for smartcards downloaded';
 $string['event:connection_created'] = 'Connection created';
 $string['event:connection_deleted'] = 'Connection deleted';
@@ -328,6 +394,7 @@ $string['gracedays'] = 'Grace period (days)';
 $string['gracedays_help'] = 'Number of days after the expiry in which a credential is shown as "In grace period" instead of "Expired". 0 means that there is none. Changes apply to new credentials only.';
 $string['gracesummary'] = 'Grace period: {$a} days';
 $string['graceuntil'] = 'Grace period until';
+$string['gradeof'] = '{$a->course}: {$a->grade} of {$a->max}';
 $string['height'] = 'Height (mm)';
 $string['holder'] = 'Holder';
 $string['holdreleased'] = 'The legal hold has ended.';
@@ -345,7 +412,9 @@ $string['importproblems'] = 'Rows that are left out: {$a}';
 $string['importquota'] = 'The issuer has only {$a} prepaid credentials left. The other rows will be left out.';
 $string['issuecredential'] = 'Issue credential';
 $string['issued'] = 'The credential was issued.';
+$string['issuedfrom'] = 'Issued from';
 $string['issuedon'] = 'Issued on';
+$string['issueduntil'] = 'Issued until';
 $string['issuer'] = 'Issuer';
 $string['issueraddress'] = 'Address of the issuer and its public keys';
 $string['italic'] = 'Italic';
@@ -364,6 +433,9 @@ $string['keywithdrawn'] = 'The key was withdrawn.';
 $string['lastfile'] = 'Last file sent';
 $string['lastorder'] = 'Last order sent';
 $string['ledger'] = 'Issued credentials';
+$string['ledgeranchored'] = 'Last time stamp of the ledger';
+$string['ledgerchecked'] = 'Last check of the ledger';
+$string['ledgerintact'] = 'The ledger is intact.';
 $string['legalhold'] = 'Legal hold';
 $string['lifecycle'] = 'Expiry and renewal';
 $string['line'] = 'Line width (mm)';
@@ -374,6 +446,7 @@ $string['linkedinadd'] = 'Add to LinkedIn';
 $string['logo'] = 'Logo';
 $string['logo_help'] = 'PNG or JPEG file, shown on the verification page. To have it in PDF files, add it to the design of the template.';
 $string['markrefunded'] = 'Mark as refunded';
+$string['message:alertsubject'] = 'New alerts about credentials';
 $string['message:approvals'] = 'Credentials that wait for your approval: {$a->count}
 {$a->url}';
 $string['message:coursesreset'] = 'You can now renew your credential "{$a->credential}" from {$a->issuer}. It expires on {$a->expires}.
@@ -431,6 +504,7 @@ $string['message:revokedsubject'] = 'Credential revoked: {$a->credential}';
 $string['message:vault'] = 'Credentials from other issuers that wait for a review: {$a->count}
 {$a->url}';
 $string['message:waitingsubject'] = 'Credentials are waiting for you';
+$string['messageprovider:alert'] = 'Something about credentials needs your attention';
 $string['messageprovider:approvalneeded'] = 'Credentials wait for your approval or review';
 $string['messageprovider:credentialexpiring'] = 'One of your credentials expires or can be renewed';
 $string['messageprovider:credentialissued'] = 'You received a credential';
@@ -442,6 +516,7 @@ $string['newconnection'] = 'New connection';
 $string['newtemplate'] = 'New template';
 $string['newtenant'] = 'New tenant';
 $string['nextattempt'] = 'Next attempt: {$a}';
+$string['noalerts'] = 'There are no alerts.';
 $string['noconnections'] = 'There are no connections.';
 $string['nocredentials'] = 'You have no credentials yet.';
 $string['nocredits'] = 'Nobody has received credits in this year.';
@@ -524,8 +599,15 @@ $string['privacy:metadata:printservice:recipient'] = 'Name on the parcel';
 $string['privacy:metadata:regulator'] = 'If a connection for files is set up, a regulator or professional body gets a list of new and changed credentials.';
 $string['privacy:metadata:regulator:credential'] = 'Name, issuer, credits, dates, status and code of the credential';
 $string['privacy:metadata:regulator:person'] = 'Name and ID number of the recipient';
-$string['privacy:metadata:timestamp'] = 'If a time stamp authority is set up, it confirms when a PDF file was signed.';
-$string['privacy:metadata:timestamp:hash'] = 'A hash of the signature. It does not say anything about the recipient.';
+$string['privacy:metadata:timestamp'] = 'If a time stamp authority is set up, it confirms when a PDF file was signed and when an entry of the ledger existed.';
+$string['privacy:metadata:timestamp:hash'] = 'A hash of the signature or the entry. It does not say anything about people.';
+$string['privacy:metadata:tool_certledger_alerts'] = 'Alerts for staff about unusual actions and problems';
+$string['privacy:metadata:tool_certledger_alerts:closedby'] = 'Who closed the alert';
+$string['privacy:metadata:tool_certledger_alerts:details'] = 'How many credentials the person issued or revoked';
+$string['privacy:metadata:tool_certledger_alerts:kind'] = 'What the alert is about';
+$string['privacy:metadata:tool_certledger_alerts:timeclosed'] = 'When it was closed';
+$string['privacy:metadata:tool_certledger_alerts:timecreated'] = 'When it was opened';
+$string['privacy:metadata:tool_certledger_alerts:userid'] = 'The member of staff it is about';
 $string['privacy:metadata:tool_certledger_claims'] = 'Personal details of a credential. They are deleted on erasure.';
 $string['privacy:metadata:tool_certledger_claims:disclosure'] = 'The detail itself, such as the name of the recipient';
 $string['privacy:metadata:tool_certledger_claims:name'] = 'Kind of detail';
@@ -591,7 +673,7 @@ $string['privacy:metadata:tool_certledger_prints:timeclosed'] = 'When the order 
 $string['privacy:metadata:tool_certledger_prints:timecreated'] = 'When it was ordered';
 $string['privacy:metadata:tool_certledger_prints:tracking'] = 'Number or address to follow the parcel';
 $string['privacy:metadata:tool_certledger_requests'] = 'Requests for credentials that need approval';
-$string['privacy:metadata:tool_certledger_requests:claims'] = 'User ID of the recipient and reference to a proctoring session. Deleted on erasure.';
+$string['privacy:metadata:tool_certledger_requests:claims'] = 'User ID of the recipient, course grades and reference to a proctoring session. Deleted on erasure.';
 $string['privacy:metadata:tool_certledger_requests:origin'] = 'How the request came about';
 $string['privacy:metadata:tool_certledger_requests:requesterid'] = 'Who asked for the credential';
 $string['privacy:metadata:tool_certledger_requests:status'] = 'What became of the request';
@@ -775,10 +857,12 @@ $string['status:revoked'] = 'Revoked';
 $string['status:sent'] = 'Sent';
 $string['status:shipped'] = 'Shipped';
 $string['status:surplus'] = 'Not needed, refund';
+$string['task:check_ledger'] = 'Check the ledger and get a time stamp for it';
 $string['task:process_lifecycle'] = 'Messages on expiry, and renewal of credentials';
 $string['task:remind_approvers'] = 'Tell approvers and reviewers what waits for them';
 $string['task:send_reports'] = 'Send files with new and changed credentials to regulators';
 $string['task:send_webhooks'] = 'Send webhooks';
+$string['task:watch_ledger'] = 'Look for unusual actions and problems';
 $string['template'] = 'Template';
 $string['templates'] = 'Credential templates';
 $string['tenantcolor'] = 'Colour';
@@ -796,6 +880,8 @@ $string['testsignature'] = 'Test the signature';
 $string['testsignaturedone'] = 'Key, certificate and time stamp work.';
 $string['timestamp'] = 'Time stamp';
 $string['timestampby'] = '{$a->time}, {$a->authority}';
+$string['timestamps'] = 'Time stamps';
+$string['timestamps_desc'] = 'An authority outside of the site confirms when a PDF file was signed, and what the ledger looked like on a day.';
 $string['token'] = 'Token of the other system';
 $string['token_help'] = 'If the other system has given you a token, it is sent in the header "Authorization: Bearer". It is stored encrypted and not shown again. If you leave this empty, a stored token stays as it is.';
 $string['tracking'] = 'Tracking';

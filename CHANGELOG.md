@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+
+- Alerts when someone issues or revokes unusually many credentials, when a quota runs low, when a certificate expires, and when the
+  ledger, a connection or a payment needs attention. Staff see them on a page and get a message.
+- The site checks the whole ledger every night.
+- Time stamps (RFC 3161) for the last entry of the ledger. They show if the ledger is written again from the beginning.
+- Binder for auditors: a ZIP file with credentials, approvals, ledger, time stamps and PDF files, and a program that checks it without
+  the site.
+- Course grades of the learner are frozen with the credential. Staff and auditors see them, the public does not.
+- Time stamps can be set up without signed PDF files.
+- Logos of tenants are readable in dark mode.
+- New capabilities `exportbinder` and `viewalerts`.
+
 ## 0.11.0
 
 - Paid renewal: a template can have a fee that holders pay on the page *My credentials* before they get the next credential. It uses the

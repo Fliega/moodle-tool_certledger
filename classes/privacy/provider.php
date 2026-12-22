@@ -25,6 +25,7 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use tool_certledger\local\alerts\alerts;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\integration\print_orders;
@@ -57,6 +58,7 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $tables = [
+            'tool_certledger_alerts' => ['userid', 'kind', 'details', 'timecreated', 'timeclosed', 'closedby'],
             'tool_certledger_issues' => [
                 'userid', 'code', 'status', 'payload', 'timeissued', 'timeexpires', 'timerevoked',
                 'revocationreason', 'revocationnote', 'filehash', 'statusindex', 'pin', 'pinfailures', 'pinpauseduntil',
@@ -135,12 +137,15 @@ class provider implements
                    AND (EXISTS (SELECT 1 FROM {tool_certledger_issues} i WHERE i.userid = :userid)
                         OR EXISTS (SELECT 1 FROM {tool_certledger_requests} r WHERE r.userid = :recipientid)
                         OR EXISTS (SELECT 1 FROM {tool_certledger_external} e WHERE e.userid = :holderid)
+                        OR EXISTS (SELECT 1 FROM {tool_certledger_alerts} a WHERE a.userid = :aboutid OR a.closedby = :closerid)
                         OR EXISTS (SELECT 1 FROM {tool_certledger_log} l WHERE l.actorid = :actorid))";
         $contextlist->add_from_sql($sql, [
             'level' => CONTEXT_SYSTEM,
             'userid' => $userid,
             'recipientid' => $userid,
             'holderid' => $userid,
+            'aboutid' => $userid,
+            'closerid' => $userid,
             'actorid' => $userid,
         ]);
         return $contextlist;
@@ -158,6 +163,8 @@ class provider implements
         $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_issues} WHERE userid > 0', []);
         $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_requests} WHERE userid > 0', []);
         $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_external}', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_alerts} WHERE userid > 0', []);
+        $userlist->add_from_sql('closedby', 'SELECT closedby FROM {tool_certledger_alerts} WHERE closedby > 0', []);
         $userlist->add_from_sql('actorid', 'SELECT actorid FROM {tool_certledger_log} WHERE actorid > 0', []);
     }
 
@@ -223,6 +230,7 @@ class provider implements
         }
         self::export_requests($userid, $root);
         self::export_external($userid, $root);
+        self::export_alerts($userid, $root);
 
         $actions = [];
         foreach ($DB->get_records('tool_certledger_log', ['actorid' => $userid], 'seq') as $entry) {
@@ -370,6 +378,30 @@ class provider implements
     }
 
     /**
+     * Exports the alerts about a person, and those the person closed.
+     *
+     * @param int $userid
+     * @param string $root
+     */
+    private static function export_alerts(int $userid, string $root): void {
+        global $DB;
+        $alerts = $DB->get_records_select(alerts::TABLE, 'userid = ? OR closedby = ?', [$userid, $userid], 'id');
+        if (!$alerts) {
+            return;
+        }
+        $path = [$root, get_string('alerts', 'tool_certledger')];
+        writer::with_context(\core\context\system::instance())->export_data($path, (object) [
+            'alerts' => array_values(array_map(fn(\stdClass $alert): array => [
+                'text' => alerts::text($alert),
+                'about' => transform::yesno((int) $alert->userid === $userid),
+                'timecreated' => transform::datetime($alert->timecreated),
+                'timeclosed' => $alert->timeclosed ? transform::datetime($alert->timeclosed) : null,
+                'closed' => transform::yesno((int) $alert->closedby === $userid),
+            ], $alerts)),
+        ]);
+    }
+
+    /**
      * Erases the personal details of all credentials.
      *
      * @param \context $context
@@ -405,7 +437,7 @@ class provider implements
     }
 
     /**
-     * Erases credentials and requests, and deletes external credentials.
+     * Erases credentials and requests, and deletes external credentials and alerts.
      *
      * Entries of the chain stay, they contain no more than the id of the person who acted. What is under legal hold is erased
      * after the release.
@@ -424,5 +456,7 @@ class provider implements
         foreach ($DB->get_fieldset_select(vault::TABLE, 'id', $select, $params) as $id) {
             vault::delete((int) $id);
         }
+        $DB->delete_records_select(alerts::TABLE, $select, $params);
+        $DB->set_field_select(alerts::TABLE, 'closedby', 0, preg_replace('/^userid/', 'closedby', $select), $params);
     }
 }

@@ -135,6 +135,16 @@ class document {
     }
 
     /**
+     * The document of a credential, if there is one and it is the one in the ledger.
+     *
+     * @param \stdClass $issue
+     * @return \stored_file|null
+     */
+    public static function find(\stdClass $issue): ?\stored_file {
+        return $issue->filehash && self::is_intact($issue) ? self::stored((int) $issue->id) : null;
+    }
+
+    /**
      * Deletes the file. Its hash stays.
      *
      * @param int $issueid

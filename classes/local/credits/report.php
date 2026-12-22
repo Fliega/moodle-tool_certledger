@@ -63,21 +63,84 @@ class report {
      * @return \Generator
      */
     public static function rows(credit_year $year, int $templateid = 0, ?int $tenantid = null): \Generator {
+        yield from self::period($year->start(), $year->end(), $templateid, $tenantid);
+    }
+
+    /**
+     * The credentials issued in a period, one at a time.
+     *
+     * @param int $start
+     * @param int $end Not part of the period
+     * @param int $templateid 0 for all
+     * @param int|null $tenantid 0 for the site itself, null for all
+     * @return \Generator
+     */
+    public static function period(int $start, int $end, int $templateid, ?int $tenantid): \Generator {
+        foreach (self::issues($start, $end, $templateid, $tenantid) as $issue) {
+            yield self::row($issue);
+        }
+    }
+
+    /**
+     * Records of the credentials issued in a period, with the ID number of the user.
+     *
+     * @param int $start
+     * @param int $end Not part of the period
+     * @param int $templateid 0 for all
+     * @param int|null $tenantid 0 for the site itself, null for all
+     * @return \Generator
+     */
+    public static function issues(int $start, int $end, int $templateid, ?int $tenantid): \Generator {
         global $DB;
-        $filter = $templateid ? ' AND i.templateid = :templateid' : '';
-        $filter .= $tenantid === null ? '' : ' AND i.tenantid = :tenantid';
+        [$select, $params] = self::filter($start, $end, $templateid, $tenantid);
         $sql = "SELECT i.*, u.idnumber
                   FROM {tool_certledger_issues} i
              LEFT JOIN {user} u ON u.id = i.userid
-                 WHERE i.timeissued >= :start AND i.timeissued < :end {$filter}
+                 WHERE {$select}
               ORDER BY i.timeissued, i.id";
-        $params = ['start' => $year->start(), 'end' => $year->end()] + ($templateid ? ['templateid' => $templateid] : [])
-            + ($tenantid === null ? [] : ['tenantid' => $tenantid]);
         $issues = $DB->get_recordset_sql($sql, $params);
         foreach ($issues as $issue) {
-            yield self::row($issue);
+            yield $issue;
         }
         $issues->close();
+    }
+
+    /**
+     * Number of credentials issued in a period.
+     *
+     * @param int $start
+     * @param int $end Not part of the period
+     * @param int $templateid 0 for all
+     * @param int|null $tenantid 0 for the site itself, null for all
+     * @return int
+     */
+    public static function count(int $start, int $end, int $templateid, ?int $tenantid): int {
+        global $DB;
+        [$select, $params] = self::filter($start, $end, $templateid, $tenantid);
+        return $DB->count_records_sql("SELECT COUNT(1) FROM {tool_certledger_issues} i WHERE {$select}", $params);
+    }
+
+    /**
+     * Condition for the credentials of a period.
+     *
+     * @param int $start
+     * @param int $end
+     * @param int $templateid
+     * @param int|null $tenantid
+     * @return array SQL and parameters
+     */
+    private static function filter(int $start, int $end, int $templateid, ?int $tenantid): array {
+        $select = 'i.timeissued >= :start AND i.timeissued < :end';
+        $params = ['start' => $start, 'end' => $end];
+        if ($templateid) {
+            $select .= ' AND i.templateid = :templateid';
+            $params['templateid'] = $templateid;
+        }
+        if ($tenantid !== null) {
+            $select .= ' AND i.tenantid = :tenantid';
+            $params['tenantid'] = $tenantid;
+        }
+        return [$select, $params];
     }
 
     /**

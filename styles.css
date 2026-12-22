@@ -55,6 +55,11 @@
     max-height: 80px;
 }
 
+[data-bs-theme="dark"] .certledger-logo {
+    padding: 4px;
+    background: #fff;
+}
+
 .certledger-hidden {
     position: absolute;
     width: 1px;

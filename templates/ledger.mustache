@@ -26,6 +26,7 @@
             {
                 "name": "Fire safety",
                 "recipient": "Ada Lovelace",
+                "grades": "Fire safety: 85 of 100",
                 "proctoring": "S-1",
                 "approvalurl": "#",
                 "issued": "22 December 2026",
@@ -65,6 +66,7 @@
                 <th scope="row">{{name}}</th>
                 <td>
                     {{recipient}}
+                    {{#grades}}<div>{{#str}} grades {{/str}}: {{grades}}</div>{{/grades}}
                     {{#proctoring}}<div>{{#str}} proctoring, tool_certledger {{/str}}: {{proctoring}}</div>{{/proctoring}}
                 </td>
                 <td>{{issued}}</td>

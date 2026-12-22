@@ -22,6 +22,7 @@ use core\output\renderer_base;
 use tool_certledger\local\approval\progress;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\grades;
 use tool_certledger\local\template_manager;
 
 /**
@@ -71,6 +72,7 @@ class approval_page implements \core\output\renderable, \core\output\templatable
             'requester' => $request->requesterid ? $this->person((int) $request->requesterid) : null,
             'requested' => userdate($request->timecreated),
             'courses' => $this->courses($origin['courses'] ?? []),
+            'grades' => grades::text($details),
             'proctoringreference' => $details['proctoringreference'] ?? null,
             'proctoringhash' => $details['proctoringhash'] ?? null,
             'open' => $this->progress->open,

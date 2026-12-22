@@ -21,6 +21,7 @@ namespace tool_certledger\local;
 use tool_certledger\task\issue_on_completion;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\completion_rule::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\grades::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\observer::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\task\issue_on_completion::class)]
 /**
@@ -32,6 +33,7 @@ use tool_certledger\task\issue_on_completion;
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\local\completion_rule
+ * @covers     \tool_certledger\local\grades
  * @covers     \tool_certledger\observer
  * @covers     \tool_certledger\task\issue_on_completion
  */
@@ -97,6 +99,45 @@ final class completion_rule_test extends \advanced_testcase {
         $details = json_decode($DB->get_field(chain::TABLE, 'details', ['issueid' => $issue->id, 'action' => 'issued']));
         $this->assertEquals([$course->id], $details->courses);
         $this->assertEquals($id, $details->request);
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
+     * Grades are frozen when the credential is issued or requested, and are no part of the public payload.
+     */
+    public function test_grades(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/grade/grade_item.php');
+        $user = $this->getDataGenerator()->create_user();
+        [$first, $second] = [
+            $this->getDataGenerator()->create_course(['fullname' => 'Fire safety 1']),
+            $this->getDataGenerator()->create_course(),
+        ];
+        $test = $this->getDataGenerator()->create_grade_item(['courseid' => $first->id, 'itemname' => 'Test']);
+        $grade = function (float $value) use ($user, $test): void {
+            \grade_item::fetch(['id' => $test->id])->update_final_grade($user->id, $value);
+        };
+        $courses = [$first->id, $second->id];
+        $templateid = $this->generator->create_template(['courses' => $courses]);
+        $stages = [$this->generator->role('manager')];
+        $approved = $this->generator->create_template(['courses' => $courses, 'stages' => $stages]);
+        $this->assertSame([], grades::details($templateid, (int) $user->id));
+        $this->assertNull(grades::text([]));
+
+        $grade(85.5);
+        $issue = issuing::start($templateid, (int) $user->id)->issue;
+        $request = issuing::start($approved, (int) $user->id)->request;
+        $grade(10);
+        $this->setUser($this->generator->create_approver());
+        $second = approval\requests::sign((int) $request->id, 1, 1, 'approved');
+        foreach ([$issue, $second] as $credential) {
+            $claims = verifier::claims((int) $credential->id);
+            $this->assertSame('Fire safety 1: 85.5 of 100', grades::text($claims));
+            $this->assertStringNotContainsString('85.5', $credential->payload);
+        }
+        $this->assertSame([], verifier::check_ledger());
+        ledger::erase((int) $issue->id);
+        $this->assertNull(grades::text(verifier::claims((int) $issue->id)));
         $this->assertSame([], verifier::check_ledger());
     }
 

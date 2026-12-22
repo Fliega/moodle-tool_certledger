@@ -7,8 +7,6 @@
 A Moodle admin tool that issues credentials, lets anyone check them, and notices when a record was changed behind its back.
 It needs no other services.
 
-**Early version (alpha):** for testing only.
-
 ## What it does
 
 - **Templates** with description, credits (CEU, CPD) and validity.
@@ -19,7 +17,8 @@ It needs no other services.
   credential is issued or revoked.
 - **Credentials from other issuers:** learners add their certificates, and staff check them.
 - **Proctoring:** a credential can refer to a supervised session in another system.
-- **Frozen records:** a credential keeps the template and its design as they were on the day of issue.
+- **Frozen records:** a credential keeps the template, its design and the course grades of the learner as they were on the day of issue.
+  The grades are for staff and auditors only.
 - **PDF files** in A4, Letter or card size (CR80), designed in the browser, with a QR code that leads to the public check. The
   SHA-256 of each file is in the ledger.
 - **Signed PDF files** (PAdES) with a certificate of your organisation and a time stamp, if you set them up.
@@ -35,6 +34,8 @@ It needs no other services.
 - **Public check:** anyone with the code sees whether a credential is valid, in its grace period, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
 - **Wallets:** learners add credentials to Apple Wallet, Google Wallet or a digital identity wallet (OpenID4VCI).
+- **Alerts** on unusual issuing, problems with the ledger, low quotas, broken connections and certificates that expire.
+- **Binder for auditors:** a ZIP file that proves the credentials of a period and can be checked without the site.
 - **Data for smartcards:** a list for card printers and NFC chips.
 - **Name on request:** the public page can ask for a PIN before it shows the name.
 - **Expiry and renewal:** messages before the expiry, grace period, and courses that are reset so that they can be completed again.
@@ -44,6 +45,16 @@ It needs no other services.
 - **Revocation** with a public reason and an internal note.
 - **Tamper-evident ledger:** every action contains the hash of the one before it.
 - **Erasure:** names are stored apart from the ledger. They can be deleted, and the credential can still be checked.
+
+## Screenshots
+
+![Design of a credential with a live preview](docs/screenshots/design.png)
+
+![Alerts](docs/screenshots/alerts.png)
+
+![Binder for auditors](docs/screenshots/binder.png)
+
+![My credentials on a phone in dark mode](docs/screenshots/my-credentials-dark.png)
 
 ## Use
 
@@ -389,7 +400,7 @@ With a certificate, programs such as Adobe Acrobat show who issued a PDF file an
   ```
 
 - **Time stamp:** a service as in RFC 3161 confirms when a file was signed, so the signature can still be checked after the
-  certificate has expired. The service gets only a hash.
+  certificate has expired. The service gets only a hash. It is also used for the [ledger](#time-stamps-for-the-ledger).
 
 The signature follows PAdES, level B-B, or B-T with a time stamp. It certifies the document, which means that no changes are allowed. If
 key, certificate or time stamp do not work, no file is made and cron tries again. Renew the certificate in time.
@@ -524,7 +535,54 @@ php admin/tool/certledger/cli/verify_ledger.php
 (Moodle 5.1 and later: `public/admin/tool/certledger/cli/verify_ledger.php`.) The command lists every record that does not
 match the ledger, including approvals, external credentials, signing keys and PDF files that are missing or changed, and ends with status 1 if there is one. It
 also prints the hash of the last entry. Keep a copy of this hash outside of Moodle. Someone with full access to the database could
-cut off the end of the ledger or write all of it again; only the hash shows that.
+cut off the end of the ledger or write all of it again; only the hash or a time stamp shows that.
+
+The site does the same check every night. The page *Alerts* shows when it was done, and what was found.
+
+### Time stamps for the ledger
+
+If an authority for time stamps is set up, the last entry gets a time stamp after each nightly check without problems. Nobody can get
+one for a day that has passed, so entries up to there cannot be written again without notice. This works without signed PDF files, and
+can be turned off in the settings. The time stamps are in the database: keep a [binder](#binder-for-auditors) outside of Moodle from
+time to time, as someone could delete them together with the ledger.
+
+## Alerts
+
+The page *Alerts* shows what staff should look at. Everyone who may open it also gets a message about new alerts.
+
+| Alert | Checked | Closes by itself |
+| --- | --- | --- |
+| Someone issued or revoked more than 100 credentials within an hour | Every 10 minutes | No |
+| A tenant has fewer than 10 prepaid credentials left | Every 10 minutes | When it has more |
+| A certificate for PDF files or Apple Wallet expires within 30 days or does not work | Every 10 minutes | When it was replaced |
+| A connection to another system does not work | Every 10 minutes | When it works again |
+| A payment has to be returned | Every 10 minutes | When it is marked as refunded |
+| The ledger has problems, or did not get its time stamp | Every night | When the next check finds nothing |
+
+Both numbers can be changed in the settings; 0 turns the alert off. Credentials that the site issues by itself, such as for completed
+courses, do not count as unusual. Nobody can close an alert about themselves or gets a message about it, so there should be at least two
+people with the capability.
+
+## Binder for auditors
+
+*Binder for auditors* makes a ZIP file for a period, for all credentials or those of one template or issuer:
+
+- lists of the credentials, their approvals and the staff who acted (CSV),
+- the credentials exactly as they were hashed, and the whole ledger (JSON lines),
+- the time stamps of the ledger,
+- the PDF files, if you choose this (up to 2000 credentials),
+- a text that explains the files and has the result of the check on that day,
+- the SHA-256 of every file, and a program that checks all of this.
+
+Auditors need only Python 3.8 or later, not the site:
+
+```
+python3 check_binder.py
+```
+
+The binder contains names of learners and staff. The ledger is always complete, also if you choose one issuer, because every entry needs
+the one before it; its entries have user ids but no names. The ledger notes who made a binder, for which period, and the hash of its list of
+files, so you can tell later whether a binder came from the site.
 
 ## Capabilities
 
@@ -544,20 +602,23 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 | `tool/certledger:updateprints` | Manager | Report by web service on orders for printed copies |
 | `tool/certledger:manageconnections` | Nobody (administrators only) | Create and change connections to other systems |
 | `tool/certledger:checkaccess` | Manager | Ask by web service whether a credential or a person counts |
+| `tool/certledger:exportbinder` | Manager | Download binders for auditors with all credentials |
+| `tool/certledger:viewalerts` | Manager | See and close alerts, and get messages about them |
 | `tool/certledger:managekeys` | Nobody (administrators only) | Create, replace and withdraw signing keys |
 
 ## Privacy
 
 The plugin stores the name and user id of each recipient, the PDF file with the name, and who issued, revoked or erased a
-credential. It also stores requests with the decisions and notes of approvers, references to proctoring sessions, and the details and
-files of external credentials. Erasure deletes name, user id, PIN and PDF file of the recipient, the notes and references, and all
+credential. It also stores requests with the decisions and notes of approvers, references to proctoring sessions, course grades on the day of issue, and the details and
+files of external credentials. Erasure deletes name, user id, PIN and PDF file of the recipient, the notes, references and grades, and all
 external credentials. Under legal hold, this waits until the hold has ended. Signed files that the recipient has downloaded are
 out of reach. The log keeps the user ids of the staff who acted, because its entries cannot change.
 
 The verification page shows the name of the recipient to anyone who has the code. This can be turned off or tied to a PIN in the
 settings, and public verification can be turned off.
 
-The authority for time stamps, if there is one, gets a hash of the signature. PDF files that someone checks are not stored.
+The authority for time stamps, if there is one, gets a hash of the signature or of the last entry of the ledger. Alerts can name a member of
+staff; an erasure of that person deletes them. Binders that staff have downloaded are out of reach of an erasure. PDF files that someone checks are not stored.
 
 Connections, if there are any, send data to other systems. Webhooks contain code, name and dates of the credential with user ID and ID number
 of the recipient, and name and email address only if this is switched on. Files for regulators contain name and ID number. After an

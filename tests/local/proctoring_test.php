@@ -36,7 +36,6 @@ final class proctoring_test extends \basic_testcase {
         $this->assertSame(['proctoringreference' => 'S-1'], proctoring::details(' S-1 ', ''));
         $details = proctoring::details('S-1', str_repeat('AB', 32));
         $this->assertSame(str_repeat('ab', 32), $details['proctoringhash']);
-        $this->assertSame($details, proctoring::pick($details + ['recipientid' => '5']));
     }
 
     /**

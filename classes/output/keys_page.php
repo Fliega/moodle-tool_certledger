@@ -20,6 +20,7 @@ namespace tool_certledger\output;
 
 use core\output\renderer_base;
 use tool_certledger\local\oid4vci\metadata;
+use tool_certledger\local\pades\certificate;
 use tool_certledger\local\pades\signature_exception;
 use tool_certledger\local\pades\signer;
 use tool_certledger\local\pades\time_stamp;
@@ -40,9 +41,6 @@ use tool_certledger\local\wallet\wallets;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class keys_page implements \core\output\renderable, \core\output\templatable {
-    /** @var int How long before its end a certificate is pointed out */
-    private const WARNING_TIME = 30 * DAYSECS;
-
     /** @var string[] Classes that work in Bootstrap 4 (Moodle 4.5) and 5 */
     private const CLASSES = [
         'active' => 'bg-success text-white',
@@ -93,7 +91,7 @@ class keys_page implements \core\output\renderable, \core\output\templatable {
             'name' => $certificate?->name(),
             'issuer' => $certificate?->issuer(),
             'validuntil' => $certificate ? userdate($certificate->valid_until(), get_string('strftimedate', 'langconfig')) : null,
-            'expiring' => $certificate && !$certificate->is_valid_at($now + self::WARNING_TIME),
+            'expiring' => $certificate && !$certificate->is_valid_at($now + certificate::WARNING_TIME),
             'timestamps' => time_stamp::is_enabled() ? get_config('tool_certledger', 'tsaurl') : null,
             'settingsurl' => has_capability('moodle/site:config', \core\context\system::instance())
                 ? (new \moodle_url('/admin/settings.php', ['section' => 'tool_certledger_settings']))->out(false) : null,
@@ -125,7 +123,7 @@ class keys_page implements \core\output\renderable, \core\output\templatable {
             'none' => !wallets::any(),
             'passtype' => $certificate?->passtype,
             'validuntil' => $until ? userdate($until, get_string('strftimedate', 'langconfig')) : null,
-            'expiring' => $until && $until < \core\di::get(\core\clock::class)->time() + self::WARNING_TIME,
+            'expiring' => $until && $until < \core\di::get(\core\clock::class)->time() + certificate::WARNING_TIME,
             'account' => $account,
             'addresses' => $enabled['digital'] ? array_values(metadata::fixed_addresses()) : null,
         ];

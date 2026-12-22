@@ -34,6 +34,7 @@
         "requester": null,
         "requested": "22 December 2026",
         "courses": "Extinguishers",
+        "grades": "Fire safety: 85 of 100",
         "proctoringreference": "S-1",
         "proctoringhash": null,
         "open": true,
@@ -87,6 +88,10 @@
             <dt class="col-sm-4">{{#str}} coursescompleted, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{courses}}</dd>
             {{/courses}}
+            {{#grades}}
+            <dt class="col-sm-4">{{#str}} grades {{/str}}</dt>
+            <dd class="col-sm-8">{{grades}}</dd>
+            {{/grades}}
             {{#proctoringreference}}
             <dt class="col-sm-4">{{#str}} proctoringreference, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{proctoringreference}}</dd>

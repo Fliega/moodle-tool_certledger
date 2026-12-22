@@ -100,7 +100,14 @@ class verifier {
      */
     public static function check_ledger(): array {
         global $DB;
-        $problems = [...self::check_chain(), ...key_store::check(), ...audit::check(), ...vault::check(), ...quota::check()];
+        $problems = [
+            ...self::check_chain(),
+            ...anchors::check(),
+            ...key_store::check(),
+            ...audit::check(),
+            ...vault::check(),
+            ...quota::check(),
+        ];
 
         $issues = $DB->get_recordset(ledger::TABLE, null, 'id');
         foreach ($issues as $issue) {

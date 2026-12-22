@@ -53,16 +53,6 @@ class proctoring {
     }
 
     /**
-     * Picks the details of the session from all personal details.
-     *
-     * @param string[] $details
-     * @return string[]
-     */
-    public static function pick(array $details): array {
-        return array_intersect_key($details, array_flip(self::FIELDS));
-    }
-
-    /**
      * Finds out what is wrong.
      *
      * @param string $reference

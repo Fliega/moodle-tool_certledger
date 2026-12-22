@@ -21,6 +21,7 @@ namespace tool_certledger\output;
 use core\output\renderer_base;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\grades;
 use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
@@ -121,6 +122,7 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
         return [
             'name' => format_string($payload->template->name, true, ['escape' => false]),
             'recipient' => $claims['recipientname'] ?? get_string('erased', 'tool_certledger'),
+            'grades' => grades::text($claims),
             'proctoring' => $claims['proctoringreference'] ?? null,
             'issued' => userdate($issue->timeissued, $date),
             'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),

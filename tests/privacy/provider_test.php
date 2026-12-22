@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use tool_certledger\local\alerts\alerts;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\integration\print_orders;
@@ -87,6 +88,37 @@ final class provider_test extends provider_testcase {
         $data = writer::with_context($context)->get_data([$root, get_string('privacy:actions', 'tool_certledger')]);
         // Three about credentials, and one for each of the signing keys.
         $this->assertCount(6, $data->actions);
+    }
+
+    /**
+     * Alerts are exported for the person they are about and for the one who closed them.
+     */
+    public function test_alerts(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $closer = $this->getDataGenerator()->create_user();
+        $about = alerts::raise('issued', $user->id, ['count' => 200], (int) $user->id);
+        $this->setUser($closer);
+        alerts::close((int) $about->id);
+        $quota = alerts::raise('quota', '1', ['tenant' => 'Example Academy', 'left' => 1]);
+        alerts::close((int) $quota->id);
+
+        $context = \core\context\system::instance();
+        $userlist = new userlist($context, 'tool_certledger');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([$user->id, $closer->id], $userlist->get_userids());
+        $path = [get_string('pluginname', 'tool_certledger'), get_string('alerts', 'tool_certledger')];
+        $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
+        $this->assertCount(1, writer::with_context($context)->get_data($path)->alerts);
+        writer::reset();
+        $this->export_context_data_for_user((int) $closer->id, $context, 'tool_certledger');
+        $this->assertCount(2, writer::with_context($context)->get_data($path)->alerts);
+
+        provider::delete_data_for_users(new approved_userlist($context, 'tool_certledger', [$user->id, $closer->id]));
+        $this->assertEmpty(provider::get_contexts_for_userid((int) $user->id)->get_contextids());
+        $this->assertEmpty(provider::get_contexts_for_userid((int) $closer->id)->get_contextids());
+        $this->assertSame(1, $DB->count_records(alerts::TABLE));
     }
 
     /**

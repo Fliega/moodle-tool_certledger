@@ -1,0 +1,91 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/alerts
+
+    Alerts for staff.
+
+    Example context (json):
+    {
+        "checked": "22/12/26, 02:10",
+        "anchored": "22/12/26, 02:10",
+        "hasalerts": true,
+        "actionurl": "#",
+        "sesskey": "abc",
+        "alerts": [
+            {
+                "id": 1,
+                "text": "Ada Lovelace issued 240 credentials within an hour.",
+                "date": "22/12/26, 10:00",
+                "open": true,
+                "canclose": true,
+                "closed": null,
+                "closedby": null
+            }
+        ],
+        "paging": ""
+    }
+}}
+<p>{{#str}} alertsintro, tool_certledger {{/str}}</p>
+<dl class="row">
+    <dt class="col-sm-4">{{#str}} ledgerchecked, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{checked}}{{^checked}}{{#str}} never {{/str}}{{/checked}}</dd>
+    <dt class="col-sm-4">{{#str}} ledgeranchored, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{anchored}}{{^anchored}}{{#str}} never {{/str}}{{/anchored}}</dd>
+</dl>
+{{#hasalerts}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} alert, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} time {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#alerts}}
+            <tr>
+                <td class="text-break">{{text}}</td>
+                <td>{{date}}</td>
+                <td>
+                    {{#open}}<span class="badge bg-danger text-white">{{#str}} alertopen, tool_certledger {{/str}}</span>{{/open}}
+                    {{#closed}}
+                    <span class="badge bg-secondary text-dark">{{#str}} alertdone, tool_certledger {{/str}}</span>
+                    <div>{{closed}}</div>
+                    {{#closedby}}<div>{{closedby}}</div>{{/closedby}}
+                    {{/closed}}
+                    {{#canclose}}
+                    <form method="post" action="{{actionurl}}" class="mt-2">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="close" value="{{id}}">
+                        <button type="submit" class="btn btn-sm btn-secondary">
+                            {{#str}} closealert, tool_certledger {{/str}}<span class="certledger-hidden"> {{text}}</span>
+                        </button>
+                    </form>
+                    {{/canclose}}
+                </td>
+            </tr>
+            {{/alerts}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/hasalerts}}
+{{^hasalerts}}
+<p>{{#str}} noalerts, tool_certledger {{/str}}</p>
+{{/hasalerts}}

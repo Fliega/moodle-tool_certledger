@@ -38,7 +38,9 @@ class behat_tool_certledger extends behat_base {
     protected function resolve_page_url(string $page): \moodle_url {
         return match (strtolower($page)) {
             'verification' => new \moodle_url('/admin/tool/certledger/verify.php'),
+            'alerts' => new \moodle_url('/admin/tool/certledger/alerts.php'),
             'approvals' => new \moodle_url('/admin/tool/certledger/approvals.php'),
+            'binder' => new \moodle_url('/admin/tool/certledger/binder.php'),
             'connections' => new \moodle_url('/admin/tool/certledger/connections.php'),
             'cards' => new \moodle_url('/admin/tool/certledger/cards.php'),
             'credits' => new \moodle_url('/admin/tool/certledger/credits.php'),
@@ -85,6 +87,19 @@ class behat_tool_certledger extends behat_base {
         $generator->use_apple_wallet();
         $generator->use_google_wallet();
         $generator->use_digital_wallets();
+    }
+
+    /**
+     * Opens an alert, because the actor in the ledger is always 0 for what Behat does by itself.
+     *
+     * @Given there is an alert that :username issued :count credentials
+     * @param string $username
+     * @param int $count
+     */
+    public function there_is_an_alert(string $username, int $count): void {
+        global $DB;
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        \tool_certledger\local\alerts\alerts::raise('issued', (string) $userid, ['count' => $count], $userid);
     }
 
     /**

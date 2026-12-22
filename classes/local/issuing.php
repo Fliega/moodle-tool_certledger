@@ -36,7 +36,7 @@ class issuing {
      * @param int $templateid
      * @param int $userid
      * @param array $origin Goes into the chain: source is manual, completion, payment, csv or webservice. No personal details
-     * @param string[] $details More personal details by name, see proctoring::details()
+     * @param string[] $details More personal details by name, see proctoring::details(). Grades are added here
      * @return outcome
      * @throws \moodle_exception
      */
@@ -46,6 +46,7 @@ class issuing {
         array $origin = ['source' => 'manual'],
         array $details = [],
     ): outcome {
+        $details += grades::details($templateid, $userid);
         if (stages::roles($templateid)) {
             return new outcome(null, requests::create($templateid, $userid, $origin, $details));
         }

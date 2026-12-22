@@ -27,6 +27,14 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
+        'classname' => \tool_certledger\task\check_ledger::class,
+        'minute' => 'R',
+        'hour' => '2',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         'classname' => \tool_certledger\task\process_lifecycle::class,
         'minute' => 'R',
         'hour' => '4',
@@ -53,6 +61,14 @@ $tasks = [
     [
         'classname' => \tool_certledger\task\send_webhooks::class,
         'minute' => '*',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
+        'classname' => \tool_certledger\task\watch_ledger::class,
+        'minute' => '*/10',
         'hour' => '*',
         'day' => '*',
         'month' => '*',

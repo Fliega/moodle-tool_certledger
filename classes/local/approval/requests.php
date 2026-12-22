@@ -24,6 +24,7 @@ use tool_certledger\event\request_signed;
 use tool_certledger\local\canonical_json;
 use tool_certledger\local\chain;
 use tool_certledger\local\claim;
+use tool_certledger\local\grades;
 use tool_certledger\local\ledger;
 use tool_certledger\local\proctoring;
 use tool_certledger\local\template_manager;
@@ -273,7 +274,9 @@ class requests {
     private static function issue(\stdClass $request, \stdClass $template): \stdClass {
         $user = \core_user::get_user((int) $request->userid, '*', MUST_EXIST);
         $origin = json_decode($request->origin, true) + ['request' => (int) $request->id];
-        $issue = ledger::add($template, $user, $origin, proctoring::pick(self::details($request)));
+        // Name and id are taken from the user again; everything else is as it was when it was requested.
+        $details = array_intersect_key(self::details($request), array_flip([...proctoring::FIELDS, grades::FIELD]));
+        $issue = ledger::add($template, $user, $origin, $details);
         self::close($request, 'approved', (int) $issue->id);
         return $issue;
     }

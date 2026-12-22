@@ -2,6 +2,18 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 1.0.0
+
+- New tables `tool_certledger_alerts` and `tool_certledger_anchors`.
+- New tasks `watch_ledger` (every 10 minutes) and `check_ledger` (nightly). The nightly check reads every credential and PDF file, so it can
+  take a while on large sites.
+- Managers get the capabilities `tool/certledger:viewalerts` and `tool/certledger:exportbinder`, and messages about new alerts.
+- If an authority for time stamps is set up, the ledger uses it from now on. Turn off *Time stamps for the ledger* in the settings if you
+  pay for each one.
+- New claim `grades` if the template names courses in which the learner has a grade. Older credentials have none. Themes that override
+  `approval` or `ledger` should add it.
+- New action `binder` in the ledger, with `issueid` 0 and the hash of the list of files.
+
 ## 0.11.0
 
 - New tables `tool_certledger_payments` and `tool_certledger_prints`. New columns `renewalfee`, `feecurrency` and `feeaccountid` in

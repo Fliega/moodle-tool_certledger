@@ -24,6 +24,7 @@ use tool_certledger\output\credits_page;
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\credits\account::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\credits\credit_year::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\credits\report::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\event\report_exported::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\output\credits_page::class)]
 /**
  * Tests for credits by year and the list for regulators.
@@ -36,6 +37,7 @@ use tool_certledger\output\credits_page;
  * @covers     \tool_certledger\local\credits\account
  * @covers     \tool_certledger\local\credits\credit_year
  * @covers     \tool_certledger\local\credits\report
+ * @covers     \tool_certledger\event\report_exported
  * @covers     \tool_certledger\output\credits_page
  */
 final class account_test extends \advanced_testcase {
@@ -126,5 +128,9 @@ final class account_test extends \advanced_testcase {
 
         $this->assertCount(1, iterator_to_array(report::rows(new credit_year(2026), $templateid), false));
         $this->assertCount(0, iterator_to_array(report::rows(new credit_year(2025)), false));
+
+        $event = \tool_certledger\event\report_exported::create_from_filter(2026, $templateid, 'csv');
+        $this->assertStringContainsString("the year '2026'", $event->get_description());
+        $this->assertStringContainsString('year=2026', $event->get_url()->out(false));
     }
 }

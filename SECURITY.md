@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.11.x | Yes |
+| 1.0.x | Yes |
 
 CertLedger runs on Moodle 4.5 LTS and later.
 

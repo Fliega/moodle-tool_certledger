@@ -26,6 +26,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
+    'alert' => [
+        'capability' => 'tool/certledger:viewalerts',
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     'approvalneeded' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,

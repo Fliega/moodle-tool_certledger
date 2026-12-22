@@ -38,6 +38,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:viewledger'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_alerts',
+    new lang_string('alerts', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/alerts.php'),
+    'tool/certledger:viewalerts'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_templates',
     new lang_string('templates', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/templates.php'),
@@ -72,6 +78,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     new lang_string('credits', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/credits.php'),
     'tool/certledger:viewledger'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_binder',
+    new lang_string('binder', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/binder.php'),
+    'tool/certledger:exportbinder'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_cards',
@@ -224,6 +236,12 @@ if ($hassiteconfig) {
         ''
     ));
     $settings->hide_if('tool_certledger/signcertificates', 'tool_certledger/pdfsigner', 'neq', 'command');
+
+    $settings->add(new admin_setting_heading(
+        'tool_certledger/timestamps',
+        new lang_string('timestamps', 'tool_certledger'),
+        new lang_string('timestamps_desc', 'tool_certledger')
+    ));
     $settings->add(new admin_setting_configtext(
         'tool_certledger/tsaurl',
         new lang_string('tsaurl', 'tool_certledger'),
@@ -232,7 +250,6 @@ if ($hassiteconfig) {
         PARAM_URL,
         50
     ));
-    $settings->hide_if('tool_certledger/tsaurl', 'tool_certledger/pdfsigner', 'eq', '');
     $settings->add(new admin_setting_configtext(
         'tool_certledger/tsauser',
         new lang_string('tsauser', 'tool_certledger'),
@@ -240,13 +257,37 @@ if ($hassiteconfig) {
         '',
         PARAM_RAW_TRIMMED
     ));
-    $settings->hide_if('tool_certledger/tsauser', 'tool_certledger/pdfsigner', 'eq', '');
     $settings->add(new admin_setting_encryptedpassword(
         'tool_certledger/tsapassword',
         get_string('tsapassword', 'tool_certledger'),
         ''
     ));
-    $settings->hide_if('tool_certledger/tsapassword', 'tool_certledger/pdfsigner', 'eq', '');
+    $settings->add(new admin_setting_configcheckbox(
+        'tool_certledger/anchorledger',
+        new lang_string('anchorledger', 'tool_certledger'),
+        new lang_string('anchorledger_desc', 'tool_certledger'),
+        1
+    ));
+
+    $settings->add(new admin_setting_heading(
+        'tool_certledger/alertsettings',
+        new lang_string('alerts', 'tool_certledger'),
+        new lang_string('alerts_desc', 'tool_certledger')
+    ));
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/alertvolume',
+        new lang_string('alertvolume', 'tool_certledger'),
+        new lang_string('alertvolume_desc', 'tool_certledger'),
+        100,
+        '/^\d{1,6}$/'
+    ));
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/alertquota',
+        new lang_string('alertquota', 'tool_certledger'),
+        new lang_string('alertquota_desc', 'tool_certledger'),
+        10,
+        '/^\d{1,6}$/'
+    ));
 
     $settings->add(new admin_setting_heading(
         'tool_certledger/wallets',

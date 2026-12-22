@@ -27,6 +27,9 @@ namespace tool_certledger\local\pades;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class certificate {
+    /** @var int How long before the end staff should know, in seconds */
+    public const WARNING_TIME = 30 * DAYSECS;
+
     /**
      * Constructor.
      *
