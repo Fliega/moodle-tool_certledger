@@ -20,6 +20,7 @@ namespace tool_certledger\output;
 
 use core\output\renderer_base;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\lifecycle\renewal_fee;
 use tool_certledger\local\template_manager;
 use tool_certledger\local\tenant\tenants;
 
@@ -81,6 +82,8 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
             $template->gracedays ? get_string('gracesummary', 'tool_certledger', $template->gracedays) : null,
             $template->renewaldays ? get_string('renewalsummary', 'tool_certledger', $template->renewaldays) : null,
             $template->resetcourses ? get_string('resetsummary', 'tool_certledger') : null,
+            renewal_fee::applies($template)
+                ? get_string('feesummary', 'tool_certledger', renewal_fee::cost($template)) : null,
         ]));
     }
 

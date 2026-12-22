@@ -76,7 +76,7 @@ class renewal {
      * Renews a credential if the courses were completed again in the meantime, otherwise opens the way to complete them again.
      *
      * @param int $issueid
-     * @return string For the log: outdated, renewed, quota, waiting, begun, held or reset
+     * @return string For the log: outdated, renewed, quota, waiting, unpaid, begun, held or reset
      */
     public static function run(int $issueid): string {
         global $DB;
@@ -98,6 +98,10 @@ class renewal {
             // After a refusal this is tried again.
             return 'waiting';
         }
+        if (completion_rule::is_fulfilled((int) $template->id, (int) $issue->userid)) {
+            // Only the fee is missing. The courses must not be reset either.
+            return 'unpaid';
+        }
         if (!$template->resetcourses) {
             notices::mark($issueid, self::BEGUN);
             return 'begun';
@@ -118,16 +122,28 @@ class renewal {
     public static function hint(\stdClass $issue): string {
         global $DB;
         $template = $DB->get_record(template_manager::TABLE, ['id' => $issue->templateid], '*', MUST_EXIST);
-        $courses = self::course_names((int) $template->id);
-        if ($template->archived || !$template->resetcourses || !$courses || hold::covers((int) $issue->userid)) {
+        if ($template->archived) {
             return get_string('message:renewalask', 'tool_certledger');
         }
+        $courses = self::course_names((int) $template->id);
         $from = self::starts($issue, $template);
         $later = $from > \core\di::get(\core\clock::class)->time();
-        return get_string($later ? 'message:renewallater' : 'message:renewalnow', 'tool_certledger', [
+        $a = [
             'courses' => $courses,
             'date' => userdate($from, get_string('strftimedate', 'langconfig')),
-        ]);
+            'cost' => renewal_fee::applies($template) ? renewal_fee::cost($template) : '',
+        ];
+        if (!$courses && $a['cost'] !== '') {
+            return get_string($later ? 'message:renewalpaylater' : 'message:renewalpaynow', 'tool_certledger', $a);
+        }
+        $open = $courses && $template->resetcourses && !hold::covers((int) $issue->userid);
+        $hint = match (true) {
+            !$open => 'message:renewalask',
+            $later => 'message:renewallater',
+            default => 'message:renewalnow',
+        };
+        $text = get_string($hint, 'tool_certledger', $a);
+        return $a['cost'] === '' ? $text : $text . ' ' . get_string('message:renewalfee', 'tool_certledger', $a);
     }
 
     /**

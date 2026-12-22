@@ -94,6 +94,34 @@ class template_form extends \moodleform {
         }
         $mform->addElement('advcheckbox', 'resetcourses', get_string('resetcourses', 'tool_certledger'));
         $mform->addHelpButton('resetcourses', 'resetcourses', 'tool_certledger');
+        $this->add_fee();
+    }
+
+    /**
+     * Fields for the fee for renewal.
+     */
+    private function add_fee(): void {
+        $mform = $this->_form;
+        $mform->addElement('float', 'renewalfee', get_string('renewalfee', 'tool_certledger'), ['size' => 8]);
+        $mform->setDefault('renewalfee', 0);
+        $mform->addHelpButton('renewalfee', 'renewalfee', 'tool_certledger');
+
+        $codes = \core_payment\helper::get_supported_currencies();
+        $current = $this->_customdata['currency'] ?? '';
+        if ($current !== '' && !in_array($current, $codes, true)) {
+            $codes[] = $current;
+        }
+        $currencies = [];
+        foreach ($codes as $code) {
+            $currencies[$code] = get_string($code, 'core_currencies');
+        }
+        \core_collator::asort($currencies);
+        $mform->addElement('select', 'feecurrency', get_string('currency'), ['' => get_string('choosedots')] + $currencies);
+
+        $accounts = \core_payment\helper::get_payment_accounts_menu(\core\context\system::instance());
+        $label = get_string('paymentaccount', 'payment');
+        $mform->addElement('select', 'feeaccountid', $label, [0 => get_string('none')] + $accounts);
+        $mform->addHelpButton('feeaccountid', 'feeaccountid', 'tool_certledger');
     }
 
     /**
@@ -148,7 +176,7 @@ class template_form extends \moodleform {
         if (!array_filter($data['stages'] ?? []) && !empty($data['id']) && requests::count_waiting((int) $data['id'])) {
             $errors['stages[0]'] = get_string('error:stagesneeded', 'tool_certledger');
         }
-        return $errors + self::check_lifecycle($data) + self::check_frameworks($data);
+        return $errors + self::check_lifecycle($data) + self::check_fee($data) + self::check_frameworks($data);
     }
 
     /**
@@ -165,6 +193,34 @@ class template_form extends \moodleform {
         }
         $max = frameworks::MAX_TERMS;
         return $count > $max ? ['skills' => get_string('error:skillcount', 'tool_certledger', $max)] : [];
+    }
+
+    /**
+     * Checks the fee. There has to be a time in which it can be paid.
+     *
+     * @param array $data
+     * @return string[] Errors by field
+     */
+    private static function check_fee(array $data): array {
+        $fee = (float) $data['renewalfee'];
+        if ($fee < 0 || $fee > 999999) {
+            return ['renewalfee' => get_string('error:renewalfee', 'tool_certledger')];
+        }
+        if (!$fee) {
+            return [];
+        }
+        $errors = [];
+        if (!$data['validitydays']) {
+            $errors['renewalfee'] = get_string('error:neverexpires', 'tool_certledger');
+        } else if (!$data['renewaldays'] && !$data['gracedays'] && empty($data['courses'])) {
+            $errors['renewalfee'] = get_string('error:feeperiod', 'tool_certledger');
+        }
+        foreach (['feecurrency', 'feeaccountid'] as $field) {
+            if (empty($data[$field])) {
+                $errors[$field] = get_string('required');
+            }
+        }
+        return $errors;
     }
 
     /**

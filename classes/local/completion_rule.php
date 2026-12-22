@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\local;
 
 use tool_certledger\local\approval\requests;
+use tool_certledger\local\lifecycle\renewal_fee;
 
 /**
  * Issues credentials to people who completed all courses of a template.
@@ -75,7 +76,7 @@ class completion_rule {
     }
 
     /**
-     * Issues the credential, or asks for approval, if the user has completed all courses.
+     * Issues the credential, or asks for approval, if the user has completed all courses and does not owe a fee for the renewal.
      *
      * @param int $templateid
      * @param int $userid
@@ -92,7 +93,21 @@ class completion_rule {
         if (!self::is_met($templateid, $userid, $courses) || issuing::obstacle($templateid, $userid)) {
             return null;
         }
+        if (renewal_fee::is_owed($templateid, $userid)) {
+            return null;
+        }
         return issuing::start($templateid, $userid, ['source' => 'completion', 'courses' => $courses]);
+    }
+
+    /**
+     * Whether someone has completed all courses since the last credential, no matter whether anything else is in the way.
+     *
+     * @param int $templateid
+     * @param int $userid
+     * @return bool
+     */
+    public static function is_fulfilled(int $templateid, int $userid): bool {
+        return self::is_met($templateid, $userid, self::courses($templateid));
     }
 
     /**

@@ -46,8 +46,9 @@ class registry {
     public static function send_all(): array {
         global $DB;
         $result = [];
-        $select = 'way <> :webhook AND enabled = 1';
-        $records = $DB->get_records_select(connections::TABLE, $select, ['webhook' => connections::WEBHOOK], 'id');
+        $select = 'way IN (:upload, :program) AND enabled = 1';
+        $params = ['upload' => connections::UPLOAD, 'program' => connections::PROGRAM];
+        $records = $DB->get_records_select(connections::TABLE, $select, $params, 'id');
         foreach ($records as $connection) {
             $label = "{$connection->id} ({$connection->name})";
             try {

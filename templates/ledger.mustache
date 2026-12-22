@@ -37,6 +37,7 @@
                 "verifyurl": "#",
                 "documenturl": "#",
                 "printurl": "#",
+                "orderurl": "#",
                 "held": true,
                 "holdurl": "#",
                 "revokeurl": "#"
@@ -80,6 +81,9 @@
                     {{#printurl}}
                     <a class="btn btn-sm btn-secondary" href="{{printurl}}">{{#str}} printfile, tool_certledger {{/str}}</a>
                     {{/printurl}}
+                    {{#orderurl}}
+                    <a class="btn btn-sm btn-secondary" href="{{orderurl}}">{{#str}} orderprint, tool_certledger {{/str}}</a>
+                    {{/orderurl}}
                     {{#approvalurl}}
                     <a class="btn btn-sm btn-secondary" href="{{approvalurl}}">{{#str}} approval, tool_certledger {{/str}}</a>
                     {{/approvalurl}}

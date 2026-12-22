@@ -64,6 +64,9 @@ class deliveries_page implements \core\output\renderable, \core\output\templatab
             'listurl' => (new \moodle_url('/admin/tool/certledger/connections.php'))->out(false),
             'sesskey' => sesskey(),
             'iswebhook' => $iswebhook,
+            'cantest' => $iswebhook || $connection->way === connections::PRINT,
+            'printsurl' => $connection->way === connections::PRINT
+                ? (new \moodle_url('/admin/tool/certledger/prints.php'))->out(false) : null,
             'hassecret' => $connection->way !== connections::PROGRAM,
             'timesent' => self::date((int) $connection->timesent),
             'problem' => (string) $connection->lasterror,

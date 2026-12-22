@@ -52,6 +52,26 @@
                 "pin": "123456",
                 "signed": true,
                 "walleturl": "#",
+                "renewal": {
+                    "text": "Renewal costs €25.00.",
+                    "pay": {
+                        "issueid": 1,
+                        "area": "renewal",
+                        "cost": "€25.00",
+                        "description": "Renewal of Fire safety",
+                        "successurl": "#"
+                    }
+                },
+                "prints": [
+                    {
+                        "date": "22 December 2026",
+                        "status": {
+                            "label": "Shipped",
+                            "class": "bg-success text-white"
+                        },
+                        "tracking": "PARCEL-17"
+                    }
+                ],
                 "linkedinurl": "https://example.com/linkedin"
             }
         ],
@@ -118,6 +138,26 @@
         {{#documenturl}}
         <p><a class="btn btn-primary" href="{{documenturl}}">{{#str}} downloadpdf, tool_certledger {{/str}}</a></p>
         {{/documenturl}}
+        {{#renewal}}
+        <div class="border rounded p-3 mb-3" id="certledger-renewal-{{id}}">
+            <p class="mb-0">{{text}}</p>
+            {{#pay}}
+            <button type="button" class="btn btn-primary mt-2" id="certledger-pay-{{issueid}}"
+                data-action="core_payment/triggerPayment" data-component="tool_certledger" data-paymentarea="{{area}}"
+                data-itemid="{{issueid}}" data-cost="{{cost}}" data-successurl="{{successurl}}"
+                data-description="{{description}}">
+                {{#str}} payrenewal, tool_certledger {{/str}}
+            </button>
+            {{/pay}}
+        </div>
+        {{/renewal}}
+        {{#prints}}
+        <p>
+            {{#str}} printedcopy, tool_certledger, {{date}} {{/str}}
+            <span class="badge {{status.class}}">{{status.label}}</span>
+            {{#tracking}}<span class="d-block">{{#str}} tracking, tool_certledger {{/str}}: {{tracking}}</span>{{/tracking}}
+        </p>
+        {{/prints}}
         {{#share}}
         <label for="certledger-link-{{id}}">{{#str}} sharelink, tool_certledger {{/str}}</label>
         <div class="d-flex flex-wrap">
@@ -148,7 +188,7 @@
         {{#linkedinurl}}
         <a class="btn btn-secondary" href="{{linkedinurl}}" target="_blank" rel="noopener noreferrer">
             {{#str}} linkedinadd, tool_certledger {{/str}}
-            <span class="visually-hidden sr-only">({{#str}} opensinnewwindow, tool_certledger {{/str}})</span>
+            <span class="certledger-hidden">({{#str}} opensinnewwindow, tool_certledger {{/str}})</span>
         </a>
         {{/linkedinurl}}
         {{#signed}}
@@ -213,4 +253,5 @@
 {{> tool_certledger/my_external }}
 {{#js}}
 require(['core/copy_to_clipboard']);
+require(['core_payment/gateways_modal'], modal => modal.init());
 {{/js}}

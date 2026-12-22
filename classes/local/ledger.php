@@ -22,7 +22,9 @@ use tool_certledger\event\credential_issued;
 use tool_certledger\event\credential_revoked;
 use tool_certledger\local\approval\stages;
 use tool_certledger\local\integration\outbox;
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\lifecycle\notices;
+use tool_certledger\local\lifecycle\renewal_fee;
 use tool_certledger\local\oid4vci\offers;
 use tool_certledger\local\tenant\quota;
 use tool_certledger\local\tenant\tenants;
@@ -52,7 +54,7 @@ class ledger {
      *
      * @param int $templateid
      * @param int $userid
-     * @param array $origin Goes into the chain: source is manual, completion, csv or webservice. No personal details
+     * @param array $origin Goes into the chain: source is manual, completion, payment, csv or webservice. No personal details
      * @param string[] $details More personal details by name
      * @return \stdClass The new record
      * @throws \moodle_exception
@@ -149,6 +151,8 @@ class ledger {
             $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
             $DB->delete_records(notices::TABLE, ['issueid' => $issueid]);
             $DB->delete_records(offers::TABLE, ['issueid' => $issueid]);
+            print_orders::erase($issueid);
+            renewal_fee::erase($issueid);
             document::delete($issueid);
             $DB->update_record(self::TABLE, (object) [
                 'id' => $issueid,
@@ -244,7 +248,11 @@ class ledger {
                 'disclosure' => $claim->disclosure,
             ]);
         }
-        chain::append($issue->id, 'issued', ['payloadhash' => hash('sha256', $issue->payload)] + $origin);
+        // An entry cannot be deleted, so it must not name the recipient who has just paid. An approver is named.
+        $automatic = in_array($origin['source'], ['completion', 'payment'], true) && !isset($origin['request']);
+        $details = ['payloadhash' => hash('sha256', $issue->payload)] + $origin;
+        chain::append($issue->id, 'issued', $details, $automatic ? 0 : null);
+        renewal_fee::spend((int) $template->id, (int) $user->id);
         outbox::queue((int) $issue->id, (int) $issue->tenantid, 'issued');
         return $issue;
     }

@@ -38,7 +38,8 @@ admin_externalpage_setup('tool_certledger_connections', '', null, $url);
 
 $connection = $DB->get_record(connections::TABLE, ['id' => $id], '*', MUST_EXIST);
 
-if ($action === 'test' && $connection->way === connections::WEBHOOK && confirm_sesskey()) {
+$cantest = in_array($connection->way, [connections::WEBHOOK, connections::PRINT], true);
+if ($action === 'test' && $cantest && confirm_sesskey()) {
     try {
         outbox::test($connection);
     } catch (delivery_exception $e) {

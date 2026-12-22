@@ -19,6 +19,9 @@
         <FIELD NAME="tenantid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who issues the credentials; 0: the site itself"/>
         <FIELD NAME="skills" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="ESCO terms, one in each line: address and name"/>
         <FIELD NAME="eqflevel" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 to 8; 0: none"/>
+        <FIELD NAME="renewalfee" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="3" COMMENT="0: renewal is free"/>
+        <FIELD NAME="feecurrency" TYPE="char" LENGTH="3" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="feeaccountid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Payment account of Moodle"/>
         <FIELD NAME="archived" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -265,7 +268,7 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
-        <FIELD NAME="way" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="webhook, upload or program"/>
+        <FIELD NAME="way" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="webhook, upload, program or print"/>
         <FIELD NAME="url" TYPE="char" LENGTH="1000" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="secret" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Encrypted; signs what is sent"/>
         <FIELD NAME="token" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Encrypted; from the other system, sent as bearer token"/>
@@ -325,6 +328,46 @@
         <INDEX NAME="tokenhash" UNIQUE="false" FIELDS="tokenhash"/>
         <INDEX NAME="timeexpires" UNIQUE="false" FIELDS="timeexpires"/>
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="tool_certledger_payments" COMMENT="Payments for the renewal of credentials">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The credential to renew"/>
+        <FIELD NAME="paymentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="In the table payments of Moodle"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="pending, renewed, surplus or refunded"/>
+        <FIELD NAME="problem" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="issueid" TYPE="foreign" FIELDS="issueid" REFTABLE="tool_certledger_issues" REFFIELDS="id"/>
+        <KEY NAME="paymentid" TYPE="foreign-unique" FIELDS="paymentid" REFTABLE="payments" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="tool_certledger_prints" COMMENT="Orders for printed copies">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="connectionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The print service"/>
+        <FIELD NAME="reference" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Known only to the print service"/>
+        <FIELD NAME="copies" TYPE="int" LENGTH="4" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="recipient" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Name on the parcel"/>
+        <FIELD NAME="address" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Null when it is no longer needed"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="pending, sent, shipped, failed or cancelled"/>
+        <FIELD NAME="tracking" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="problem" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timeclosed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="issueid" TYPE="foreign" FIELDS="issueid" REFTABLE="tool_certledger_issues" REFFIELDS="id"/>
+        <KEY NAME="connectionid" TYPE="foreign" FIELDS="connectionid" REFTABLE="tool_certledger_connections" REFFIELDS="id"/>
+        <KEY NAME="reference" TYPE="unique" FIELDS="reference"/>
+      </KEYS>
     </TABLE>
   </TABLES>
 </XMLDB>

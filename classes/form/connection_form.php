@@ -74,6 +74,7 @@ class connection_form extends \moodleform {
             $mform->addElement('advcheckbox', 'backlog', get_string('backlog', 'tool_certledger'));
             $mform->addHelpButton('backlog', 'backlog', 'tool_certledger');
             $mform->hideIf('backlog', 'way', 'eq', connections::WEBHOOK);
+            $mform->hideIf('backlog', 'way', 'eq', connections::PRINT);
         }
         $mform->addElement('advcheckbox', 'enabled', get_string('connectionenabled', 'tool_certledger'));
         $mform->setDefault('enabled', 1);
@@ -111,7 +112,7 @@ class connection_form extends \moodleform {
      * @return string[]
      */
     private static function ways(string $current): array {
-        $ways = [connections::WEBHOOK, connections::UPLOAD];
+        $ways = [connections::WEBHOOK, connections::UPLOAD, connections::PRINT];
         if ($current === connections::PROGRAM || (string) get_config('tool_certledger', 'exportcommand') !== '') {
             $ways[] = connections::PROGRAM;
         }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+
+- Paid renewal: a template can have a fee that holders pay on the page *My credentials* before they get the next credential. It uses the
+  payment accounts and gateways of Moodle. *Payments for renewals* lists all payments.
+- Print service: staff order printed copies, which are sent to a connection of the new kind. The service reports by the web service
+  `tool_certledger_update_print_order` when they were shipped.
+- `tool_certledger\api` for other plugins. The new activity `mod_certledger` uses it to show credentials in courses.
+- New capabilities `managepayments`, `orderprints` and `updateprints`.
+- Pages no longer use style classes that are deprecated in Moodle 5.
+
 ## 0.10.0
 
 - Learners can add credentials to Apple Wallet and Google Wallet.

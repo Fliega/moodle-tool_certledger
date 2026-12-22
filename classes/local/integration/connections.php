@@ -44,6 +44,9 @@ class connections {
     /** @var string A CSV file with all changes, given to a program on the server */
     public const PROGRAM = 'program';
 
+    /** @var string Orders for printed copies */
+    public const PRINT = 'print';
+
     /** @var string[] What a user can edit */
     private const FIELDS = ['name', 'url', 'tenantid', 'personal', 'enabled'];
 
@@ -74,7 +77,7 @@ class connections {
             connection_updated::create_from_id($record->id)->trigger();
             return $record->id;
         }
-        if (!in_array($data->way, [self::WEBHOOK, self::UPLOAD, self::PROGRAM], true)) {
+        if (!in_array($data->way, [self::WEBHOOK, self::UPLOAD, self::PROGRAM, self::PRINT], true)) {
             throw new \coding_exception('Unknown way: ' . $data->way);
         }
         $record->way = $data->way;
@@ -95,6 +98,7 @@ class connections {
         global $DB;
         $transaction = $DB->start_delegated_transaction();
         $DB->delete_records(outbox::TABLE, ['connectionid' => $id]);
+        print_orders::abandon($id);
         $DB->delete_records(self::TABLE, ['id' => $id]);
         $transaction->allow_commit();
         connection_deleted::create_from_id($id)->trigger();

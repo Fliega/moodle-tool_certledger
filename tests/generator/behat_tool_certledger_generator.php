@@ -35,12 +35,23 @@ class behat_tool_certledger_generator extends behat_generator_base {
                 'singular' => 'credential',
                 'datagenerator' => 'credential',
                 'required' => ['user'],
-                'switchids' => ['user' => 'userid'],
+                'switchids' => ['user' => 'userid', 'template' => 'templateid'],
             ],
             'templates' => [
                 'singular' => 'template',
                 'datagenerator' => 'template',
                 'required' => ['name'],
+            ],
+            'paid templates' => [
+                'singular' => 'paid template',
+                'datagenerator' => 'paid_template',
+                'required' => ['name'],
+            ],
+            'renewal payments' => [
+                'singular' => 'renewal payment',
+                'datagenerator' => 'renewal_payment',
+                'required' => ['user'],
+                'switchids' => ['user' => 'userid'],
             ],
             'tenants' => [
                 'singular' => 'tenant',
@@ -65,5 +76,16 @@ class behat_tool_certledger_generator extends behat_generator_base {
                 'switchids' => ['user' => 'userid'],
             ],
         ];
+    }
+
+    /**
+     * Finds a template.
+     *
+     * @param string $name
+     * @return int Id
+     */
+    protected function get_template_id(string $name): int {
+        global $DB;
+        return (int) $DB->get_field('tool_certledger_templates', 'id', ['name' => $name], MUST_EXIST);
     }
 }

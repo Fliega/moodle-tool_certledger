@@ -44,6 +44,8 @@ class behat_tool_certledger extends behat_base {
             'credits' => new \moodle_url('/admin/tool/certledger/credits.php'),
             'ledger' => new \moodle_url('/admin/tool/certledger/index.php'),
             'tenants' => new \moodle_url('/admin/tool/certledger/tenants.php'),
+            'payments' => new \moodle_url('/admin/tool/certledger/payments.php'),
+            'prints' => new \moodle_url('/admin/tool/certledger/prints.php'),
             'issue' => new \moodle_url('/admin/tool/certledger/issue.php'),
             'my credentials' => new \moodle_url('/admin/tool/certledger/my.php'),
             default => throw new \Exception("Unknown page: {$page}"),

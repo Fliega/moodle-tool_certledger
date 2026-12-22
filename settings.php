@@ -80,6 +80,18 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:viewledger'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_payments',
+    new lang_string('payments', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/payments.php'),
+    'tool/certledger:managepayments'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_prints',
+    new lang_string('prints', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/prints.php'),
+    'tool/certledger:orderprints'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_tenants',
     new lang_string('tenants', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/tenants.php'),

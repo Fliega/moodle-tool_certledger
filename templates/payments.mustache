@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/payments
+
+    Payments for renewals.
+
+    Example context (json):
+    {
+        "haspayments": true,
+        "actionurl": "#",
+        "sesskey": "abc",
+        "payments": [
+            {
+                "id": 1,
+                "paymentid": 17,
+                "recipient": "Ada Lovelace",
+                "name": "Fire safety",
+                "amount": "€25.00",
+                "date": "22/12/26, 10:00",
+                "status": {
+                    "label": "Waiting",
+                    "class": "bg-secondary text-dark"
+                },
+                "problem": "This template is archived.",
+                "canrefund": true
+            }
+        ],
+        "paging": ""
+    }
+}}
+<p>{{#str}} paymentsintro, tool_certledger {{/str}}</p>
+{{#haspayments}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} paymentid, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} recipient, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} credential, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} amount, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} time {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+                <th scope="col">{{#str}} actions {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#payments}}
+            <tr>
+                <th scope="row">{{paymentid}}</th>
+                <td>{{recipient}}</td>
+                <td>{{name}}</td>
+                <td>{{amount}}</td>
+                <td>{{date}}</td>
+                <td>
+                    <span class="badge {{status.class}}">{{status.label}}</span>
+                    {{#problem}}<div class="text-break">{{problem}}</div>{{/problem}}
+                </td>
+                <td>
+                    {{#canrefund}}
+                    <form method="post" action="{{actionurl}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="refund" value="{{id}}">
+                        <button type="submit" class="btn btn-sm btn-secondary">
+                            {{#str}} markrefunded, tool_certledger {{/str}}<span class="certledger-hidden"> {{paymentid}}</span>
+                        </button>
+                    </form>
+                    {{/canrefund}}
+                </td>
+            </tr>
+            {{/payments}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/haspayments}}
+{{^haspayments}}
+<p>{{#str}} nopayments, tool_certledger {{/str}}</p>
+{{/haspayments}}

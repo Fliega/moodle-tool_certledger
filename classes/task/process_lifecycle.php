@@ -18,9 +18,11 @@ declare(strict_types=1);
 
 namespace tool_certledger\task;
 
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\lifecycle\hold;
 use tool_certledger\local\lifecycle\notices;
 use tool_certledger\local\lifecycle\renewal;
+use tool_certledger\local\lifecycle\renewal_fee;
 use tool_certledger\local\oid4vci\offers;
 
 /**
@@ -46,8 +48,10 @@ class process_lifecycle extends \core\task\scheduled_task {
      */
     public function execute(): void {
         mtrace('Messages queued: ' . notices::send());
+        mtrace('Paid renewals: ' . renewal_fee::retry());
         mtrace('Renewals queued: ' . renewal::queue());
         mtrace('Erased after a legal hold: ' . hold::erase_released());
         offers::clean();
+        print_orders::clean();
     }
 }

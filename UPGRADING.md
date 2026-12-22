@@ -2,6 +2,17 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.11.0
+
+- New tables `tool_certledger_payments` and `tool_certledger_prints`. New columns `renewalfee`, `feecurrency` and `feeaccountid` in
+  `tool_certledger_templates`. Renewal stays free until someone enters a fee.
+- Managers get the capabilities `tool/certledger:managepayments`, `orderprints` and `updateprints`. Nothing can be ordered until
+  someone adds a print service under *Connections*.
+- Plugins should use only `\tool_certledger\api` and the events. Everything under `local` can change without notice.
+- Credentials issued by a payment have the origin `payment` and no actor (0) in the ledger. The same now goes for credentials that are
+  issued for completed courses without a request.
+- Themes that override `deliveries`, `ledger` or `my` should add the new parts.
+
 ## 0.10.0
 
 - New table `tool_certledger_offers`. All wallets are off until they are set up in the settings.

@@ -160,6 +160,8 @@ class my_page implements \core\output\renderable, \core\output\templatable {
             'signed' => export::is_available($issue),
             'walleturl' => wallets::any() && wallets::accept($issue)
                 ? (new \moodle_url('/admin/tool/certledger/wallet.php', ['id' => $issue->id]))->out(false) : null,
+            'renewal' => renewal_offer::export($issue),
+            'prints' => print_details::of_credential((int) $issue->id),
             'linkedinurl' => $linkedin ? sharing::linkedin_url($issue)->out(false) : null,
         ];
     }

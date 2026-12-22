@@ -21,6 +21,7 @@ namespace tool_certledger\output;
 use core\output\renderer_base;
 use tool_certledger\local\integration\connections;
 use tool_certledger\local\integration\outbox;
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\tenant\tenants;
 
 /**
@@ -67,14 +68,15 @@ class connections_page implements \core\output\renderable, \core\output\templata
             default => $tenants[$connection->tenantid] ?? '',
         };
         $params = ['id' => $connection->id];
+        $queue = $connection->way === connections::PRINT ? print_orders::TABLE : outbox::TABLE;
         return [
             'name' => format_string($connection->name, true, ['escape' => false]),
             'way' => get_string("way:{$connection->way}", 'tool_certledger'),
             'url' => (string) $connection->url,
             'issuer' => html_entity_decode($issuer, ENT_QUOTES),
             'enabled' => (bool) $connection->enabled,
-            'waiting' => $DB->count_records(outbox::TABLE, ['connectionid' => $connection->id, 'status' => 'pending']),
-            'failed' => $DB->count_records(outbox::TABLE, ['connectionid' => $connection->id, 'status' => 'failed'])
+            'waiting' => $DB->count_records($queue, ['connectionid' => $connection->id, 'status' => 'pending']),
+            'failed' => $DB->count_records($queue, ['connectionid' => $connection->id, 'status' => 'failed'])
                 + ((string) $connection->lasterror !== '' ? 1 : 0),
             'editurl' => (new \moodle_url('/admin/tool/certledger/connection.php', $params))->out(false),
             'detailsurl' => (new \moodle_url('/admin/tool/certledger/deliveries.php', $params))->out(false),

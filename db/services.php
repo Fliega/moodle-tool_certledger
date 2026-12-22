@@ -44,4 +44,10 @@ $functions = [
         'type' => 'write',
         'capabilities' => 'tool/certledger:issue',
     ],
+    'tool_certledger_update_print_order' => [
+        'classname' => \tool_certledger\external\update_print_order::class,
+        'description' => 'Takes note of what a print service reports on an order',
+        'type' => 'write',
+        'capabilities' => 'tool/certledger:updateprints',
+    ],
 ];

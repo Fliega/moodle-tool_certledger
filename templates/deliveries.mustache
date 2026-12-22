@@ -27,6 +27,8 @@
         "issuer": "All issuers",
         "enabled": true,
         "iswebhook": true,
+        "cantest": true,
+        "printsurl": null,
         "hassecret": true,
         "timesent": null,
         "problem": "",
@@ -69,21 +71,26 @@
     <dt class="col-sm-4">{{#str}} connectionissuer, tool_certledger {{/str}}</dt>
     <dd class="col-sm-8">{{issuer}}</dd>
     {{^iswebhook}}
-    <dt class="col-sm-4">{{#str}} lastfile, tool_certledger {{/str}}</dt>
+    <dt class="col-sm-4">{{#printsurl}}{{#str}} lastorder, tool_certledger {{/str}}{{/printsurl}}{{^printsurl}}{{#str}} lastfile, tool_certledger {{/str}}{{/printsurl}}</dt>
     <dd class="col-sm-8">{{timesent}}{{^timesent}}{{#str}} never {{/str}}{{/timesent}}</dd>
     {{/iswebhook}}
 </dl>
 <div class="d-flex flex-wrap mb-3">
-    <a class="btn btn-secondary me-2 mr-2 mb-2" href="{{editurl}}">{{#str}} edit {{/str}}</a>
-    {{#iswebhook}}
-    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+    <a class="btn btn-secondary me-2 mb-2" href="{{editurl}}">{{#str}} edit {{/str}}</a>
+    {{#printsurl}}
+    <a class="btn btn-secondary me-2 mb-2" href="{{printsurl}}">{{#str}} prints, tool_certledger {{/str}}</a>
+    {{/printsurl}}
+    {{#cantest}}
+    <form method="post" action="{{actionurl}}" class="me-2 mb-2">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="action" value="test">
         <button type="submit" class="btn btn-secondary">{{#str}} sendtest, tool_certledger {{/str}}</button>
     </form>
+    {{/cantest}}
+    {{#iswebhook}}
     {{#failed}}
-    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+    <form method="post" action="{{actionurl}}" class="me-2 mb-2">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="action" value="retry">
@@ -92,13 +99,13 @@
     {{/failed}}
     {{/iswebhook}}
     {{#hassecret}}
-    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+    <form method="post" action="{{actionurl}}" class="me-2 mb-2">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="action" value="secret">
         <button type="submit" class="btn btn-secondary">{{#str}} replacesecret, tool_certledger {{/str}}</button>
     </form>
     {{/hassecret}}
-    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+    <form method="post" action="{{actionurl}}" class="me-2 mb-2">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="action" value="delete">
         <button type="submit" class="btn btn-danger">{{#str}} deleteconnection, tool_certledger {{/str}}</button>

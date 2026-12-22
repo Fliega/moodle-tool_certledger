@@ -29,13 +29,16 @@ It needs no other services.
 - **Connections to other systems:** signed webhooks for HR and access control, and files for regulators.
 - **Access control:** a web service that says whether a credential or a person counts right now.
 - **European frameworks:** skills and occupations from ESCO, and the level in the EQF.
-- **Print files** with bleed and crop marks.
+- **Print files** with bleed and crop marks, and **printed copies** from a print service.
+- **In courses:** the activity [Credential](https://github.com/Fliega/moodle-mod_certledger), a plugin of its own, shows the credential
+  in a course and lets other activities depend on it.
 - **Public check:** anyone with the code sees whether a credential is valid, in its grace period, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
 - **Wallets:** learners add credentials to Apple Wallet, Google Wallet or a digital identity wallet (OpenID4VCI).
 - **Data for smartcards:** a list for card printers and NFC chips.
 - **Name on request:** the public page can ask for a PIN before it shows the name.
 - **Expiry and renewal:** messages before the expiry, grace period, and courses that are reset so that they can be completed again.
+- **Paid renewal:** holders pay a fee before they get the next credential, with the payment gateways of Moodle.
 - **Credits by year** for each learner, and a list of all credentials of a year for regulators.
 - **Legal hold** for credentials whose data must not be erased.
 - **Revocation** with a public reason and an internal note.
@@ -108,6 +111,21 @@ Moodle lets a learner complete a course only once. With the reset, the learner c
   reset again for that one.
 - Nothing is deleted while a new credential waits for approval, or while any credential of the learner is under legal hold.
 - Learners get a message in advance only if one of the messages before the expiry is sent earlier than renewal begins.
+
+## Paid renewal
+
+With a *Fee for renewal* in a template, holders pay on the page *My credentials* for the next credential. The first one is free. You need
+a payment account with a gateway, which administrators set up under *Site administration > General > Payments*.
+
+- **Without courses in the template,** the new credential is issued as soon as the payment has arrived. If the template needs approval,
+  it is requested then. This is possible from the beginning of the renewal period until the credential or its grace period ends.
+- **With courses,** the holder has to complete them again and to pay, in any order.
+- The holder pays the fee that the template has on that day.
+- Staff can always issue a credential without a payment, for example after a transfer to a bank account.
+
+*Payments for renewals* lists all payments. A payment *waits* if something is still missing, such as courses, approval or quota; it is
+used for the next credential. *Not needed, refund* means that there was nothing left to pay for, for example because two windows were
+open. The plugin cannot send money back: do that with the payment service, then choose *Mark as refunded*.
 
 ## Credits by year
 
@@ -184,6 +202,7 @@ Add them under *Connections*. By default, only administrators can manage them, b
 | Webhook | A message (JSON) for each credential that is issued, revoked or erased or expires | The next time cron runs |
 | Files by https | A CSV file with all credentials that were issued, revoked or erased since the last file | Once a day |
 | Files with a program | The same file, given to a program on the server, for example for SFTP | Once a day |
+| Print service | An order for printed copies (JSON) with the print file and the postal address | The next time cron runs |
 
 A connection can be limited to the credentials of one issuer. Addresses have to start with `https://`, redirects are not followed,
 and the *HTTP security* settings of the site apply. If the other system needs a token, it is sent as `Authorization: Bearer`.
@@ -252,6 +271,45 @@ status=$?; rm -f "/tmp/$2"; exit $status
 ```
 
 Every file that was sent is in the logs of Moodle.
+
+### Print service
+
+With a connection of this kind, *Order printed copy* appears in the list of credentials. Staff enter name, postal address and number of
+copies (up to 20). A connection for one issuer comes before one for all issuers. The order is sent with POST and signed like a webhook:
+
+```json
+{
+  "type": "print.ordered",
+  "timestamp": "2026-12-22T10:00:00Z",
+  "data": {
+    "reference": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "copies": 1,
+    "recipient": "Ada Lovelace",
+    "address": "12 St James's Square\nLondon\nUnited Kingdom",
+    "credential": {
+      "code": "0123456789abcdef0123456789abcdef",
+      "url": "https://moodle.example.com/admin/tool/certledger/verify.php?code=0123456789abcdef0123456789abcdef",
+      "name": "Fire safety",
+      "issuer": "Example Academy"
+    },
+    "file": {
+      "name": "0f1e2d3c4b5a69788796a5b4c3d2e1f0.pdf",
+      "type": "application/pdf",
+      "sha256": "...",
+      "content": "(Base64)"
+    }
+  }
+}
+```
+
+- If the service cannot be reached, the order is tried again, as any task in Moodle. The same order always has the same `reference`,
+  so the service can ignore one it already has.
+- The service reports with the web service `tool_certledger_update_print_order`: `reference`, `status` (`shipped` or `failed`), and
+  if it likes `tracking` and `problem`. Its account needs only `tool/certledger:updateprints` and `webservice/rest:use`.
+- *Printed copies* shows all orders. Those that wait or have failed can be sent again or cancelled. Holders see their orders and the
+  number of the parcel under *My credentials*.
+
+Print services rarely accept this format as it is. In most cases, a small program has to translate between the two.
 
 ## Access control
 
@@ -481,6 +539,9 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 | `tool/certledger:addexternal` | Every user | Add own credentials from other issuers |
 | `tool/certledger:reviewexternal` | Manager | See and review credentials from other issuers |
 | `tool/certledger:managetenants` | Nobody (administrators only) | Create and change tenants and their quota |
+| `tool/certledger:managepayments` | Manager | See payments for renewals and mark them as refunded |
+| `tool/certledger:orderprints` | Manager | Order printed copies and see all orders (the button in the list also needs `viewledger`) |
+| `tool/certledger:updateprints` | Manager | Report by web service on orders for printed copies |
 | `tool/certledger:manageconnections` | Nobody (administrators only) | Create and change connections to other systems |
 | `tool/certledger:checkaccess` | Manager | Ask by web service whether a credential or a person counts |
 | `tool/certledger:managekeys` | Nobody (administrators only) | Create, replace and withdraw signing keys |
@@ -502,6 +563,11 @@ Connections, if there are any, send data to other systems. Webhooks contain code
 of the recipient, and name and email address only if this is switched on. Files for regulators contain name and ID number. After an
 erasure, these systems are told, but they have to delete their data themselves. The list of messages to other systems has no
 personal details; it is part of the data a person can export.
+
+Payments are stored by the payment subsystem of Moodle and the gateway; the plugin stores only which credential they were for. A print
+service gets name, postal address and the credential itself. The site deletes the address when the copy was shipped or the order
+cancelled, and after 90 days at the latest. An erasure deletes orders and payments, also in Moodle's payment subsystem. The payment service has
+its own records; keep there what you need for your accounts.
 
 Wallets get data only when the learner chooses this: Google gets name, issuer, dates and code of the credential; a digital identity
 wallet also gets the user id; a pass for Apple Wallet goes to the device of the learner. Passes and credentials in wallets, and lists

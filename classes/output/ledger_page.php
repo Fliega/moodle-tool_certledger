@@ -21,6 +21,7 @@ namespace tool_certledger\output;
 use core\output\renderer_base;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
 
@@ -59,6 +60,7 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
         $context = \core\context\system::instance();
         $canrevoke = has_capability('tool/certledger:revoke', $context);
         $canhold = has_capability('tool/certledger:legalhold', $context);
+        $canprint = has_capability('tool/certledger:orderprints', $context);
         $issues = $DB->get_records(ledger::TABLE, null, 'id DESC', '*', $page * self::PER_PAGE, self::PER_PAGE);
         $total = $DB->count_records(ledger::TABLE);
         $requests = $issues ? $DB->get_records_list(requests::TABLE, 'issueid', array_keys($issues), '', 'issueid, id') : [];
@@ -67,7 +69,7 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
                 $issue,
                 $canrevoke,
                 (int) ($requests[$issue->id]->id ?? 0)
-            ) + self::hold($issue, $canhold), $issues)),
+            ) + self::hold($issue, $canhold) + ['orderurl' => $canprint ? self::order_url($issue) : null], $issues)),
             'hasissues' => (bool) $issues,
             'paging' => $output->render(new \core\output\paging_bar(
                 $total,
@@ -91,6 +93,17 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
             'holdurl' => $canhold && $issue->userid
                 ? (new \moodle_url('/admin/tool/certledger/hold.php', ['id' => $issue->id]))->out(false) : null,
         ];
+    }
+
+    /**
+     * Where to order printed copies.
+     *
+     * @param \stdClass $issue
+     * @return string|null Null if there is no print service or the credential does not count any more
+     */
+    private static function order_url(\stdClass $issue): ?string {
+        return print_orders::is_available($issue)
+            ? (new \moodle_url('/admin/tool/certledger/print.php', ['id' => $issue->id]))->out(false) : null;
     }
 
     /**

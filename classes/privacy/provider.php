@@ -27,8 +27,10 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\ledger;
 use tool_certledger\local\lifecycle\notices;
+use tool_certledger\local\lifecycle\renewal_fee;
 use tool_certledger\local\oid4vci\offers;
 use tool_certledger\local\pin;
 use tool_certledger\local\vault;
@@ -43,6 +45,7 @@ use tool_certledger\local\verifier;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
+    \core_payment\privacy\consumer_provider,
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
@@ -63,6 +66,10 @@ class provider implements
             'tool_certledger_claims' => ['name', 'disclosure'],
             'tool_certledger_offers' => ['failures', 'timeexpires', 'timecreated'],
             'tool_certledger_deliveries' => ['action', 'status', 'timecreated'],
+            'tool_certledger_payments' => ['paymentid', 'status', 'timecreated'],
+            'tool_certledger_prints' => [
+                'recipient', 'address', 'copies', 'status', 'tracking', 'problem', 'timecreated', 'timeclosed',
+            ],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
             'tool_certledger_requests' => [
                 'userid', 'status', 'requesterid', 'origin', 'claims', 'timecreated', 'timeclosed',
@@ -81,6 +88,7 @@ class provider implements
             $collection->add_database_table($table, $strings, "privacy:metadata:{$table}");
         }
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
+        $collection->add_subsystem_link('core_payment', [], 'privacy:metadata:core_payment');
         $collection->add_external_location_link('linkedin', [
             'code' => 'privacy:metadata:linkedin:code',
             'credential' => 'privacy:metadata:linkedin:credential',
@@ -105,6 +113,11 @@ class provider implements
             'person' => 'privacy:metadata:regulator:person',
             'credential' => 'privacy:metadata:regulator:credential',
         ], 'privacy:metadata:regulator');
+        $collection->add_external_location_link('printservice', [
+            'recipient' => 'privacy:metadata:printservice:recipient',
+            'address' => 'privacy:metadata:printservice:address',
+            'credential' => 'privacy:metadata:printservice:credential',
+        ], 'privacy:metadata:printservice');
         return $collection;
     }
 
@@ -181,6 +194,8 @@ class provider implements
                     'timecreated' => transform::datetime($notice->timecreated),
                 ], $notices)),
                 'deliveries' => self::deliveries((int) $issue->id),
+                'payments' => self::payments((int) $issue->id),
+                'prints' => self::prints((int) $issue->id),
                 'walletoffers' => array_map(
                     transform::datetime(...),
                     $DB->get_fieldset_select(offers::TABLE, 'timecreated', 'issueid = ?', [$issue->id])
@@ -197,6 +212,14 @@ class provider implements
             $path = [$root, get_string('ledger', 'tool_certledger'), $issue->id];
             writer::with_context($context)->export_data($path, $data)
                 ->export_area_files($path, 'tool_certledger', document::FILEAREA, $issue->id);
+            \core_payment\privacy\provider::export_payment_data_for_user_in_context(
+                $context,
+                $path,
+                $userid,
+                'tool_certledger',
+                renewal_fee::AREA,
+                (int) $issue->id
+            );
         }
         self::export_requests($userid, $root);
         self::export_external($userid, $root);
@@ -230,6 +253,54 @@ class provider implements
             'status' => $delivery->status,
             'timecreated' => transform::datetime($delivery->timecreated),
         ], $DB->get_records_sql($sql, [$issueid])));
+    }
+
+    /**
+     * Payments for the renewal of a credential.
+     *
+     * @param int $issueid
+     * @return array[]
+     */
+    private static function payments(int $issueid): array {
+        global $DB;
+        $payments = $DB->get_records(renewal_fee::TABLE, ['issueid' => $issueid], 'id');
+        return array_values(array_map(fn(\stdClass $payment): array => [
+            'paymentid' => $payment->paymentid,
+            'status' => $payment->status,
+            'timecreated' => transform::datetime($payment->timecreated),
+        ], $payments));
+    }
+
+    /**
+     * Printed copies of a credential.
+     *
+     * @param int $issueid
+     * @return array[]
+     */
+    private static function prints(int $issueid): array {
+        global $DB;
+        $orders = $DB->get_records(print_orders::TABLE, ['issueid' => $issueid], 'id');
+        return array_values(array_map(fn(\stdClass $order): array => [
+            'recipient' => $order->recipient,
+            'address' => $order->address,
+            'copies' => $order->copies,
+            'status' => $order->status,
+            'tracking' => $order->tracking,
+            'problem' => $order->problem,
+            'timecreated' => transform::datetime($order->timecreated),
+            'timeclosed' => $order->timeclosed ? transform::datetime($order->timeclosed) : null,
+        ], $orders));
+    }
+
+    /**
+     * Where a payment belongs to.
+     *
+     * @param string $paymentarea
+     * @param int $itemid
+     * @return int|null
+     */
+    public static function get_contextid_for_payment(string $paymentarea, int $itemid): ?int {
+        return \core\context\system::instance()->id;
     }
 
     /**

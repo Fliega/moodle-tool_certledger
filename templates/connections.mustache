@@ -66,8 +66,8 @@
                     {{#failed}}<span class="badge bg-danger text-white">{{#str}} failedcount, tool_certledger, {{failed}} {{/str}}</span>{{/failed}}
                 </td>
                 <td>
-                    <a class="btn btn-sm btn-secondary" href="{{detailsurl}}">{{#str}} details, tool_certledger {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
-                    <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                    <a class="btn btn-sm btn-secondary" href="{{detailsurl}}">{{#str}} details, tool_certledger {{/str}}<span class="certledger-hidden"> {{name}}</span></a>
+                    <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}<span class="certledger-hidden"> {{name}}</span></a>
                 </td>
             </tr>
             {{/connections}}

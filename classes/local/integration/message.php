@@ -73,6 +73,36 @@ class message {
     }
 
     /**
+     * An order for printed copies.
+     *
+     * @param \stdClass $order
+     * @param \stdClass $issue
+     * @param string $pdf Print file with bleed and crop marks
+     * @return string JSON
+     */
+    public static function print_order(\stdClass $order, \stdClass $issue, string $pdf): string {
+        $payload = json_decode($issue->payload);
+        return self::encode('print.ordered', (int) $order->timecreated, [
+            'reference' => $order->reference,
+            'copies' => (int) $order->copies,
+            'recipient' => $order->recipient,
+            'address' => $order->address,
+            'credential' => [
+                'code' => $issue->code,
+                'url' => sharing::public_url($issue->code, (int) $issue->tenantid)->out(false),
+                'name' => sharing::plain($payload->template->name ?? ''),
+                'issuer' => sharing::plain($payload->issuer->name ?? ''),
+            ],
+            'file' => [
+                'name' => "{$order->reference}.pdf",
+                'type' => 'application/pdf',
+                'sha256' => hash('sha256', $pdf),
+                'content' => base64_encode($pdf),
+            ],
+        ]);
+    }
+
+    /**
      * The recipient.
      *
      * @param \stdClass $connection

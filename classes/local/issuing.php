@@ -35,7 +35,7 @@ class issuing {
      *
      * @param int $templateid
      * @param int $userid
-     * @param array $origin Goes into the chain: source is manual, completion, csv or webservice. No personal details
+     * @param array $origin Goes into the chain: source is manual, completion, payment, csv or webservice. No personal details
      * @param string[] $details More personal details by name, see proctoring::details()
      * @return outcome
      * @throws \moodle_exception

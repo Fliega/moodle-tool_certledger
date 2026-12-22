@@ -41,6 +41,12 @@ class status_badge {
         'damaged' => 'bg-danger text-white',
         'delivered' => 'bg-success text-white',
         'failed' => 'bg-danger text-white',
+        'renewed' => 'bg-success text-white',
+        'surplus' => 'bg-danger text-white',
+        'refunded' => 'bg-secondary text-dark',
+        'sent' => 'bg-secondary text-dark',
+        'shipped' => 'bg-success text-white',
+        'cancelled' => 'bg-secondary text-dark',
     ];
 
     /**

@@ -24,6 +24,7 @@ use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\integration\print_orders;
 use tool_certledger\local\ledger;
 use tool_certledger\local\lifecycle\hold;
 use tool_certledger\local\oid4vci\offers;
@@ -86,6 +87,38 @@ final class provider_test extends provider_testcase {
         $data = writer::with_context($context)->get_data([$root, get_string('privacy:actions', 'tool_certledger')]);
         // Three about credentials, and one for each of the signing keys.
         $this->assertCount(6, $data->actions);
+    }
+
+    /**
+     * Payments and printed copies are exported and erased.
+     */
+    public function test_payments_and_prints(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $clock = $this->mock_clock_with_frozen();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $issue = $generator->create_credential(['templateid' => $generator->create_paid_template()]);
+        $generator->create_connection(['way' => 'print']);
+        $this->setUser((int) $issue->userid);
+        print_orders::order((int) $issue->id, 'Ada Lovelace', 'London', 1);
+        $clock->bump(90 * DAYSECS);
+        $paymentid = $generator->pay_renewal($issue);
+
+        $context = \core\context\system::instance();
+        $root = get_string('pluginname', 'tool_certledger');
+        $path = [$root, get_string('ledger', 'tool_certledger'), $issue->id];
+        $this->export_context_data_for_user((int) $issue->userid, $context, 'tool_certledger');
+        $data = writer::with_context($context)->get_data($path);
+        $this->assertSame(['renewed', 'London'], [$data->payments[0]['status'], $data->prints[0]['address']]);
+        $payment = [get_string('payments', 'payment'), ...$path, "payment-{$paymentid}"];
+        $this->assertNotEmpty(writer::with_context($context)->get_data($payment));
+        $this->assertSame((int) $context->id, provider::get_contextid_for_payment('renewal', (int) $issue->id));
+
+        provider::delete_data_for_users(new approved_userlist($context, 'tool_certledger', [$issue->userid]));
+        foreach (['payments', 'tool_certledger_payments', 'tool_certledger_prints'] as $table) {
+            $this->assertSame(0, $DB->count_records($table));
+        }
+        $this->assertSame([], verifier::check_ledger());
     }
 
     /**

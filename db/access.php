@@ -66,6 +66,20 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => ['manager' => CAP_ALLOW],
     ],
+    // For staff who return the money of people whose credential could not be renewed.
+    'tool/certledger:managepayments' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
+    // Sends name and postal address to the print service.
+    'tool/certledger:orderprints' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
     'tool/certledger:managetemplates' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',
@@ -94,6 +108,12 @@ $capabilities = [
     ],
     'tool/certledger:revoke' => [
         'riskbitmask' => RISK_DATALOSS,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
+    // For the account of a print service. It can report only on orders whose reference it knows.
+    'tool/certledger:updateprints' => [
         'captype' => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => ['manager' => CAP_ALLOW],

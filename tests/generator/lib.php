@@ -52,6 +52,78 @@ class tool_certledger_generator extends component_generator_base {
     }
 
     /**
+     * Creates a template with a fee for renewal: valid for 100 days, renewal from day 80.
+     *
+     * @param array $record
+     * @return int Id
+     */
+    public function create_paid_template(array $record = []): int {
+        $payments = $this->datagenerator->get_plugin_generator('core_payment');
+        return $this->create_template($record + [
+            'validitydays' => 100,
+            'renewaldays' => 20,
+            'renewalfee' => 25,
+            'feecurrency' => 'EUR',
+            'feeaccountid' => $payments->create_payment_account(['gateways' => 'paypal'])->get('id'),
+        ]);
+    }
+
+    /**
+     * Pays for the renewal of a credential, as a payment gateway does it.
+     *
+     * @param \stdClass $issue
+     * @return int Id of the payment
+     */
+    public function pay_renewal(\stdClass $issue): int {
+        $item = ['tool_certledger', 'renewal', (int) $issue->id];
+        $payable = \core_payment\helper::get_payable(...$item);
+        return $this->deliver_payment($issue, $payable);
+    }
+
+    /**
+     * Pays for the renewal of the latest credential of a person.
+     *
+     * @param array $record With userid
+     * @return int Id of the payment
+     */
+    public function create_renewal_payment(array $record): int {
+        global $DB, $USER;
+        $issues = $DB->get_records('tool_certledger_issues', ['userid' => $record['userid']], 'id DESC', '*', 0, 1);
+        $actor = $USER;
+        // Only the holder can pay.
+        \core\session\manager::set_user(\core_user::get_user((int) $record['userid'], '*', MUST_EXIST));
+        try {
+            return $this->pay_renewal(reset($issues));
+        } finally {
+            \core\session\manager::set_user($actor);
+        }
+    }
+
+    /**
+     * Stores and delivers a payment without asking whether it is still needed.
+     *
+     * @param \stdClass $issue
+     * @param \core_payment\local\entities\payable $payable
+     * @return int Id of the payment
+     */
+    public function deliver_payment(\stdClass $issue, \core_payment\local\entities\payable $payable): int {
+        global $DB;
+        $paymentid = \core_payment\helper::save_payment(
+            $payable->get_account_id(),
+            'tool_certledger',
+            'renewal',
+            (int) $issue->id,
+            (int) $issue->userid,
+            $payable->get_amount(),
+            $payable->get_currency(),
+            'paypal'
+        );
+        $DB->insert_record('paygw_paypal', (object) ['paymentid' => $paymentid, 'pp_orderid' => "ORDER-{$paymentid}"]);
+        \core_payment\helper::deliver_order('tool_certledger', 'renewal', (int) $issue->id, $paymentid, (int) $issue->userid);
+        return $paymentid;
+    }
+
+    /**
      * Creates a tenant.
      *
      * @param array $record Fields of the tenant; with a quota it is limited to so many credentials

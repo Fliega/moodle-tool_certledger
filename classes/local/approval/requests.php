@@ -76,8 +76,9 @@ class requests {
                 'userid' => $userid,
                 'status' => 'pending',
                 'issueid' => 0,
-                // Nobody asked for it if it comes from a completed course, even if cron runs in the name of someone.
-                'requesterid' => $origin['source'] === 'completion' ? 0 : chain::actor(),
+                // Nobody asked for it if it comes from a completed course, even if cron runs in the name of someone. A recipient
+                // who has paid must not be named in the chain.
+                'requesterid' => in_array($origin['source'], ['completion', 'payment'], true) ? 0 : chain::actor(),
                 'origin' => canonical_json::encode($origin),
                 'claims' => json_encode(array_column($claims, 'disclosure')),
                 'timecreated' => \core\di::get(\core\clock::class)->time(),
