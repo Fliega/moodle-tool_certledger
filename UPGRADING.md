@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.4.0
+
+- New table `tool_certledger_keys`, new columns `statusindex`, `pin`, `pinfailures` and `pinpauseduntil` (credentials).
+- The setting `showname` has a third value: 0 never, 1 everyone, 2 with PIN. Existing values keep their meaning.
+- Nothing is signed until someone creates keys under *Signing keys*.
+- New actions in the ledger: `statusindex` for credentials, and `keycreated`, `keyretired` and `keywithdrawn` with `issueid` 0.
+- `claim::base64url()` moved to `signing\encoder`. `canonical_json::encode()` can allow decimals.
+- Private keys and PINs are encrypted with the key in `secret` in the Moodle data folder. Move that folder along with the site.
+  Without it, create new keys; new PINs are made by themselves.
+
 ## 0.3.0
 
 - New table `tool_certledger_designs`, new columns `designid` (templates) and `filehash` (credentials).

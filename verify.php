@@ -28,6 +28,8 @@
 require_once(__DIR__ . '/../../../config.php');
 
 $code = optional_param('code', '', PARAM_ALPHANUM);
+// Only from the form: a PIN in an address would end up in logs.
+$pin = data_submitted() ? optional_param('pin', null, PARAM_TEXT) : null;
 
 $PAGE->set_context(\core\context\system::instance());
 $PAGE->set_url(new moodle_url('/admin/tool/certledger/verify.php', $code === '' ? [] : ['code' => $code]));
@@ -44,7 +46,7 @@ if (!get_config('tool_certledger', 'publicverify')) {
 header('X-Robots-Tag: noindex');
 header('Referrer-Policy: same-origin');
 
-$page = new \tool_certledger\output\verify_page($code);
+$page = new \tool_certledger\output\verify_page($code, $pin);
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('tool_certledger/verify', $page->export_for_template($OUTPUT));

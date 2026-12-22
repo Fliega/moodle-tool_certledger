@@ -80,5 +80,40 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122202, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122203) {
+        $table = new xmldb_table('tool_certledger_keys');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('kid', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+        $table->add_field('algorithm', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('publickey', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field('secret', XMLDB_TYPE_TEXT);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('timeended', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('kid', XMLDB_KEY_UNIQUE, ['kid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('tool_certledger_issues');
+        $fields = [
+            new xmldb_field('statusindex', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'filehash'),
+            new xmldb_field('pin', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'statusindex'),
+            new xmldb_field('pinfailures', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0', 'pin'),
+            new xmldb_field('pinpauseduntil', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'pinfailures'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $index = new xmldb_index('statusindex', XMLDB_INDEX_NOTUNIQUE, ['statusindex']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026122203, 'tool', 'certledger');
+    }
+
     return true;
 }

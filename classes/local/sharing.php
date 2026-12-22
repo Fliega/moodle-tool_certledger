@@ -69,7 +69,7 @@ class sharing {
      * @param string $name
      * @return string
      */
-    private static function plain(string $name): string {
+    public static function plain(string $name): string {
         return format_string($name, true, ['context' => \core\context\system::instance(), 'escape' => false]);
     }
 }

@@ -109,7 +109,14 @@ class ledger {
         chain::exclusive(function () use ($issueid, $DB): void {
             $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
             document::delete($issueid);
-            $DB->update_record(self::TABLE, (object) ['id' => $issueid, 'userid' => 0, 'revocationnote' => null]);
+            $DB->update_record(self::TABLE, (object) [
+                'id' => $issueid,
+                'userid' => 0,
+                'revocationnote' => null,
+                'pin' => null,
+                'pinfailures' => 0,
+                'pinpauseduntil' => 0,
+            ]);
             chain::append($issueid, 'erased');
         });
     }
@@ -170,6 +177,8 @@ class ledger {
             'timeexpires' => self::expiry($template, $now),
             'timerevoked' => 0,
             'filehash' => null,
+            'statusindex' => null,
+            'pin' => null,
         ];
         $issue->payload = self::payload($issue, $template, $claims, design_store::of_template($template)->hash);
         $issue->id = $DB->insert_record(self::TABLE, $issue);

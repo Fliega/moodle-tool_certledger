@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\local;
 
+use tool_certledger\local\signing\key_store;
+
 /**
  * Checks credentials against the hash chain.
  *
@@ -63,6 +65,7 @@ class verifier {
         return self::payload_matches($issue, $actions['issued'] ?? [])
             && self::status_matches($issue, $actions['revoked'] ?? null)
             && ($issue->filehash ?? null) === ($actions['document']['sha256'] ?? null)
+            && self::index_matches($issue, $actions['statusindex'] ?? null)
             && self::claims_match($issue, isset($actions['erased']));
     }
 
@@ -90,7 +93,7 @@ class verifier {
      */
     public static function check_ledger(): array {
         global $DB;
-        $problems = self::check_chain();
+        $problems = [...self::check_chain(), ...key_store::check()];
 
         $issues = $DB->get_recordset(ledger::TABLE, null, 'id');
         foreach ($issues as $issue) {
@@ -105,7 +108,7 @@ class verifier {
         $sql = "SELECT DISTINCT l.issueid
                   FROM {tool_certledger_log} l
              LEFT JOIN {tool_certledger_issues} i ON i.id = l.issueid
-                 WHERE i.id IS NULL";
+                 WHERE i.id IS NULL AND l.issueid > 0";
         foreach ($DB->get_fieldset_sql($sql) as $issueid) {
             $problems[] = "Credential {$issueid}: deleted from the database";
         }
@@ -170,6 +173,18 @@ class verifier {
         return $issue->status === 'revoked'
             && $issue->revocationreason === $revoked['reason']
             && (int) $issue->timerevoked === $revoked['time'];
+    }
+
+    /**
+     * Compares the position in the published status list with the chain.
+     *
+     * @param \stdClass $issue
+     * @param array|null $chosen Details of the entry, null if there is none
+     * @return bool
+     */
+    private static function index_matches(\stdClass $issue, ?array $chosen): bool {
+        $index = $issue->statusindex ?? null;
+        return $chosen === null ? $index === null : $index !== null && (int) $index === $chosen['index'];
     }
 
     /**

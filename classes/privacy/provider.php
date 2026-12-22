@@ -27,6 +27,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
+use tool_certledger\local\pin;
 use tool_certledger\local\verifier;
 
 /**
@@ -51,7 +52,7 @@ class provider implements
         $tables = [
             'tool_certledger_issues' => [
                 'userid', 'code', 'status', 'payload', 'timeissued', 'timeexpires', 'timerevoked',
-                'revocationreason', 'revocationnote', 'filehash',
+                'revocationreason', 'revocationnote', 'filehash', 'statusindex', 'pin', 'pinfailures', 'pinpauseduntil',
             ],
             'tool_certledger_claims' => ['name', 'disclosure'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
@@ -127,6 +128,10 @@ class provider implements
                 'revocationreason' => $issue->revocationreason,
                 'revocationnote' => $issue->revocationnote,
                 'filehash' => $issue->filehash,
+                'statusindex' => $issue->statusindex,
+                'pin' => pin::decrypt($issue),
+                'pinfailures' => $issue->pinfailures,
+                'pinpauseduntil' => $issue->pinpauseduntil ? transform::datetime($issue->pinpauseduntil) : null,
             ];
             $path = [$root, get_string('ledger', 'tool_certledger'), $issue->id];
             writer::with_context($context)->export_data($path, $data)

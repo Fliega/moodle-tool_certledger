@@ -47,4 +47,13 @@ final class canonical_json_test extends \advanced_testcase {
         $this->expectException(\coding_exception::class);
         canonical_json::encode(['a' => ['b' => 1.5]]);
     }
+
+    /**
+     * Decimals can be allowed. Whole numbers lose their fraction, as in RFC 8785.
+     */
+    public function test_decimals(): void {
+        $this->assertSame('{"a":[1.5,2,9999.99,0.1]}', canonical_json::encode(['a' => [1.5, 2.0, 9999.99, 0.1]], true));
+        $this->expectException(\coding_exception::class);
+        canonical_json::encode(['a' => 1 / 3], true);
+    }
 }

@@ -22,6 +22,9 @@
     Example context (json):
     {
         "hascredentials": true,
+        "pinurl": "#",
+        "credentialurl": "#",
+        "sesskey": "abc",
         "credentials": [
             {
                 "id": 1,
@@ -39,6 +42,8 @@
                 "verifyurl": "https://example.com/verify",
                 "documenturl": "https://example.com/document",
                 "share": true,
+                "pin": "123456",
+                "signed": true,
                 "linkedinurl": "https://example.com/linkedin"
             }
         ]
@@ -84,6 +89,15 @@
             </button>
         </div>
         {{/share}}
+        {{#pin}}
+        <form method="post" action="{{pinurl}}" class="mb-3">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="renewpin" value="{{id}}">
+            <p class="mb-1">{{#str}} pin, tool_certledger {{/str}}: <strong id="certledger-pin-{{id}}">{{pin}}</strong></p>
+            <p class="mb-1">{{#str}} pinshare, tool_certledger {{/str}}</p>
+            <button type="submit" class="btn btn-secondary btn-sm">{{#str}} renewpin, tool_certledger {{/str}}</button>
+        </form>
+        {{/pin}}
         {{#verifyurl}}
         <a class="btn btn-secondary" href="{{verifyurl}}">{{#str}} check, tool_certledger {{/str}}</a>
         {{/verifyurl}}
@@ -93,6 +107,42 @@
             <span class="visually-hidden sr-only">({{#str}} opensinnewwindow, tool_certledger {{/str}})</span>
         </a>
         {{/linkedinurl}}
+        {{#signed}}
+        <details class="mt-3">
+            <summary>{{#str}} signedfiles, tool_certledger {{/str}}</summary>
+            <p class="mt-2">{{#str}} signedfilesintro, tool_certledger {{/str}}</p>
+            <h3 class="h5">{{#str}} openbadge, tool_certledger {{/str}}</h3>
+            <p>{{#str}} openbadgeintro, tool_certledger {{/str}}</p>
+            <form method="get" action="{{credentialurl}}" class="mb-3">
+                <input type="hidden" name="id" value="{{id}}">
+                <button type="submit" class="btn btn-secondary" name="format" value="badge">
+                    {{#str}} openbadge:json, tool_certledger {{/str}}
+                </button>
+                <button type="submit" class="btn btn-secondary" name="format" value="badgejwt">
+                    {{#str}} openbadge:jwt, tool_certledger {{/str}}
+                </button>
+            </form>
+            <h3 class="h5">{{#str}} sdjwt, tool_certledger {{/str}}</h3>
+            <form method="get" action="{{credentialurl}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="format" value="sdjwt">
+                <fieldset>
+                    <legend class="h6">{{#str}} sdjwtreveal, tool_certledger {{/str}}</legend>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="certledger-name-{{id}}" name="recipientname" value="1">
+                        <label class="form-check-label" for="certledger-name-{{id}}">{{#str}} fullname {{/str}}</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="certledger-userid-{{id}}" name="recipientid" value="1">
+                        <label class="form-check-label" for="certledger-userid-{{id}}">
+                            {{#str}} recipientid, tool_certledger {{/str}}
+                        </label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-secondary">{{#str}} sdjwt:download, tool_certledger {{/str}}</button>
+            </form>
+        </details>
+        {{/signed}}
         {{/damaged}}
     </div>
 </section>

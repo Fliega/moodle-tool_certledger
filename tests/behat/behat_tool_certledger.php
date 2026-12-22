@@ -41,4 +41,18 @@ class behat_tool_certledger extends behat_base {
             default => throw new \Exception("Unknown page: {$page}"),
         };
     }
+
+    /**
+     * Enters the PIN of the only credential of a user.
+     *
+     * @When I set the field :field to the PIN of :username
+     * @param string $field
+     * @param string $username
+     */
+    public function i_set_the_field_to_the_pin_of(string $field, string $username): void {
+        global $DB;
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $issue = $DB->get_record('tool_certledger_issues', ['userid' => $userid], '*', MUST_EXIST);
+        $this->execute('behat_forms::i_set_the_field_to', [$field, \tool_certledger\local\pin::get($issue)]);
+    }
 }

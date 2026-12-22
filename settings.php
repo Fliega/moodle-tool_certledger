@@ -51,6 +51,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     new moodle_url('/admin/tool/certledger/import.php'),
     'tool/certledger:issue'
 ));
+$ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_keys',
+    new lang_string('keys', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/keys.php'),
+    'tool/certledger:managekeys'
+));
 
 if ($hassiteconfig) {
     $settings = new admin_settingpage('tool_certledger_settings', new lang_string('settings', 'tool_certledger'));
@@ -60,11 +66,16 @@ if ($hassiteconfig) {
         new lang_string('publicverify_desc', 'tool_certledger'),
         1
     ));
-    $settings->add(new admin_setting_configcheckbox(
+    $settings->add(new admin_setting_configselect(
         'tool_certledger/showname',
         new lang_string('showname', 'tool_certledger'),
         new lang_string('showname_desc', 'tool_certledger'),
-        1
+        1,
+        [
+            0 => new lang_string('never'),
+            1 => new lang_string('showname:everyone', 'tool_certledger'),
+            \tool_certledger\local\pin::SHOWNAME_WITH_PIN => new lang_string('showname:pin', 'tool_certledger'),
+        ]
     ));
     $settings->add(new admin_setting_configcheckbox(
         'tool_certledger/linkedin',

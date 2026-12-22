@@ -63,6 +63,10 @@
         <FIELD NAME="revocationreason" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="revocationnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Internal note"/>
         <FIELD NAME="filehash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the PDF file"/>
+        <FIELD NAME="statusindex" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Position in the published status lists"/>
+        <FIELD NAME="pin" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Encrypted; shows the name on the public page"/>
+        <FIELD NAME="pinfailures" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Wrong attempts in a row"/>
+        <FIELD NAME="pinpauseduntil" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -73,6 +77,7 @@
       <INDEXES>
         <INDEX NAME="timeissued" UNIQUE="false" FIELDS="timeissued"/>
         <INDEX NAME="filehash" UNIQUE="false" FIELDS="filehash"/>
+        <INDEX NAME="statusindex" UNIQUE="false" FIELDS="statusindex"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="tool_certledger_claims" COMMENT="Personal details of a credential, deleted on erasure">
@@ -91,7 +96,7 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="seq" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Position in the chain"/>
-        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="0 for signing keys"/>
         <FIELD NAME="action" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 for the system"/>
         <FIELD NAME="details" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Canonical JSON"/>
@@ -104,6 +109,22 @@
         <KEY NAME="seq" TYPE="unique" FIELDS="seq"/>
         <KEY NAME="issueid" TYPE="foreign" FIELDS="issueid" REFTABLE="tool_certledger_issues" REFFIELDS="id"/>
         <KEY NAME="actorid" TYPE="foreign" FIELDS="actorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="tool_certledger_keys" COMMENT="Signing keys of the site">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Thumbprint of the public key"/>
+        <FIELD NAME="algorithm" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="EdDSA or RS256"/>
+        <FIELD NAME="publickey" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON Web Key"/>
+        <FIELD NAME="secret" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Private key, encrypted; deleted when no longer in use"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="active, retired or withdrawn"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timeended" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: in use"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="kid" TYPE="unique" FIELDS="kid"/>
       </KEYS>
     </TABLE>
   </TABLES>

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use tool_certledger\local\ledger;
+use tool_certledger\local\pin;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\output\verify_page::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\output\status_badge::class)]
@@ -38,11 +39,12 @@ final class verify_page_test extends \advanced_testcase {
      * Data of the page for a code.
      *
      * @param string $code
+     * @param string|null $pin
      * @return array
      */
-    private function export(string $code): array {
+    private function export(string $code, ?string $pin = null): array {
         global $PAGE;
-        return (new verify_page($code))->export_for_template($PAGE->get_renderer('core'));
+        return (new verify_page($code, $pin))->export_for_template($PAGE->get_renderer('core'));
     }
 
     /**
@@ -59,6 +61,33 @@ final class verify_page_test extends \advanced_testcase {
 
         set_config('showname', 0, 'tool_certledger');
         $this->assertNull($this->export($issue->code)['result']['recipient']);
+    }
+
+    /**
+     * With a PIN, the name appears only after it was entered.
+     */
+    public function test_pin(): void {
+        $this->resetAfterTest();
+        set_config('showname', pin::SHOWNAME_WITH_PIN, 'tool_certledger');
+        $issue = $this->getDataGenerator()->get_plugin_generator('tool_certledger')->create_credential();
+        $pin = pin::get($issue);
+        $name = fullname(\core_user::get_user($issue->userid));
+
+        $data = $this->export($issue->code);
+        $this->assertTrue($data['result']['askpin']);
+        $this->assertNull($data['result']['pinproblem']);
+        $this->assertStringNotContainsString($name, json_encode($data));
+
+        $data = $this->export($issue->code, 'x');
+        $this->assertSame(get_string('pinwrong', 'tool_certledger'), $data['result']['pinproblem']);
+        $this->assertStringNotContainsString($name, json_encode($data));
+
+        $data = $this->export($issue->code, $pin);
+        $this->assertSame($name, $data['result']['recipient']);
+        $this->assertFalse($data['result']['askpin']);
+
+        ledger::erase((int) $issue->id);
+        $this->assertSame(get_string('erased', 'tool_certledger'), $this->export($issue->code)['result']['recipient']);
     }
 
     /**

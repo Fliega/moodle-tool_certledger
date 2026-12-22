@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use tool_certledger\local\ledger;
+use tool_certledger\local\pin;
+use tool_certledger\local\signing\key_store;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\output\my_page::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\sharing::class)]
@@ -71,6 +73,23 @@ final class my_page_test extends \advanced_testcase {
         $this->assertNull($cards[0]['linkedinurl']);
         $this->assertSame(get_string('reason:error', 'tool_certledger'), $cards[0]['reason']);
         $this->assertStringNotContainsString('Secret note', json_encode($cards));
+    }
+
+    /**
+     * The PIN is there if the site uses it, signed files if the site has keys.
+     */
+    public function test_pin_and_signed_files(): void {
+        $this->resetAfterTest();
+        $issue = $this->getDataGenerator()->get_plugin_generator('tool_certledger')->create_credential();
+        $card = $this->export((int) $issue->userid)[0];
+        $this->assertNull($card['pin']);
+        $this->assertFalse($card['signed']);
+
+        set_config('showname', pin::SHOWNAME_WITH_PIN, 'tool_certledger');
+        key_store::replace();
+        $card = $this->export((int) $issue->userid)[0];
+        $this->assertSame('ok', pin::check((int) $issue->id, $card['pin']));
+        $this->assertTrue($card['signed']);
     }
 
     /**

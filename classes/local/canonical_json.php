@@ -33,12 +33,13 @@ class canonical_json {
      * Floats are refused, because their text form is not the same everywhere. Keys have to be ASCII.
      *
      * @param array $data
+     * @param bool $decimals Allow numbers with up to two decimals, whose text form is the same everywhere
      * @return string
      * @throws \JsonException
      */
-    public static function encode(array $data): string {
+    public static function encode(array $data, bool $decimals = false): string {
         return json_encode(
-            self::normalise($data),
+            self::normalise($data, $decimals),
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS
         );
     }
@@ -47,18 +48,19 @@ class canonical_json {
      * Sorts the keys on all levels.
      *
      * @param array $data
+     * @param bool $decimals
      * @return array
      */
-    private static function normalise(array $data): array {
+    private static function normalise(array $data, bool $decimals): array {
         if (!array_is_list($data)) {
             ksort($data, SORT_STRING);
         }
         foreach ($data as $key => $value) {
-            if (is_float($value)) {
+            if (is_float($value) && !($decimals && abs($value) < 1e9 && round($value, 2) === $value)) {
                 throw new \coding_exception('Floats cannot be hashed, use a string: ' . $key);
             }
             if (is_array($value)) {
-                $data[$key] = self::normalise($value);
+                $data[$key] = self::normalise($value, $decimals);
             }
         }
         return $data;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- Signed files that learners download from *My credentials*: Open Badge 3.0 as JSON (Ed25519, `eddsa-jcs-2022`) and as JWT
+  (RS256), and SD-JWT, from which name and user id can be left out.
+- Page *Signing keys* to create, replace and withdraw keys. Private keys are encrypted. Every step is in the ledger, and the
+  check of the ledger covers the keys.
+- Public addresses with the keys and with signed lists of revoked credentials (W3C Bitstring Status List and IETF Token Status
+  List).
+- The verification page can show the name only to people who enter a PIN, which the recipient gives them.
+- New capability `tool/certledger:managekeys`.
+
 ## 0.3.0
 
 - PDF file for every credential, made by cron or when it is first opened. Its SHA-256 is in the ledger, and a changed file is

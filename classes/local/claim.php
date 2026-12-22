@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\local;
 
+use tool_certledger\local\signing\encoder;
+
 /**
  * A personal detail that is kept apart from the ledger.
  *
@@ -52,9 +54,9 @@ class claim {
      * @return self
      */
     public static function create(string $name, string $value): self {
-        $salt = self::base64url(random_bytes(16));
+        $salt = encoder::base64url(random_bytes(16));
         $json = json_encode([$salt, $name, $value], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        return new self($name, $value, self::base64url($json));
+        return new self($name, $value, encoder::base64url($json));
     }
 
     /**
@@ -78,16 +80,6 @@ class claim {
      * @return string
      */
     public function digest(): string {
-        return self::base64url(hash('sha256', $this->disclosure, true));
-    }
-
-    /**
-     * Base64 for URLs, without padding.
-     *
-     * @param string $data
-     * @return string
-     */
-    private static function base64url(string $data): string {
-        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+        return encoder::base64url(hash('sha256', $this->disclosure, true));
     }
 }

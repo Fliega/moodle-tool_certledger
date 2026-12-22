@@ -38,6 +38,14 @@ $PAGE->set_heading(get_string('mycredentials', 'tool_certledger'));
 $PAGE->navbar->add(get_string('profile'), new moodle_url('/user/profile.php', ['id' => $USER->id]));
 $PAGE->navbar->add(get_string('mycredentials', 'tool_certledger'));
 
+$renewpin = optional_param('renewpin', 0, PARAM_INT);
+if ($renewpin && confirm_sesskey()) {
+    $params = ['id' => $renewpin, 'userid' => $USER->id];
+    $issue = $DB->get_record(\tool_certledger\local\ledger::TABLE, $params, 'id', MUST_EXIST);
+    \tool_certledger\local\pin::renew((int) $issue->id);
+    redirect($PAGE->url, get_string('pinrenewed', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
 $page = new \tool_certledger\output\my_page((int) $USER->id);
 
 echo $OUTPUT->header();

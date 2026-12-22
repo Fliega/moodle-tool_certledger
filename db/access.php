@@ -26,6 +26,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
+    // Whoever withdraws a key makes everything it signed invalid, so this is for administrators unless a site decides otherwise.
+    'tool/certledger:managekeys' => [
+        'riskbitmask' => RISK_CONFIG | RISK_DATALOSS,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
     'tool/certledger:managetemplates' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',
