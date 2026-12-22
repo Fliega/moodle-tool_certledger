@@ -39,7 +39,7 @@ class template_manager {
     /**
      * Saves a template. Credentials already issued keep the version they were issued with.
      *
-     * @param \stdClass $data Fields of the form; with an id an existing template is changed
+     * @param \stdClass $data Fields of the form; with an id an existing template is changed. Without courses they stay as they are
      * @return int Id of the template
      */
     public static function save(\stdClass $data): int {
@@ -51,15 +51,29 @@ class template_manager {
             $record->version = 1;
             $record->archived = 0;
             $record->timecreated = $now;
-            $id = $DB->insert_record(self::TABLE, $record);
-            template_created::create_from_id($id)->trigger();
-            return $id;
+            $record->id = $DB->insert_record(self::TABLE, $record);
+            self::save_courses($record->id, $data);
+            template_created::create_from_id($record->id)->trigger();
+            return $record->id;
         }
         $record->id = (int) $data->id;
         $record->version = 1 + (int) $DB->get_field(self::TABLE, 'version', ['id' => $record->id], MUST_EXIST);
         $DB->update_record(self::TABLE, $record);
+        self::save_courses($record->id, $data);
         template_updated::create_from_id($record->id)->trigger();
         return $record->id;
+    }
+
+    /**
+     * Saves the courses, if there are any in the data.
+     *
+     * @param int $id
+     * @param \stdClass $data
+     */
+    private static function save_courses(int $id, \stdClass $data): void {
+        if (isset($data->courses)) {
+            completion_rule::set_courses($id, (array) $data->courses);
+        }
     }
 
     /**

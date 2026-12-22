@@ -1,0 +1,101 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/my
+
+    The credentials of the person who is logged in.
+
+    Example context (json):
+    {
+        "hascredentials": true,
+        "credentials": [
+            {
+                "id": 1,
+                "damaged": false,
+                "status": {
+                    "label": "Valid",
+                    "class": "bg-success text-white"
+                },
+                "name": "Fire safety",
+                "description": "Knows how to use an extinguisher.",
+                "issued": "22 December 2026",
+                "expires": "Never",
+                "credits": "1.5",
+                "reason": null,
+                "verifyurl": "https://example.com/verify",
+                "share": true,
+                "linkedinurl": "https://example.com/linkedin"
+            }
+        ]
+    }
+}}
+{{#credentials}}
+<section class="card mb-3" id="certledger-credential-{{id}}" aria-labelledby="certledger-title-{{id}}">
+    <div class="card-body">
+        <p><span class="badge {{status.class}}">{{status.label}}</span></p>
+        {{#damaged}}
+        <h2 class="h4" id="certledger-title-{{id}}">{{#str}} credential, tool_certledger {{/str}}</h2>
+        <p class="mb-0">{{#str}} damaged, tool_certledger {{/str}}</p>
+        {{/damaged}}
+        {{^damaged}}
+        <h2 class="h4" id="certledger-title-{{id}}">{{name}}</h2>
+        {{#description}}<p>{{description}}</p>{{/description}}
+        <dl class="row mb-0">
+            <dt class="col-sm-4">{{#str}} issuedon, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{issued}}</dd>
+            <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{expires}}</dd>
+            {{#credits}}
+            <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{credits}}</dd>
+            {{/credits}}
+            {{#reason}}
+            <dt class="col-sm-4">{{#str}} reason, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{reason}}</dd>
+            {{/reason}}
+        </dl>
+        {{#share}}
+        <label for="certledger-link-{{id}}">{{#str}} sharelink, tool_certledger {{/str}}</label>
+        <div class="d-flex flex-wrap">
+            <input type="text" class="form-control w-auto flex-grow-1 me-2 mb-2" id="certledger-link-{{id}}"
+                value="{{verifyurl}}" readonly>
+            <button type="button" class="btn btn-secondary mb-2" data-action="copytoclipboard"
+                data-clipboard-target="#certledger-link-{{id}}"
+                data-clipboard-success-message="{{#str}} linkcopied, tool_certledger {{/str}}">
+                {{#str}} copylink, tool_certledger {{/str}}
+            </button>
+        </div>
+        {{/share}}
+        {{#verifyurl}}
+        <a class="btn btn-secondary" href="{{verifyurl}}">{{#str}} check, tool_certledger {{/str}}</a>
+        {{/verifyurl}}
+        {{#linkedinurl}}
+        <a class="btn btn-secondary" href="{{linkedinurl}}" target="_blank" rel="noopener noreferrer">
+            {{#str}} linkedinadd, tool_certledger {{/str}}
+            <span class="visually-hidden sr-only">({{#str}} opensinnewwindow, tool_certledger {{/str}})</span>
+        </a>
+        {{/linkedinurl}}
+        {{/damaged}}
+    </div>
+</section>
+{{/credentials}}
+{{^hascredentials}}
+<p>{{#str}} nocredentials, tool_certledger {{/str}}</p>
+{{/hascredentials}}
+{{#js}}
+require(['core/copy_to_clipboard']);
+{{/js}}

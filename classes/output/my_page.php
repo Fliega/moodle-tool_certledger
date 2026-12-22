@@ -1,0 +1,93 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_certledger\output;
+
+use core\output\renderer_base;
+use tool_certledger\local\ledger;
+use tool_certledger\local\sharing;
+use tool_certledger\local\verifier;
+
+/**
+ * The credentials of the person who is logged in.
+ *
+ * @package    tool_certledger
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class my_page implements \core\output\renderable, \core\output\templatable {
+    /**
+     * Constructor.
+     *
+     * @param int $userid
+     */
+    public function __construct(
+        /** @var int */
+        private readonly int $userid,
+    ) {
+    }
+
+    /**
+     * Data for the template.
+     *
+     * @param renderer_base $output
+     * @return array
+     */
+    public function export_for_template(renderer_base $output): array {
+        global $DB;
+        $issues = $DB->get_records(ledger::TABLE, ['userid' => $this->userid], 'timeissued DESC, id DESC');
+        return [
+            'credentials' => array_values(array_map(self::card(...), $issues)),
+            'hascredentials' => (bool) $issues,
+        ];
+    }
+
+    /**
+     * One credential. It can be shared as long as it is valid and the public may check it.
+     *
+     * @param \stdClass $issue
+     * @return array
+     */
+    private static function card(\stdClass $issue): array {
+        if (!verifier::is_intact($issue)) {
+            return ['id' => (int) $issue->id, 'damaged' => true, 'status' => status_badge::export('damaged')];
+        }
+        $payload = json_decode($issue->payload);
+        $date = get_string('strftimedate', 'langconfig');
+        $status = ledger::status($issue);
+        $public = (bool) get_config('tool_certledger', 'publicverify');
+        $share = $public && $status === 'active';
+        $linkedin = $share && get_config('tool_certledger', 'linkedin');
+        return [
+            'id' => (int) $issue->id,
+            'damaged' => false,
+            'status' => status_badge::export($status),
+            'name' => format_string($payload->template->name, true, ['escape' => false]),
+            'description' => $payload->template->description,
+            'issued' => userdate($issue->timeissued, $date),
+            'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
+            'credits' => (float) $payload->template->credits > 0
+                ? format_float((float) $payload->template->credits, 2, true, true) : null,
+            'reason' => $status === 'revoked' ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,
+            'verifyurl' => $public ? sharing::verify_url($issue)->out(false) : null,
+            'share' => $share,
+            'linkedinurl' => $linkedin ? sharing::linkedin_url($issue)->out(false) : null,
+        ];
+    }
+}

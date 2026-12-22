@@ -7,11 +7,15 @@
 A Moodle admin tool that issues credentials, lets anyone check them, and notices when a record was changed behind its back.
 It needs no other services.
 
-**Early version (alpha):** it issues credentials by hand and has no PDF files or digital signatures yet.
+**Early version (alpha):** it has no PDF files or digital signatures yet.
 
 ## What it does
 
 - **Templates** with description, credits (CEU, CPD) and validity.
+- **Four ways to issue:** by hand, automatically when someone has completed a course or a path of several courses, from a CSV
+  file, or by web service.
+- **Page for learners** with their own credentials, a link to share and a button for LinkedIn. They get a message when a
+  credential is issued or revoked.
 - **Frozen records:** a credential keeps the template as it was on the day of issue.
 - **Public check:** anyone with the code sees whether a credential is valid, expired or revoked. No login needed.
 - **Revocation** with a public reason and an internal note.
@@ -22,6 +26,19 @@ It needs no other services.
 
 Everything is under *Site administration > Plugins > Admin tools > Credential ledger*. Create a template, then issue a
 credential to a user. The page that opens is the public one; its address can be shared.
+
+**Automatically:** choose the courses in the template. Whoever completes all of them gets the credential the next time cron
+runs. People who had already completed all of them before the courses were chosen get nothing; use a file for them. After a
+revocation or expiry, all courses have to be completed again for a new credential.
+
+**From a file:** *Issue from a file* takes a CSV file whose first line names the columns. One of them has to be `username`,
+`email` or `idnumber`. A preview shows which rows cannot be used before anything is issued. A file has at most 5000 people.
+
+**By web service:** the function `tool_certledger_issue_credential` takes `templateid`, `userfield` (`username`, `email` or
+`idnumber`) and `uservalue`, and returns the code and address of the credential. Add it to a service under *Site administration >
+Server > Web services*. The id of a template is in the address of its edit page.
+
+**Learners** find *My credentials* on their profile page.
 
 ## Checking the ledger
 
@@ -50,6 +67,9 @@ and user id of the recipient. The log keeps the user ids of the staff who acted,
 
 The verification page shows the name of the recipient to anyone who has the code. This can be turned off in the settings, and
 so can public verification.
+
+The LinkedIn button sends name, dates and code of a credential to LinkedIn, but only when the learner opens it. It can be turned
+off in the settings.
 
 ## Installation
 

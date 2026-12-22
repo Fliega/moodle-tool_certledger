@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/import
+
+    Preview or result of issuing from a file.
+
+    Example context (json):
+    {
+        "summary": "Credentials to be issued from \"Fire safety\": 12. Nothing has been issued yet.",
+        "hasproblems": true,
+        "problemsummary": "Rows that are left out: 1",
+        "problems": [
+            {
+                "row": 3,
+                "value": "ada",
+                "problem": "No user matches."
+            }
+        ],
+        "more": 0,
+        "canconfirm": true,
+        "iid": 1,
+        "templateid": 1,
+        "actionurl": "#",
+        "sesskey": "abc"
+    }
+}}
+<p id="certledger-summary">{{summary}}</p>
+{{#hasproblems}}
+<h3 class="h5">{{problemsummary}}</h3>
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} row, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} value, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} problem, tool_certledger {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#problems}}
+            <tr>
+                <th scope="row">{{row}}</th>
+                <td>{{value}}</td>
+                <td>{{problem}}</td>
+            </tr>
+            {{/problems}}
+        </tbody>
+    </table>
+</div>
+{{#more}}<p>{{#str}} importmore, tool_certledger, {{more}} {{/str}}</p>{{/more}}
+{{/hasproblems}}
+<form method="post" action="{{actionurl}}">
+    {{#canconfirm}}
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="iid" value="{{iid}}">
+    <input type="hidden" name="templateid" value="{{templateid}}">
+    <button type="submit" class="btn btn-primary">{{#str}} importconfirm, tool_certledger {{/str}}</button>
+    {{/canconfirm}}
+    <a class="btn btn-secondary" href="{{actionurl}}">{{#str}} back {{/str}}</a>
+</form>

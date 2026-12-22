@@ -62,6 +62,10 @@ class provider implements
             }
             $collection->add_database_table($table, $strings, "privacy:metadata:{$table}");
         }
+        $collection->add_external_location_link('linkedin', [
+            'code' => 'privacy:metadata:linkedin:code',
+            'credential' => 'privacy:metadata:linkedin:credential',
+        ], 'privacy:metadata:linkedin');
         return $collection;
     }
 

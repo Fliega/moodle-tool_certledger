@@ -33,7 +33,9 @@ admin_externalpage_setup('tool_certledger_templates', '', null, $url);
 $returnurl = new moodle_url('/admin/tool/certledger/templates.php');
 $form = new \tool_certledger\form\template_form();
 if ($id) {
-    $form->set_data($DB->get_record('tool_certledger_templates', ['id' => $id], '*', MUST_EXIST));
+    $template = $DB->get_record('tool_certledger_templates', ['id' => $id], '*', MUST_EXIST);
+    $template->courses = \tool_certledger\local\completion_rule::courses($id);
+    $form->set_data($template);
 }
 
 if ($form->is_cancelled()) {

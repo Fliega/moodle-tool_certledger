@@ -28,6 +28,12 @@
                 "name": "Fire safety",
                 "version": 2,
                 "credits": "1.5",
+                "courses": [
+                    {
+                        "name": "Fire safety basics",
+                        "missing": false
+                    }
+                ],
                 "validity": "365 days",
                 "archived": false,
                 "editurl": "#"
@@ -48,6 +54,7 @@
                 <th scope="col">{{#str}} version, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} validity, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} ceucredits, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} courses, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} actions {{/str}}</th>
             </tr>
         </thead>
@@ -61,6 +68,14 @@
                 <td>{{version}}</td>
                 <td>{{validity}}</td>
                 <td>{{credits}}</td>
+                <td>
+                    {{#courses}}
+                    <div>
+                        {{name}}
+                        {{#missing}}<span class="badge bg-warning text-dark">{{#str}} coursemissing, tool_certledger {{/str}}</span>{{/missing}}
+                    </div>
+                    {{/courses}}
+                </td>
                 <td>
                     <form method="post" action="{{actionurl}}">
                         <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}</a>

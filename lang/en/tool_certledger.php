@@ -46,37 +46,81 @@ Options:
 Example:
 $ sudo -u www-data php admin/tool/certledger/cli/verify_ledger.php';
 $string['code'] = 'Verification code';
+$string['copylink'] = 'Copy link';
+$string['coursemissing'] = 'Course deleted';
+$string['courses'] = 'Courses to complete';
+$string['courses_help'] = 'Whoever completes all of these courses gets the credential automatically, usually within a few minutes. Leave this empty to issue it only by hand, from a file or by web service.
+
+The rule is checked each time someone completes one of the courses. People who had already completed all of them before you set it up get nothing; use a file for them. Nobody gets a second credential while the first one is valid.';
 $string['credential'] = 'Credential';
+$string['csvdelimiter'] = 'Separator';
+$string['csvhint'] = 'The first line names the columns. One of them has to be {$a->columns}; other columns are ignored. No more than {$a->max} people in one file.';
 $string['damaged'] = 'The record of this credential does not match the ledger. It may have been changed. Please contact the issuer.';
 $string['description'] = 'Description';
 $string['description_help'] = 'What the holder has shown or learned. Shown on the verification page.';
 $string['edittemplate'] = 'Edit template';
+$string['encoding'] = 'Encoding';
 $string['erased'] = 'Erased';
 $string['error:alreadyissued'] = 'This user already has a valid credential from this template.';
 $string['error:alreadyrevoked'] = 'This credential is already revoked.';
 $string['error:archived'] = 'This template is archived.';
 $string['error:busy'] = 'The ledger is busy. Please try again.';
 $string['error:ceucredits'] = 'Enter a number from 0 to 9999.';
+$string['error:csvcolumn'] = 'The first line of the file has to contain one of these columns: {$a}.';
+$string['error:csvduplicate'] = 'Same person as in row {$a}.';
+$string['error:csvgone'] = 'The file is no longer available. Please upload it again.';
+$string['error:csvrows'] = 'The file has too many rows. The limit is {$a}; split the file.';
 $string['error:user'] = 'Choose an active user.';
+$string['error:userambiguous'] = 'More than one user matches.';
+$string['error:userinactive'] = 'This user account is not active.';
+$string['error:usernotfound'] = 'No user matches.';
 $string['error:validitydays'] = 'Enter a number from 0 to 36500.';
 $string['event:credential_issued'] = 'Credential issued';
 $string['event:credential_revoked'] = 'Credential revoked';
 $string['event:template_created'] = 'Credential template created';
 $string['event:template_updated'] = 'Credential template updated';
 $string['expireson'] = 'Expires on';
+$string['import'] = 'Issue from a file';
+$string['importconfirm'] = 'Issue now';
+$string['importdone'] = 'Credentials issued from "{$a->template}": {$a->count}';
+$string['importmore'] = 'And {$a} more.';
+$string['importpreview'] = 'Credentials to be issued from "{$a->template}": {$a->count}. Nothing has been issued yet.';
+$string['importproblems'] = 'Rows that are left out: {$a}';
 $string['issuecredential'] = 'Issue credential';
 $string['issued'] = 'The credential was issued.';
 $string['issuedon'] = 'Issued on';
 $string['issuer'] = 'Issuer';
 $string['ledger'] = 'Issued credentials';
+$string['linkcopied'] = 'Link copied';
+$string['linkedin'] = 'LinkedIn';
+$string['linkedin_desc'] = 'People get a link to add a valid credential to their LinkedIn profile. Name, dates and verification code are sent to LinkedIn when they open it. Needs public verification.';
+$string['linkedinadd'] = 'Add to LinkedIn';
+$string['message:issued'] = 'You have received the credential "{$a->credential}" from {$a->issuer}.
+
+See and share your credentials: {$a->url}';
+$string['message:issuedsubject'] = 'New credential: {$a->credential}';
+$string['message:revoked'] = 'Your credential "{$a->credential}" from {$a->issuer} was revoked.
+
+Reason: {$a->reason}
+
+Your credentials: {$a->url}';
+$string['message:revokedsubject'] = 'Credential revoked: {$a->credential}';
+$string['messageprovider:credentialissued'] = 'You received a credential';
+$string['messageprovider:credentialrevoked'] = 'One of your credentials was revoked';
+$string['mycredentials'] = 'My credentials';
 $string['newtemplate'] = 'New template';
+$string['nocredentials'] = 'You have no credentials yet.';
 $string['noissues'] = 'No credentials have been issued yet.';
 $string['note'] = 'Internal note';
 $string['note_help'] = 'Not shown to the public. It is part of the data the recipient gets with a privacy export.';
 $string['notemplates'] = 'There are no templates in use yet.';
 $string['notfound'] = 'There is no credential with this code. Check that you entered all 32 characters.';
+$string['opensinnewwindow'] = 'opens in a new window';
 $string['pluginname'] = 'Credential ledger';
 $string['privacy:actions'] = 'Actions in the ledger';
+$string['privacy:metadata:linkedin'] = 'LinkedIn receives data only when the recipient opens the link to add a credential to their profile.';
+$string['privacy:metadata:linkedin:code'] = 'Verification code and address of the public page';
+$string['privacy:metadata:linkedin:credential'] = 'Name, issuer and dates of the credential';
 $string['privacy:metadata:tool_certledger_claims'] = 'Personal details of a credential. They are deleted on erasure.';
 $string['privacy:metadata:tool_certledger_claims:disclosure'] = 'The detail itself, such as the name of the recipient';
 $string['privacy:metadata:tool_certledger_claims:name'] = 'Kind of detail';
@@ -94,6 +138,7 @@ $string['privacy:metadata:tool_certledger_log'] = 'Log of all actions. It proves
 $string['privacy:metadata:tool_certledger_log:action'] = 'What was done';
 $string['privacy:metadata:tool_certledger_log:actorid'] = 'Who issued, revoked or erased a credential';
 $string['privacy:metadata:tool_certledger_log:timecreated'] = 'When it was done';
+$string['problem'] = 'Problem';
 $string['publicverify'] = 'Public verification';
 $string['publicverify_desc'] = 'Anyone who has the code of a credential can check it without logging in. If this is off, only people who can view the ledger can check credentials.';
 $string['reason'] = 'Reason';
@@ -110,7 +155,9 @@ $string['revokecredential'] = 'Revoke credential';
 $string['revoked'] = 'The credential was revoked.';
 $string['revokedon'] = 'Revoked on';
 $string['revokeintro'] = 'You are about to revoke "{$a->credential}" of {$a->recipient}. This cannot be undone.';
+$string['row'] = 'Row';
 $string['settings'] = 'Settings';
+$string['sharelink'] = 'Link to share';
 $string['showname'] = 'Show the name';
 $string['showname_desc'] = 'The verification page shows the name of the recipient. Without the name, nobody can tell whom a credential belongs to.';
 $string['status:active'] = 'Valid';
@@ -123,5 +170,6 @@ $string['unarchive'] = 'Take back into use';
 $string['validity'] = 'Valid for';
 $string['validitydays'] = 'Valid for (days)';
 $string['validitydays_help'] = 'Number of days after which a credential expires. 0 means that it never expires. Changes apply to new credentials only.';
+$string['value'] = 'Value in the file';
 $string['verify'] = 'Verify a credential';
 $string['version'] = 'Version';

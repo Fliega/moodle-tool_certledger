@@ -122,7 +122,7 @@ class chain {
      *
      * @return int
      */
-    private static function actor(): int {
+    public static function actor(): int {
         global $USER;
         return CLI_SCRIPT && !PHPUNIT_TEST ? 0 : (int) $USER->id;
     }

@@ -39,6 +39,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
     public function export_for_template(renderer_base $output): array {
         global $DB;
         $rows = [];
+        $courses = self::courses();
         foreach ($DB->get_records(template_manager::TABLE, null, 'archived, name, id') as $template) {
             $rows[] = [
                 'id' => (int) $template->id,
@@ -47,6 +48,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
                 'credits' => format_float((float) $template->ceucredits, 2, true, true),
                 'validity' => $template->validitydays
                     ? get_string('numdays', '', $template->validitydays) : get_string('never'),
+                'courses' => $courses[$template->id] ?? [],
                 'archived' => (bool) $template->archived,
                 'editurl' => (new \moodle_url('/admin/tool/certledger/template.php', ['id' => $template->id]))->out(false),
             ];
@@ -58,5 +60,26 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
             'actionurl' => (new \moodle_url('/admin/tool/certledger/templates.php'))->out(false),
             'sesskey' => sesskey(),
         ];
+    }
+
+    /**
+     * Names of the courses of all templates.
+     *
+     * @return array[] Lists by template id
+     */
+    private static function courses(): array {
+        global $DB;
+        $sql = "SELECT r.id, r.templateid, c.fullname
+                  FROM {tool_certledger_courses} r
+             LEFT JOIN {course} c ON c.id = r.courseid
+              ORDER BY r.templateid, c.fullname, r.id";
+        $courses = [];
+        foreach ($DB->get_records_sql($sql) as $row) {
+            $courses[$row->templateid][] = [
+                'name' => $row->fullname === null ? '' : format_string($row->fullname, true, ['escape' => false]),
+                'missing' => $row->fullname === null,
+            ];
+        }
+        return $courses;
     }
 }

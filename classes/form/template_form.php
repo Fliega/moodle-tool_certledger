@@ -57,6 +57,12 @@ class template_form extends \moodleform {
         $mform->setDefault('ceucredits', 0);
         $mform->addHelpButton('ceucredits', 'ceucredits', 'tool_certledger');
 
+        $mform->addElement('course', 'courses', get_string('courses', 'tool_certledger'), [
+            'multiple' => true,
+            'onlywithcompletion' => true,
+        ]);
+        $mform->addHelpButton('courses', 'courses', 'tool_certledger');
+
         $this->add_action_buttons();
     }
 

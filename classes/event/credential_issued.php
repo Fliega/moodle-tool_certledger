@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\event;
 
+use tool_certledger\local\chain;
+
 /**
  * A credential was issued.
  *
@@ -37,6 +39,7 @@ class credential_issued extends \core\event\base {
         return self::create([
             'context' => \core\context\system::instance(),
             'objectid' => $issue->id,
+            'userid' => chain::actor(),
             'relateduserid' => $issue->userid ?: null,
             'other' => ['templateid' => (int) $issue->templateid],
         ]);

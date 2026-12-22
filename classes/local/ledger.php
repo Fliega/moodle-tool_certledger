@@ -44,15 +44,16 @@ class ledger {
      *
      * @param int $templateid
      * @param int $userid
+     * @param array $origin Goes into the chain: source is manual, completion, csv or webservice. No personal details
      * @return \stdClass The new record
      * @throws \moodle_exception
      */
-    public static function issue(int $templateid, int $userid): \stdClass {
+    public static function issue(int $templateid, int $userid, array $origin = ['source' => 'manual']): \stdClass {
         global $DB;
         $user = \core_user::get_user($userid, '*', MUST_EXIST);
         \core_user::require_active_user($user, true);
 
-        $issue = chain::exclusive(function () use ($templateid, $user, $DB): \stdClass {
+        $issue = chain::exclusive(function () use ($templateid, $user, $origin, $DB): \stdClass {
             $template = $DB->get_record(template_manager::TABLE, ['id' => $templateid], '*', MUST_EXIST);
             if ($template->archived) {
                 throw new \moodle_exception('error:archived', 'tool_certledger');
@@ -60,7 +61,7 @@ class ledger {
             if (self::has_valid($templateid, (int) $user->id)) {
                 throw new \moodle_exception('error:alreadyissued', 'tool_certledger');
             }
-            return self::record($template, $user);
+            return self::record($template, $user, $origin);
         });
 
         credential_issued::create_from_issue($issue)->trigger();
@@ -150,9 +151,10 @@ class ledger {
      *
      * @param \stdClass $template
      * @param \stdClass $user
+     * @param array $origin
      * @return \stdClass
      */
-    private static function record(\stdClass $template, \stdClass $user): \stdClass {
+    private static function record(\stdClass $template, \stdClass $user, array $origin): \stdClass {
         global $DB;
         $now = \core\di::get(\core\clock::class)->time();
         $claims = [claim::create('recipientname', fullname($user, true)), claim::create('recipientid', (string) $user->id)];
@@ -174,7 +176,7 @@ class ledger {
                 'disclosure' => $claim->disclosure,
             ]);
         }
-        chain::append($issue->id, 'issued', ['payloadhash' => hash('sha256', $issue->payload)]);
+        chain::append($issue->id, 'issued', ['payloadhash' => hash('sha256', $issue->payload)] + $origin);
         return $issue;
     }
 
