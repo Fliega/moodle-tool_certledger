@@ -132,6 +132,7 @@ final class renewal_test extends \advanced_testcase {
      */
     public function test_quota(): void {
         global $DB;
+        $this->preventResetByRollback();
         $tenantid = $this->generator->create_tenant(['quota' => 1]);
         [$issue, $course, $clock] = $this->create_renewable(['tenantid' => $tenantid]);
         $completion = ['userid' => $issue->userid, 'course' => $course->id];

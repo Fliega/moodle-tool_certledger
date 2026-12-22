@@ -108,6 +108,7 @@ final class hold_test extends \advanced_testcase {
      * Neither twice, nor ended without a beginning.
      */
     public function test_wrong_order(): void {
+        $this->preventResetByRollback();
         $issue = $this->generator->create_credential();
         try {
             hold::release($issue->id);

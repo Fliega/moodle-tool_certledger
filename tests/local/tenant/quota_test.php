@@ -76,6 +76,7 @@ final class quota_test extends \advanced_testcase {
      */
     public function test_charge(): void {
         global $DB;
+        $this->preventResetByRollback();
         $tenantid = $this->generator->create_tenant(['quota' => 2]);
         $templateid = $this->generator->create_template(['tenantid' => $tenantid]);
         $this->assertSame(2, quota::left($templateid));
@@ -139,6 +140,7 @@ final class quota_test extends \advanced_testcase {
      */
     public function test_change(): void {
         global $DB, $PAGE;
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $tenantid = $this->generator->create_tenant();
         $other = $this->generator->create_tenant(['quota' => 3]);
@@ -193,6 +195,7 @@ final class quota_test extends \advanced_testcase {
      */
     public function test_approval(): void {
         global $DB;
+        $this->preventResetByRollback();
         $tenantid = $this->generator->create_tenant(['quota' => 0]);
         $templateid = $this->generator->create_template([
             'tenantid' => $tenantid,
@@ -219,6 +222,7 @@ final class quota_test extends \advanced_testcase {
      */
     public function test_completion_waits(): void {
         global $DB;
+        $this->preventResetByRollback();
         $clock = $this->mock_clock_with_frozen();
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_user();

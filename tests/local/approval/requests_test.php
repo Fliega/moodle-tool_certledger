@@ -88,6 +88,7 @@ final class requests_test extends \advanced_testcase {
      */
     public function test_approve(): void {
         global $DB;
+        $this->preventResetByRollback();
         $templateid = $this->create_template();
         $this->assertCount(2, stages::roles($templateid));
         $sink = $this->redirectEvents();
@@ -126,6 +127,7 @@ final class requests_test extends \advanced_testcase {
      */
     public function test_reject(): void {
         global $DB;
+        $this->preventResetByRollback();
         $request = $this->generator->create_request();
         $params = ['templateid' => $request->templateid, 'userid' => $request->userid];
         try {
@@ -147,6 +149,7 @@ final class requests_test extends \advanced_testcase {
      * After a change of the template, approval starts again.
      */
     public function test_template_changed(): void {
+        $this->preventResetByRollback();
         $templateid = $this->create_template();
         $request = $this->generator->create_request(['templateid' => $templateid]);
         $approver = $this->generator->create_approver();
@@ -179,6 +182,7 @@ final class requests_test extends \advanced_testcase {
      */
     public function test_last_approval_fails(): void {
         global $DB;
+        $this->preventResetByRollback();
         $request = $this->generator->create_request();
         $this->setUser($this->generator->create_approver());
         template_manager::set_archived((int) $request->templateid, true);
