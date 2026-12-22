@@ -25,6 +25,10 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+// In Moodle 4.5, this category exists for administrators only, but managers need some of the pages below.
+if (!$ADMIN->locate('tools')) {
+    $ADMIN->add('modules', new admin_category('tools', new lang_string('tools', 'admin')));
+}
 $ADMIN->add('tools', new admin_category('tool_certledger', new lang_string('pluginname', 'tool_certledger')));
 
 $ADMIN->add('tool_certledger', new admin_externalpage(
@@ -50,6 +54,18 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     new lang_string('import', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/import.php'),
     'tool/certledger:issue'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_approvals',
+    new lang_string('approvals', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/approvals.php'),
+    ['tool/certledger:viewledger', 'tool/certledger:approve']
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_vault',
+    new lang_string('vault', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/vault.php'),
+    'tool/certledger:reviewexternal'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_keys',

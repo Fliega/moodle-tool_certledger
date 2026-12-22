@@ -38,4 +38,8 @@ $observers = [
         'eventname' => '\tool_certledger\event\credential_revoked',
         'callback' => '\tool_certledger\observer::credential_changed',
     ],
+    [
+        'eventname' => '\tool_certledger\event\external_reviewed',
+        'callback' => '\tool_certledger\observer::external_reviewed',
+    ],
 ];

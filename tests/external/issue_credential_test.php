@@ -56,6 +56,22 @@ final class issue_credential_test extends \advanced_testcase {
     }
 
     /**
+     * A template with approval gives a request instead of a credential.
+     */
+    public function test_approval(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->getDataGenerator()->create_user(['idnumber' => 'P-1']);
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $templateid = $generator->create_template(['stages' => [$generator->role('manager')]]);
+        $result = issue_credential::execute($templateid, 'idnumber', 'P-1', 'S-1');
+        $result = external_api::clean_returnvalue(issue_credential::execute_returns(), $result);
+        $this->assertSame([0, '', ''], [$result['id'], $result['code'], $result['verifyurl']]);
+        $this->assertTrue($DB->record_exists('tool_certledger_requests', ['id' => $result['requestid']]));
+    }
+
+    /**
      * Not everybody may issue.
      */
     public function test_capability(): void {

@@ -65,6 +65,83 @@ class tool_certledger_generator extends component_generator_base {
     }
 
     /**
+     * Asks for a credential that needs approval; creates a template with one stage for managers if none is given.
+     *
+     * @param array $record
+     * @return \stdClass
+     */
+    public function create_request(array $record = []): \stdClass {
+        return \tool_certledger\local\approval\requests::create(
+            (int) ($record['templateid'] ?? $this->create_template(['stages' => [$this->role('manager')]])),
+            (int) ($record['userid'] ?? $this->datagenerator->create_user()->id),
+            $record['origin'] ?? ['source' => 'csv'],
+            $record['details'] ?? []
+        );
+    }
+
+    /**
+     * Creates someone with a role for the whole site.
+     *
+     * @param string $shortname
+     * @return \stdClass
+     */
+    public function create_approver(string $shortname = 'manager'): \stdClass {
+        $user = $this->datagenerator->create_user();
+        role_assign($this->role($shortname), $user->id, \core\context\system::instance());
+        return $user;
+    }
+
+    /**
+     * Id of a role.
+     *
+     * @param string $shortname
+     * @return int
+     */
+    public function role(string $shortname): int {
+        global $DB;
+        return (int) $DB->get_field('role', 'id', ['shortname' => $shortname], MUST_EXIST);
+    }
+
+    /**
+     * Adds a stage of approval to a template.
+     *
+     * @param array $record Name of the template and roleid
+     */
+    public function create_stage(array $record): void {
+        global $DB;
+        $id = (int) $DB->get_field('tool_certledger_templates', 'id', ['name' => $record['template']], MUST_EXIST);
+        $roles = \tool_certledger\local\approval\stages::roles($id);
+        \tool_certledger\local\approval\stages::set($id, [...$roles, (int) $record['roleid']]);
+    }
+
+    /**
+     * Adds an external credential with a file.
+     *
+     * @param array $record
+     * @return \stdClass
+     */
+    public function create_external(array $record = []): \stdClass {
+        global $USER;
+        $userid = (int) ($record['userid'] ?? $this->datagenerator->create_user()->id);
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'certificate.pdf',
+        ], '%PDF-1.4 certificate');
+        $data = (object) ($record + [
+            'name' => 'Crane licence',
+            'issuer' => 'Example Institute',
+            'reference' => 'K-17',
+            'timeissued' => \core\di::get(\core\clock::class)->time() - WEEKSECS,
+        ]);
+        return \tool_certledger\local\vault::add($userid, $data, $draftitemid);
+    }
+
+    /**
      * Creates a key with a certificate from an authority made for this test.
      *
      * @param string $name

@@ -22,12 +22,13 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use tool_certledger\local\ledger;
+use tool_certledger\local\issuing;
+use tool_certledger\local\proctoring;
 use tool_certledger\local\recipient_finder;
 use tool_certledger\local\sharing;
 
 /**
- * Web service that issues a credential.
+ * Web service that issues a credential, or asks for approval if the template needs it.
  *
  * @package    tool_certledger
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -45,6 +46,18 @@ class issue_credential extends external_api {
             'templateid' => new external_value(PARAM_INT, 'Id of the credential template'),
             'userfield' => new external_value(PARAM_ALPHA, 'What the user is found by: username, email or idnumber'),
             'uservalue' => new external_value(PARAM_RAW_TRIMMED, 'Value of this field'),
+            'proctoringreference' => new external_value(
+                PARAM_RAW_TRIMMED,
+                'Id of the supervised session in another system',
+                VALUE_DEFAULT,
+                ''
+            ),
+            'proctoringhash' => new external_value(
+                PARAM_RAW_TRIMMED,
+                'SHA-256 of the report on the session, as hexadecimal text',
+                VALUE_DEFAULT,
+                ''
+            ),
         ]);
     }
 
@@ -54,18 +67,30 @@ class issue_credential extends external_api {
      * @param int $templateid
      * @param string $userfield
      * @param string $uservalue
+     * @param string $proctoringreference
+     * @param string $proctoringhash
      * @return array
      */
-    public static function execute(int $templateid, string $userfield, string $uservalue): array {
+    public static function execute(
+        int $templateid,
+        string $userfield,
+        string $uservalue,
+        string $proctoringreference = '',
+        string $proctoringhash = '',
+    ): array {
         global $DB;
         [
             'templateid' => $templateid,
             'userfield' => $userfield,
             'uservalue' => $uservalue,
+            'proctoringreference' => $proctoringreference,
+            'proctoringhash' => $proctoringhash,
         ] = self::validate_parameters(self::execute_parameters(), [
             'templateid' => $templateid,
             'userfield' => $userfield,
             'uservalue' => $uservalue,
+            'proctoringreference' => $proctoringreference,
+            'proctoringhash' => $proctoringhash,
         ]);
         $context = \core\context\system::instance();
         self::validate_context($context);
@@ -78,13 +103,16 @@ class issue_credential extends external_api {
             throw new \invalid_parameter_exception('There is no template with this id');
         }
         $user = recipient_finder::find($userfield, $uservalue);
-        $issue = ledger::issue($templateid, (int) $user->id, ['source' => 'webservice']);
+        $details = proctoring::details($proctoringreference, $proctoringhash);
+        $outcome = issuing::start($templateid, (int) $user->id, ['source' => 'webservice'], $details);
+        $issue = $outcome->issue;
         return [
-            'id' => (int) $issue->id,
-            'code' => $issue->code,
-            'verifyurl' => sharing::verify_url($issue)->out(false),
-            'timeissued' => (int) $issue->timeissued,
-            'timeexpires' => (int) $issue->timeexpires,
+            'requestid' => (int) ($outcome->request->id ?? 0),
+            'id' => (int) ($issue->id ?? 0),
+            'code' => $issue->code ?? '',
+            'verifyurl' => $issue ? sharing::verify_url($issue)->out(false) : '',
+            'timeissued' => (int) ($issue->timeissued ?? 0),
+            'timeexpires' => (int) ($issue->timeexpires ?? 0),
         ];
     }
 
@@ -95,10 +123,11 @@ class issue_credential extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'id' => new external_value(PARAM_INT, 'Id of the credential'),
-            'code' => new external_value(PARAM_ALPHANUM, 'Verification code'),
-            'verifyurl' => new external_value(PARAM_URL, 'Public page of the credential'),
-            'timeissued' => new external_value(PARAM_INT, 'When it was issued'),
+            'requestid' => new external_value(PARAM_INT, 'Id of the request if the credential waits for approval, otherwise 0'),
+            'id' => new external_value(PARAM_INT, 'Id of the credential, 0 while it waits'),
+            'code' => new external_value(PARAM_ALPHANUM, 'Verification code, empty while it waits'),
+            'verifyurl' => new external_value(PARAM_URL, 'Public page of the credential, empty while it waits'),
+            'timeissued' => new external_value(PARAM_INT, 'When it was issued, 0 while it waits'),
             'timeexpires' => new external_value(PARAM_INT, 'When it expires, 0 for never'),
         ]);
     }

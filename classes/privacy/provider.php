@@ -25,9 +25,11 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\pin;
+use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
 
 /**
@@ -56,6 +58,14 @@ class provider implements
             ],
             'tool_certledger_claims' => ['name', 'disclosure'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
+            'tool_certledger_requests' => [
+                'userid', 'status', 'requesterid', 'origin', 'claims', 'timecreated', 'timeclosed',
+            ],
+            'tool_certledger_signoffs' => ['userid', 'decision', 'note', 'timecreated'],
+            'tool_certledger_external' => [
+                'userid', 'name', 'issuer', 'reference', 'timeissued', 'timeexpires', 'status', 'reviewerid', 'message',
+                'disclosure', 'timecreated', 'timereviewed',
+            ],
         ];
         foreach ($tables as $table => $fields) {
             $strings = [];
@@ -87,8 +97,16 @@ class provider implements
                   FROM {context} ctx
                  WHERE ctx.contextlevel = :level
                    AND (EXISTS (SELECT 1 FROM {tool_certledger_issues} i WHERE i.userid = :userid)
+                        OR EXISTS (SELECT 1 FROM {tool_certledger_requests} r WHERE r.userid = :recipientid)
+                        OR EXISTS (SELECT 1 FROM {tool_certledger_external} e WHERE e.userid = :holderid)
                         OR EXISTS (SELECT 1 FROM {tool_certledger_log} l WHERE l.actorid = :actorid))";
-        $contextlist->add_from_sql($sql, ['level' => CONTEXT_SYSTEM, 'userid' => $userid, 'actorid' => $userid]);
+        $contextlist->add_from_sql($sql, [
+            'level' => CONTEXT_SYSTEM,
+            'userid' => $userid,
+            'recipientid' => $userid,
+            'holderid' => $userid,
+            'actorid' => $userid,
+        ]);
         return $contextlist;
     }
 
@@ -102,11 +120,13 @@ class provider implements
             return;
         }
         $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_issues} WHERE userid > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_requests} WHERE userid > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_external}', []);
         $userlist->add_from_sql('actorid', 'SELECT actorid FROM {tool_certledger_log} WHERE actorid > 0', []);
     }
 
     /**
-     * Exports the credentials of a person and what the person did in the ledger.
+     * Exports the credentials and requests of a person and what the person did in the ledger.
      *
      * @param approved_contextlist $contextlist
      */
@@ -140,6 +160,8 @@ class provider implements
             writer::with_context($context)->export_data($path, $data)
                 ->export_area_files($path, 'tool_certledger', document::FILEAREA, $issue->id);
         }
+        self::export_requests($userid, $root);
+        self::export_external($userid, $root);
 
         $actions = [];
         foreach ($DB->get_records('tool_certledger_log', ['actorid' => $userid], 'seq') as $entry) {
@@ -148,6 +170,72 @@ class provider implements
         if ($actions) {
             $path = [$root, get_string('privacy:actions', 'tool_certledger')];
             writer::with_context($context)->export_data($path, (object) ['actions' => $actions]);
+        }
+    }
+
+    /**
+     * Exports the requests for a person with the notes of the approvers, and the notes the person wrote as an approver.
+     *
+     * @param int $userid
+     * @param string $root
+     */
+    private static function export_requests(int $userid, string $root): void {
+        global $DB;
+        $writer = writer::with_context(\core\context\system::instance());
+        foreach ($DB->get_records(requests::TABLE, ['userid' => $userid], 'id') as $request) {
+            $decisions = $DB->get_records(requests::SIGNOFFS, ['requestid' => $request->id], 'id');
+            $path = [$root, get_string('approvals', 'tool_certledger'), $request->id];
+            $writer->export_data($path, (object) [
+                'status' => $request->status,
+                'origin' => json_decode($request->origin),
+                'details' => requests::details($request),
+                'timecreated' => transform::datetime($request->timecreated),
+                'timeclosed' => $request->timeclosed ? transform::datetime($request->timeclosed) : null,
+                'decisions' => self::decisions($decisions),
+            ]);
+        }
+        if ($decisions = $DB->get_records(requests::SIGNOFFS, ['userid' => $userid], 'id')) {
+            $path = [$root, get_string('privacy:decisions', 'tool_certledger')];
+            $writer->export_data($path, (object) ['decisions' => self::decisions($decisions)]);
+        }
+    }
+
+    /**
+     * Decisions of approvers for an export.
+     *
+     * @param \stdClass[] $signoffs
+     * @return array[]
+     */
+    private static function decisions(array $signoffs): array {
+        return array_values(array_map(fn(\stdClass $signoff): array => [
+            'decision' => $signoff->decision,
+            'note' => $signoff->note,
+            'timecreated' => transform::datetime($signoff->timecreated),
+        ], $signoffs));
+    }
+
+    /**
+     * Exports the external credentials of a person.
+     *
+     * @param int $userid
+     * @param string $root
+     */
+    private static function export_external(int $userid, string $root): void {
+        global $DB;
+        $writer = writer::with_context(\core\context\system::instance());
+        foreach ($DB->get_records(vault::TABLE, ['userid' => $userid], 'id') as $record) {
+            $path = [$root, get_string('vault', 'tool_certledger'), $record->id];
+            $writer->export_data($path, (object) [
+                'name' => $record->name,
+                'issuer' => $record->issuer,
+                'reference' => $record->reference,
+                'timeissued' => transform::datetime($record->timeissued),
+                'timeexpires' => $record->timeexpires ? transform::datetime($record->timeexpires) : null,
+                'status' => vault::status($record),
+                'message' => $record->message,
+                'timecreated' => transform::datetime($record->timecreated),
+                'timereviewed' => $record->timereviewed ? transform::datetime($record->timereviewed) : null,
+            ])->export_area_files($path, 'tool_certledger', vault::FILEAREA, $record->id);
         }
     }
 
@@ -187,7 +275,9 @@ class provider implements
     }
 
     /**
-     * Erases credentials. Entries of the chain stay, they contain no more than the id of the person who acted.
+     * Erases credentials and requests, and deletes external credentials.
+     *
+     * Entries of the chain stay, they contain no more than the id of the person who acted.
      *
      * @param string $select
      * @param array $params
@@ -196,6 +286,12 @@ class provider implements
         global $DB;
         foreach ($DB->get_fieldset_select(ledger::TABLE, 'id', $select, $params) as $issueid) {
             ledger::erase((int) $issueid);
+        }
+        foreach ($DB->get_fieldset_select(requests::TABLE, 'id', $select, $params) as $requestid) {
+            requests::erase((int) $requestid);
+        }
+        foreach ($DB->get_fieldset_select(vault::TABLE, 'id', $select, $params) as $id) {
+            vault::delete((int) $id);
         }
     }
 }

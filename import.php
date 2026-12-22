@@ -23,6 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use tool_certledger\local\approval\stages;
 use tool_certledger\local\csv_importer;
 use tool_certledger\output\import_result;
 
@@ -53,7 +54,8 @@ if ($iid) {
     core_php_time_limit::raise();
     $rows = (new csv_importer($reader, $templateid))->run();
     $reader->cleanup();
-    $result = new import_result($rows, $menu[$templateid]);
+    $approval = (bool) stages::roles($templateid);
+    $result = new import_result($rows, $menu[$templateid], approval: $approval);
 } else if ($data = $form->get_data()) {
     core_php_time_limit::raise();
     $iid = csv_import_reader::get_new_iid(csv_importer::TYPE);
@@ -67,7 +69,8 @@ if ($iid) {
         } else {
             $templateid = (int) $data->templateid;
             $rows = (new csv_importer($reader, $templateid))->check();
-            $result = new import_result($rows, $menu[$templateid], $iid, $templateid);
+            $approval = (bool) stages::roles($templateid);
+            $result = new import_result($rows, $menu[$templateid], $iid, $templateid, $approval);
         }
     } catch (\moodle_exception $e) {
         $error = $e->getMessage();

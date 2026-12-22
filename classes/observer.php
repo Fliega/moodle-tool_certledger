@@ -21,6 +21,7 @@ namespace tool_certledger;
 use tool_certledger\local\completion_rule;
 use tool_certledger\task\create_document;
 use tool_certledger\task\issue_on_completion;
+use tool_certledger\task\notify_holder;
 use tool_certledger\task\notify_recipient;
 
 /**
@@ -65,6 +66,18 @@ class observer {
             'issueid' => (int) $event->objectid,
             'action' => $event instanceof event\credential_issued ? 'issued' : 'revoked',
         ]);
+        \core\task\manager::queue_adhoc_task($task);
+    }
+
+    /**
+     * Queues the message on the review of an external credential.
+     *
+     * @param event\external_reviewed $event
+     */
+    public static function external_reviewed(event\external_reviewed $event): void {
+        $task = new notify_holder();
+        $task->set_userid((int) $event->relateduserid);
+        $task->set_custom_data(['id' => (int) $event->objectid]);
         \core\task\manager::queue_adhoc_task($task);
     }
 }

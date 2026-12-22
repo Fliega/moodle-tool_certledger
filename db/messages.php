@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Messages to the recipients of credentials.
+ * Messages to recipients and approvers of credentials.
  *
  * @package    tool_certledger
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -26,6 +26,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
+    'approvalneeded' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     'credentialissued' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
@@ -33,6 +39,12 @@ $messageproviders = [
         ],
     ],
     'credentialrevoked' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    'externalreviewed' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,

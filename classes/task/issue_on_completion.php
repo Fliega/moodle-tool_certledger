@@ -34,7 +34,11 @@ class issue_on_completion extends \core\task\adhoc_task {
      */
     public function execute(): void {
         $data = $this->get_custom_data();
-        $issue = completion_rule::apply((int) $data->templateid, (int) $data->userid);
-        mtrace($issue ? "Issued credential {$issue->id}" : 'Nothing to issue');
+        $outcome = completion_rule::apply((int) $data->templateid, (int) $data->userid);
+        mtrace(match (true) {
+            (bool) $outcome?->issue => "Issued credential {$outcome->issue->id}",
+            (bool) $outcome?->request => "Request {$outcome->request->id} waits for approval",
+            default => 'Nothing to issue',
+        });
     }
 }

@@ -1,0 +1,120 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace tool_certledger\local\approval;
+
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\local\approval\approvers::class)]
+/**
+ * Tests for who may decide.
+ *
+ * @package    tool_certledger
+ * @category   test
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \tool_certledger\local\approval\approvers
+ */
+final class approvers_test extends \advanced_testcase {
+    /** @var \tool_certledger_generator */
+    private \tool_certledger_generator $generator;
+
+    /**
+     * Every test starts with an empty ledger.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+    }
+
+    /**
+     * Compares the check of one request with the list of all, which have to agree.
+     *
+     * @param bool $expected
+     * @param \stdClass $request
+     * @param \stdClass $user
+     */
+    private function assert_can_sign(bool $expected, \stdClass $request, \stdClass $user): void {
+        $this->assertSame($expected, approvers::can_sign($request, progress::of($request), (int) $user->id));
+        $this->assertSame($expected, array_key_exists($request->id, approvers::waiting((int) $user->id, 0, 0)));
+        $this->assertSame(count(approvers::waiting((int) $user->id, 0, 0)), approvers::count_waiting((int) $user->id));
+    }
+
+    /**
+     * A teacher counts in the courses of the template only, and only while enrolled.
+     */
+    public function test_course_role(): void {
+        global $DB;
+        $dg = $this->getDataGenerator();
+        $course = $dg->create_course();
+        $stages = [$this->generator->role('editingteacher'), $this->generator->role('manager')];
+        $templateid = $this->generator->create_template(['courses' => [$course->id, 999999], 'stages' => $stages]);
+        $request = $this->generator->create_request(['templateid' => $templateid]);
+        $teacher = $dg->create_and_enrol($course, 'editingteacher');
+        $suspended = $dg->create_user();
+        $dg->enrol_user($suspended->id, $course->id, 'editingteacher', 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $manager = $dg->create_user();
+        role_assign($stages[1], $manager->id, \core\context\coursecat::instance($course->category));
+
+        $this->assert_can_sign(true, $request, $teacher);
+        $this->assert_can_sign(false, $request, $suspended);
+        $this->assert_can_sign(false, $request, $dg->create_and_enrol($course, 'student'));
+        $this->assert_can_sign(false, $request, $dg->create_and_enrol($dg->create_course(), 'editingteacher'));
+        $this->assert_can_sign(false, $request, $manager);
+        $this->assert_can_sign(false, $request, get_admin());
+        $this->assertTrue(approvers::is_candidate((int) $teacher->id));
+        $this->assertFalse(approvers::is_candidate((int) get_admin()->id));
+        $this->assertEqualsCanonicalizing([$teacher->id, $suspended->id, $manager->id], approvers::candidates());
+
+        $this->assertTrue(approvers::can_view($request, (int) $teacher->id));
+        $this->assertFalse(approvers::can_view($request, (int) $suspended->id));
+        $this->setUser($teacher);
+        requests::sign((int) $request->id, 1, 1, 'approved');
+        $this->assert_can_sign(false, $request, $teacher);
+        $this->assertTrue(approvers::can_view($request, (int) $teacher->id));
+        $this->assert_can_sign(true, $request, $manager);
+
+        // The capability can be taken away in a course.
+        $context = \core\context\course::instance($course->id);
+        assign_capability(stages::CAPABILITY, CAP_PROHIBIT, $stages[1], $context, true);
+        $this->assert_can_sign(false, $request, $manager);
+        $this->assertSame(1, $DB->count_records(requests::SIGNOFFS));
+    }
+
+    /**
+     * Nobody decides on their own credential, or on one they asked for.
+     */
+    public function test_own(): void {
+        $requester = $this->generator->create_approver();
+        $recipient = $this->generator->create_approver();
+        $this->setUser($requester);
+        $request = $this->generator->create_request(['userid' => $recipient->id]);
+        $this->assert_can_sign(false, $request, $requester);
+        $this->assert_can_sign(false, $request, $recipient);
+        $this->assert_can_sign(true, $request, $this->generator->create_approver());
+    }
+
+    /**
+     * Only roles that may approve are offered, and those already chosen.
+     */
+    public function test_menu(): void {
+        $student = $this->generator->role('student');
+        $this->assertArrayNotHasKey($student, stages::menu());
+        $this->assertArrayHasKey($this->generator->role('teacher'), stages::menu());
+        $this->assertArrayHasKey($student, stages::menu([$student]));
+        $this->assertSame(get_string('rolemissing', 'tool_certledger'), stages::name(999999));
+    }
+}

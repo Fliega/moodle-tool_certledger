@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- Approval in stages: a template can name roles that have to approve, one after the other, before a credential is issued. This
+  applies to every way to issue.
+- Page *Approvals* for approvers, with details of each request and approval of several at once.
+- Learners can add credentials from other issuers with a file; staff accept or reject them under *External credentials*.
+- A credential can refer to a proctoring session, with the SHA-256 of its report.
+- Daily message to approvers and reviewers if something waits for them, and a message to learners about the result of a review.
+- Requests, decisions and reviews are in the ledger, and the check of the ledger covers them.
+- New capabilities `approve`, `addexternal` and `reviewexternal`.
+- Fixed: on Moodle 4.5, managers who are not administrators could not open the pages of the plugin.
+
 ## 0.5.0
 
 - PDF files can be signed with a certificate (PAdES), from a .p12 file or with a program that uses an HSM or a cloud service, and

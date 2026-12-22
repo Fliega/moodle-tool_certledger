@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\local;
 
+use tool_certledger\local\approval\requests;
+
 /**
  * Issues credentials to people who completed all courses of a template.
  *
@@ -73,13 +75,13 @@ class completion_rule {
     }
 
     /**
-     * Issues the credential if the user has completed all courses.
+     * Issues the credential, or asks for approval, if the user has completed all courses.
      *
      * @param int $templateid
      * @param int $userid
-     * @return \stdClass|null The new record, null if there is nothing to issue
+     * @return outcome|null Null if there is nothing to issue
      */
-    public static function apply(int $templateid, int $userid): ?\stdClass {
+    public static function apply(int $templateid, int $userid): ?outcome {
         global $DB;
         $user = \core_user::get_user($userid);
         $archived = $DB->get_field(template_manager::TABLE, 'archived', ['id' => $templateid]);
@@ -87,16 +89,16 @@ class completion_rule {
             return null;
         }
         $courses = self::courses($templateid);
-        if (!self::is_met($templateid, $userid, $courses) || ledger::has_valid($templateid, $userid)) {
+        if (!self::is_met($templateid, $userid, $courses) || issuing::obstacle($templateid, $userid)) {
             return null;
         }
-        return ledger::issue($templateid, $userid, ['source' => 'completion', 'courses' => $courses]);
+        return issuing::start($templateid, $userid, ['source' => 'completion', 'courses' => $courses]);
     }
 
     /**
-     * Whether all courses were completed after the last credential was issued.
+     * Whether all courses were completed after the last credential was issued or refused.
      *
-     * Completions from before that have been used: otherwise a revoked credential would come back.
+     * Completions from before that have been used: otherwise a revoked or refused credential would come back.
      *
      * @param int $templateid
      * @param int $userid
@@ -108,7 +110,11 @@ class completion_rule {
         if (!$courseids) {
             return false;
         }
-        $last = (int) $DB->get_field(ledger::TABLE, 'MAX(timeissued)', ['templateid' => $templateid, 'userid' => $userid]);
+        $recipient = ['templateid' => $templateid, 'userid' => $userid];
+        $last = max(
+            (int) $DB->get_field(ledger::TABLE, 'MAX(timeissued)', $recipient),
+            (int) $DB->get_field(requests::TABLE, 'MAX(timecreated)', $recipient + ['status' => 'rejected'])
+        );
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         $params += ['userid' => $userid, 'last' => $last];
         $select = "userid = :userid AND course $insql AND timecompleted > :last";

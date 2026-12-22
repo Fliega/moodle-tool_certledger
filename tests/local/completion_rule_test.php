@@ -67,6 +67,40 @@ final class completion_rule_test extends \advanced_testcase {
     }
 
     /**
+     * With approval, a completed course leads to a request. After a refusal, the course has to be completed again.
+     */
+    public function test_approval(): void {
+        global $DB;
+        $clock = $this->mock_clock_with_frozen();
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);
+        $stages = [$this->generator->role('manager')];
+        $templateid = $this->generator->create_template(['courses' => [$course->id], 'stages' => $stages]);
+        $this->complete($user, $course, $clock->time());
+        $this->assertSame(0, $this->count_credentials($user));
+        $request = $DB->get_record(approval\requests::TABLE, ['userid' => $user->id], '*', MUST_EXIST);
+        $this->assertEquals(0, $request->requesterid);
+        $this->assertNull(completion_rule::apply($templateid, (int) $user->id));
+
+        $approver = $this->generator->create_approver();
+        $this->setUser($approver);
+        approval\requests::sign((int) $request->id, 1, 1, 'rejected', 'No');
+        $this->assertNull(completion_rule::apply($templateid, (int) $user->id));
+
+        $clock->bump(100);
+        $this->complete($user, $course, $clock->time());
+        $params = ['userid' => $user->id, 'status' => 'pending'];
+        $id = $DB->get_field(approval\requests::TABLE, 'id', $params, MUST_EXIST);
+        // Cron has changed the user.
+        $this->setUser($approver);
+        $issue = approval\requests::sign((int) $id, 1, 1, 'approved');
+        $details = json_decode($DB->get_field(chain::TABLE, 'details', ['issueid' => $issue->id, 'action' => 'issued']));
+        $this->assertEquals([$course->id], $details->courses);
+        $this->assertEquals($id, $details->request);
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
      * Number of credentials of a user.
      *
      * @param \stdClass $user

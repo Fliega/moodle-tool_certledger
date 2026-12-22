@@ -2,6 +2,21 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.6.0
+
+- New tables `tool_certledger_stages`, `tool_certledger_requests`, `tool_certledger_signoffs` and `tool_certledger_external`. No
+  template has stages after the upgrade, so nothing changes until someone adds them.
+- Teachers get the capability `tool/certledger:approve`. It has no effect until a template names their role.
+- Every user can add external credentials. Take away `tool/certledger:addexternal` from *Authenticated user* to turn this off.
+- Use `issuing::start()` to issue credentials. It returns an `outcome` with the credential or the request. `ledger::issue()` refuses
+  templates that need approval.
+- `completion_rule::apply()` returns an `outcome` as well.
+- The web service `tool_certledger_issue_credential` has two more optional parameters and returns `requestid`. It is 0 if the
+  credential was issued. Otherwise `id` is 0 and `code` is empty: check this before you give a template stages.
+- New actions in the ledger, all with `issueid` 0: `requested`, `approved`, `rejected`, `requesterased`, `externalaccepted`,
+  `externalrejected` and `externaldeleted`. The entry `issued` can have `request`.
+- A credential can have the claims `proctoringreference` and `proctoringhash`, so there can be more than two digests.
+
 ## 0.5.0
 
 - No changes to the database. PDF files are not signed until this is chosen in the settings. Files that exist already do not change.

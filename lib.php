@@ -24,7 +24,9 @@
  */
 
 /**
- * Serves the images of designs to the studio. Documents are only available on document.php.
+ * Serves the images of designs to the studio, and the files of external credentials to holders and reviewers.
+ *
+ * Documents are only available on document.php.
  *
  * @param \stdClass $course
  * @param \stdClass|null $cm
@@ -36,20 +38,30 @@
  * @return bool False if there is no such file
  */
 function tool_certledger_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
-    if (!$context instanceof \core\context\system || $filearea !== \tool_certledger\local\design_store::FILEAREA) {
+    global $DB, $USER;
+    $external = $filearea === \tool_certledger\local\vault::FILEAREA;
+    if (
+        !$context instanceof \core\context\system
+        || (!$external && $filearea !== \tool_certledger\local\design_store::FILEAREA)
+    ) {
         return false;
     }
     require_login(null, false);
-    require_capability('tool/certledger:managetemplates', $context);
+    if (!$external) {
+        require_capability('tool/certledger:managetemplates', $context);
+    } else if (!$DB->record_exists(\tool_certledger\local\vault::TABLE, ['id' => (int) $args[0], 'userid' => $USER->id])) {
+        require_capability('tool/certledger:reviewexternal', $context);
+    }
     $file = get_file_storage()->get_file($context->id, 'tool_certledger', $filearea, (int) $args[0], '/', (string) end($args));
     if (!$file || $file->is_directory()) {
         return false;
     }
-    send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+    // Files from learners are never shown inside the site.
+    send_stored_file($file, $external ? 0 : DAYSECS, 0, $external || $forcedownload, $options);
 }
 
 /**
- * Adds a link to the own credentials to the profile page.
+ * Adds links to the own credentials, and to approvals for those who may have to decide, to the profile page.
  *
  * @param \core_user\output\myprofile\tree $tree
  * @param \stdClass $user
@@ -66,4 +78,13 @@ function tool_certledger_myprofile_navigation(\core_user\output\myprofile\tree $
         null,
         new \moodle_url('/admin/tool/certledger/my.php')
     ));
+    if (\tool_certledger\local\approval\approvers::is_candidate((int) $user->id)) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'miscellaneous',
+            'tool_certledger_approvals',
+            get_string('approvals', 'tool_certledger'),
+            'tool_certledger',
+            new \moodle_url('/admin/tool/certledger/approvals.php')
+        ));
+    }
 }

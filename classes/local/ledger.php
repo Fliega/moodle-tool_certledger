@@ -20,6 +20,7 @@ namespace tool_certledger\local;
 
 use tool_certledger\event\credential_issued;
 use tool_certledger\event\credential_revoked;
+use tool_certledger\local\approval\stages;
 
 /**
  * Issues and revokes credentials.
@@ -40,32 +41,59 @@ class ledger {
     public const REASONS = ['error', 'fraud', 'superseded', 'withdrawn', 'other'];
 
     /**
-     * Issues a credential. Template and personal details are frozen as they are now.
+     * Issues a credential at once. Template and personal details are frozen as they are now.
+     *
+     * Use issuing::start(), unless the template is known to need no approval.
      *
      * @param int $templateid
      * @param int $userid
      * @param array $origin Goes into the chain: source is manual, completion, csv or webservice. No personal details
+     * @param string[] $details More personal details by name
      * @return \stdClass The new record
      * @throws \moodle_exception
      */
-    public static function issue(int $templateid, int $userid, array $origin = ['source' => 'manual']): \stdClass {
+    public static function issue(
+        int $templateid,
+        int $userid,
+        array $origin = ['source' => 'manual'],
+        array $details = [],
+    ): \stdClass {
         global $DB;
         $user = \core_user::get_user($userid, '*', MUST_EXIST);
-        \core_user::require_active_user($user, true);
 
-        $issue = chain::exclusive(function () use ($templateid, $user, $origin, $DB): \stdClass {
+        $issue = chain::exclusive(function () use ($templateid, $user, $origin, $details, $DB): \stdClass {
             $template = $DB->get_record(template_manager::TABLE, ['id' => $templateid], '*', MUST_EXIST);
-            if ($template->archived) {
-                throw new \moodle_exception('error:archived', 'tool_certledger');
+            if (stages::roles($templateid)) {
+                throw new \moodle_exception('error:needsapproval', 'tool_certledger');
             }
-            if (self::has_valid($templateid, (int) $user->id)) {
-                throw new \moodle_exception('error:alreadyissued', 'tool_certledger');
-            }
-            return self::record($template, $user, $origin);
+            return self::add($template, $user, $origin, $details);
         });
 
         credential_issued::create_from_issue($issue)->trigger();
         return $issue;
+    }
+
+    /**
+     * Adds a credential to the ledger. Only to be called inside chain::exclusive(), by issue() or after the last approval.
+     *
+     * The caller triggers the event credential_issued when everything is saved.
+     *
+     * @param \stdClass $template
+     * @param \stdClass $user
+     * @param array $origin
+     * @param string[] $details More personal details by name
+     * @return \stdClass The new record
+     * @throws \moodle_exception
+     */
+    public static function add(\stdClass $template, \stdClass $user, array $origin, array $details): \stdClass {
+        \core_user::require_active_user($user, true);
+        if ($template->archived) {
+            throw new \moodle_exception('error:archived', 'tool_certledger');
+        }
+        if (self::has_valid((int) $template->id, (int) $user->id)) {
+            throw new \moodle_exception('error:alreadyissued', 'tool_certledger');
+        }
+        return self::record($template, $user, $origin, $details);
     }
 
     /**
@@ -162,12 +190,16 @@ class ledger {
      * @param \stdClass $template
      * @param \stdClass $user
      * @param array $origin
+     * @param string[] $details
      * @return \stdClass
      */
-    private static function record(\stdClass $template, \stdClass $user, array $origin): \stdClass {
+    private static function record(\stdClass $template, \stdClass $user, array $origin, array $details): \stdClass {
         global $DB;
         $now = \core\di::get(\core\clock::class)->time();
         $claims = [claim::create('recipientname', fullname($user, true)), claim::create('recipientid', (string) $user->id)];
+        foreach ($details as $name => $value) {
+            $claims[] = claim::create($name, $value);
+        }
         $issue = (object) [
             'templateid' => $template->id,
             'userid' => $user->id,

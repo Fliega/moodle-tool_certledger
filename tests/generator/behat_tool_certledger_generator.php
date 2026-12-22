@@ -37,6 +37,23 @@ class behat_tool_certledger_generator extends behat_generator_base {
                 'required' => ['user'],
                 'switchids' => ['user' => 'userid'],
             ],
+            'templates' => [
+                'singular' => 'template',
+                'datagenerator' => 'template',
+                'required' => ['name'],
+            ],
+            'approval stages' => [
+                'singular' => 'approval stage',
+                'datagenerator' => 'stage',
+                'required' => ['template', 'role'],
+                'switchids' => ['role' => 'roleid'],
+            ],
+            'external credentials' => [
+                'singular' => 'external credential',
+                'datagenerator' => 'external',
+                'required' => ['user', 'name'],
+                'switchids' => ['user' => 'userid'],
+            ],
         ];
     }
 }

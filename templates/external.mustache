@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/external
+
+    Details of a credential from another issuer.
+
+    Example context (json):
+    {
+        "name": "Crane licence",
+        "holder": "Ada Lovelace",
+        "issuer": "Example Institute",
+        "reference": "K-17",
+        "issued": "1 March 2026",
+        "expires": "Never",
+        "message": "",
+        "fileurl": "#"
+    }
+}}
+<dl class="row mb-2">
+    {{#holder}}
+    <dt class="col-sm-4">{{#str}} holder, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{holder}}</dd>
+    <dt class="col-sm-4">{{#str}} name {{/str}}</dt>
+    <dd class="col-sm-8">{{name}}</dd>
+    {{/holder}}
+    <dt class="col-sm-4">{{#str}} issuer, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{issuer}}</dd>
+    {{#reference}}
+    <dt class="col-sm-4">{{#str}} externalreference, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{reference}}</dd>
+    {{/reference}}
+    <dt class="col-sm-4">{{#str}} issuedon, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{issued}}</dd>
+    <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{expires}}</dd>
+    {{#message}}
+    <dt class="col-sm-4">{{#str}} reviewmessage, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{message}}</dd>
+    {{/message}}
+</dl>
+{{#fileurl}}
+<p><a class="btn btn-sm btn-secondary" href="{{fileurl}}">{{#str}} externalopen, tool_certledger {{/str}}</a></p>
+{{/fileurl}}

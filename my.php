@@ -46,6 +46,16 @@ if ($renewpin && confirm_sesskey()) {
     redirect($PAGE->url, get_string('pinrenewed', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
+$deleteexternal = optional_param('deleteexternal', 0, PARAM_INT);
+if ($deleteexternal && confirm_sesskey()) {
+    $params = ['id' => $deleteexternal, 'userid' => $USER->id];
+    $external = $DB->get_record(\tool_certledger\local\vault::TABLE, $params, '*', MUST_EXIST);
+    if (\tool_certledger\local\vault::can_delete($external)) {
+        \tool_certledger\local\vault::delete((int) $external->id);
+    }
+    redirect($PAGE->url);
+}
+
 $page = new \tool_certledger\output\my_page((int) $USER->id);
 
 echo $OUTPUT->header();

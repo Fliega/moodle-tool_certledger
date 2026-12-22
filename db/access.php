@@ -26,6 +26,19 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
+    'tool/certledger:addexternal' => [
+        'riskbitmask' => RISK_SPAM,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['user' => CAP_ALLOW],
+    ],
+    // Not enough by itself: a template names the role that has to approve at each stage. Roles without this cannot be named.
+    'tool/certledger:approve' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
+    ],
     // Whoever withdraws a key makes everything it signed invalid, so this is for administrators unless a site decides otherwise.
     'tool/certledger:managekeys' => [
         'riskbitmask' => RISK_CONFIG | RISK_DATALOSS,
@@ -41,6 +54,12 @@ $capabilities = [
     ],
     'tool/certledger:issue' => [
         'riskbitmask' => RISK_SPAM | RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
+    'tool/certledger:reviewexternal' => [
+        'riskbitmask' => RISK_PERSONAL,
         'captype' => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => ['manager' => CAP_ALLOW],

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\approval\stages;
 use tool_certledger\local\template_manager;
 
 /**
@@ -40,6 +41,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
         global $DB;
         $rows = [];
         $courses = self::courses();
+        $stages = self::stages();
         foreach ($DB->get_records(template_manager::TABLE, null, 'archived, name, id') as $template) {
             $rows[] = [
                 'id' => (int) $template->id,
@@ -49,6 +51,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
                 'validity' => $template->validitydays
                     ? get_string('numdays', '', $template->validitydays) : get_string('never'),
                 'courses' => $courses[$template->id] ?? [],
+                'stages' => $stages[$template->id] ?? [],
                 'archived' => (bool) $template->archived,
                 'designurl' => (new \moodle_url('/admin/tool/certledger/design.php', ['id' => $template->id]))->out(false),
                 'editurl' => (new \moodle_url('/admin/tool/certledger/template.php', ['id' => $template->id]))->out(false),
@@ -61,6 +64,21 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
             'actionurl' => (new \moodle_url('/admin/tool/certledger/templates.php'))->out(false),
             'sesskey' => sesskey(),
         ];
+    }
+
+    /**
+     * Names of the roles that have to approve, for all templates.
+     *
+     * @return array[] Lists by template id
+     */
+    private static function stages(): array {
+        global $DB;
+        $names = stages::names();
+        $stages = [];
+        foreach ($DB->get_records(stages::TABLE, null, 'templateid, stage') as $row) {
+            $stages[$row->templateid][] = ['name' => $names[$row->roleid] ?? get_string('rolemissing', 'tool_certledger')];
+        }
+        return $stages;
     }
 
     /**

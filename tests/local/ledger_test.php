@@ -72,6 +72,15 @@ final class ledger_test extends \advanced_testcase {
     }
 
     /**
+     * A template with stages cannot be used without approval.
+     */
+    public function test_issue_needs_approval(): void {
+        $templateid = $this->generator->create_template(['stages' => [$this->generator->role('manager')]]);
+        $this->expectExceptionMessage(get_string('error:needsapproval', 'tool_certledger'));
+        $this->generator->create_credential(['templateid' => $templateid]);
+    }
+
+    /**
      * Nobody gets a second credential while the first is valid.
      */
     public function test_issue_again(): void {

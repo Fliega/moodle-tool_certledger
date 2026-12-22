@@ -18,7 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\form;
 
-use tool_certledger\local\ledger;
+use tool_certledger\local\issuing;
+use tool_certledger\local\proctoring;
 use tool_certledger\local\template_manager;
 
 defined('MOODLE_INTERNAL') || die();
@@ -52,11 +53,20 @@ class issue_form extends \moodleform {
         ]);
         $mform->addRule('userid', null, 'required', null, 'client');
 
+        $mform->addElement('header', 'proctoring', get_string('proctoring', 'tool_certledger'));
+        $mform->setExpanded('proctoring', false);
+        foreach (['proctoringreference' => 40, 'proctoringhash' => 64] as $name => $size) {
+            $mform->addElement('text', $name, get_string($name, 'tool_certledger'), ['size' => $size]);
+            $mform->setType($name, PARAM_RAW_TRIMMED);
+            $mform->addHelpButton($name, $name, 'tool_certledger');
+        }
+
         $this->add_action_buttons(true, get_string('issuecredential', 'tool_certledger'));
+        $mform->closeHeaderBefore('buttonar');
     }
 
     /**
-     * Checks the recipient.
+     * Checks the recipient and the details of the session.
      *
      * @param array $data
      * @param array $files
@@ -67,8 +77,13 @@ class issue_form extends \moodleform {
         $user = \core_user::get_user((int) ($data['userid'] ?? 0));
         if (!$user || $user->deleted || $user->suspended || isguestuser($user)) {
             $errors['userid'] = get_string('error:user', 'tool_certledger');
-        } else if (ledger::has_valid((int) $data['templateid'], (int) $user->id)) {
-            $errors['userid'] = get_string('error:alreadyissued', 'tool_certledger');
+        } else if ($obstacle = issuing::obstacle((int) $data['templateid'], (int) $user->id)) {
+            $errors['userid'] = get_string($obstacle, 'tool_certledger');
+        }
+        try {
+            proctoring::details($data['proctoringreference'], $data['proctoringhash']);
+        } catch (\moodle_exception $e) {
+            $errors[str_replace('error:', '', $e->errorcode)] = $e->getMessage();
         }
         return $errors;
     }

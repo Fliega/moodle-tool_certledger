@@ -76,6 +76,34 @@ final class my_page_test extends \advanced_testcase {
     }
 
     /**
+     * Requests and external credentials are listed, without the notes of approvers.
+     */
+    public function test_requests_and_external(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $user = $this->getDataGenerator()->create_user();
+        $request = $generator->create_request(['userid' => $user->id]);
+        $this->setUser($user);
+        $external = $generator->create_external(['userid' => $user->id]);
+        $generator->create_external();
+        $page = new my_page((int) $user->id);
+        $data = $page->export_for_template($PAGE->get_renderer('core'));
+        $this->assertSame([get_string('status:pending', 'tool_certledger')], [$data['requests'][0]['status']['label']]);
+        $this->assertTrue($data['canaddexternal']);
+        $this->assertCount(1, $data['external']);
+        $this->assertTrue($data['external'][0]['candelete']);
+
+        $this->setUser($generator->create_approver());
+        \tool_certledger\local\approval\requests::sign((int) $request->id, 1, 1, 'rejected', 'Secret note');
+        \tool_certledger\local\vault::review((int) $external->id, 'accepted');
+        $data = $page->export_for_template($PAGE->get_renderer('core'));
+        $this->assertSame(get_string('status:rejected', 'tool_certledger'), $data['requests'][0]['status']['label']);
+        $this->assertFalse($data['external'][0]['candelete']);
+        $this->assertStringNotContainsString('Secret note', json_encode($data));
+    }
+
+    /**
      * The PIN is there if the site uses it, signed files if the site has keys.
      */
     public function test_pin_and_signed_files(): void {

@@ -34,6 +34,11 @@
                         "missing": false
                     }
                 ],
+                "stages": [
+                    {
+                        "name": "Manager"
+                    }
+                ],
                 "validity": "365 days",
                 "archived": false,
                 "designurl": "#",
@@ -56,6 +61,7 @@
                 <th scope="col">{{#str}} validity, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} ceucredits, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} courses, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} approval, tool_certledger {{/str}}</th>
                 <th scope="col">{{#str}} actions {{/str}}</th>
             </tr>
         </thead>
@@ -76,6 +82,11 @@
                         {{#missing}}<span class="badge bg-warning text-dark">{{#str}} coursemissing, tool_certledger {{/str}}</span>{{/missing}}
                     </div>
                     {{/courses}}
+                </td>
+                <td>
+                    {{#stages}}
+                    <div>{{name}}</div>
+                    {{/stages}}
                 </td>
                 <td>
                     <form method="post" action="{{actionurl}}">

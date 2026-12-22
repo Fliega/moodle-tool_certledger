@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/my_external
+
+    The own credentials from other issuers.
+
+    Example context (json):
+    {
+        "canaddexternal": true,
+        "externalurl": "#",
+        "pinurl": "#",
+        "sesskey": "abc",
+        "external": [
+            {
+                "id": 1,
+                "name": "Crane licence",
+                "issuer": "Example Institute",
+                "reference": "K-17",
+                "issued": "1 March 2026",
+                "expires": "Never",
+                "status": {
+                    "label": "Rejected",
+                    "class": "bg-danger text-white"
+                },
+                "message": "The file cannot be read.",
+                "fileurl": "#",
+                "candelete": true
+            }
+        ]
+    }
+}}
+{{#external.0}}
+<h2 class="h4">{{#str}} externalcredentials, tool_certledger {{/str}}</h2>
+<p>{{#str}} externalhint, tool_certledger {{/str}}</p>
+{{/external.0}}
+{{#external}}
+<section class="card mb-3" id="certledger-external-{{id}}" aria-labelledby="certledger-external-title-{{id}}">
+    <div class="card-body">
+        <p><span class="badge {{status.class}}">{{status.label}}</span></p>
+        <h3 class="h5" id="certledger-external-title-{{id}}">{{name}}</h3>
+        {{> tool_certledger/external }}
+        {{#candelete}}
+        <form method="post" action="{{pinurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="deleteexternal" value="{{id}}">
+            <button type="submit" class="btn btn-sm btn-secondary">{{#str}} delete {{/str}}</button>
+        </form>
+        {{/candelete}}
+    </div>
+</section>
+{{/external}}
+{{#canaddexternal}}
+<p><a class="btn btn-secondary" href="{{externalurl}}">{{#str}} addexternal, tool_certledger {{/str}}</a></p>
+{{/canaddexternal}}

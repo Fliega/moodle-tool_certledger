@@ -39,6 +39,7 @@ class import_result implements \core\output\renderable, \core\output\templatable
      * @param string $template Name of the template
      * @param int $iid Id of the file to confirm, 0 if the credentials were issued
      * @param int $templateid
+     * @param bool $approval Whether the credentials need approval
      */
     public function __construct(
         /** @var array */
@@ -49,6 +50,8 @@ class import_result implements \core\output\renderable, \core\output\templatable
         private readonly int $iid = 0,
         /** @var int */
         private readonly int $templateid = 0,
+        /** @var bool */
+        private readonly bool $approval = false,
     ) {
     }
 
@@ -63,7 +66,7 @@ class import_result implements \core\output\renderable, \core\output\templatable
         $url = new \moodle_url('/admin/tool/certledger/import.php');
         return [
             'summary' => get_string(
-                $this->iid ? 'importpreview' : 'importdone',
+                ($this->iid ? 'importpreview' : 'importdone') . ($this->approval ? 'approval' : ''),
                 'tool_certledger',
                 ['count' => $count, 'template' => $this->template]
             ),

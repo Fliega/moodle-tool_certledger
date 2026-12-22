@@ -32,6 +32,11 @@ class status_badge {
         'active' => 'bg-success text-white',
         'expired' => 'bg-warning text-dark',
         'revoked' => 'bg-danger text-white',
+        'pending' => 'bg-secondary text-dark',
+        'approved' => 'bg-success text-white',
+        'accepted' => 'bg-success text-white',
+        'rejected' => 'bg-danger text-white',
+        'erased' => 'bg-secondary text-dark',
         'damaged' => 'bg-danger text-white',
     ];
 

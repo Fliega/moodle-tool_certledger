@@ -19,11 +19,14 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\pin;
 use tool_certledger\local\sharing;
 use tool_certledger\local\signing\export;
+use tool_certledger\local\template_manager;
+use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
 
 /**
@@ -61,7 +64,48 @@ class my_page implements \core\output\renderable, \core\output\templatable {
             'pinurl' => (new \moodle_url('/admin/tool/certledger/my.php'))->out(false),
             'credentialurl' => (new \moodle_url('/admin/tool/certledger/credential.php'))->out(false),
             'sesskey' => sesskey(),
+            'requests' => $this->requests(),
+            'external' => $this->external(),
+            'externalurl' => (new \moodle_url('/admin/tool/certledger/external.php'))->out(false),
+            'canaddexternal' => has_capability(
+                'tool/certledger:addexternal',
+                \core\context\system::instance(),
+                $this->userid
+            ),
         ];
+    }
+
+    /**
+     * Credentials that wait for approval or were refused. Who decided, and why, is not shown.
+     *
+     * @return array[]
+     */
+    private function requests(): array {
+        global $DB;
+        [$insql, $params] = $DB->get_in_or_equal(['pending', 'rejected'], SQL_PARAMS_NAMED);
+        $sql = "SELECT r.id, r.status, r.timecreated, t.name
+                  FROM {" . requests::TABLE . "} r
+                  JOIN {" . template_manager::TABLE . "} t ON t.id = r.templateid
+                 WHERE r.userid = :userid AND r.status $insql
+              ORDER BY r.id DESC";
+        return array_values(array_map(fn(\stdClass $request): array => [
+            'name' => format_string($request->name, true, ['escape' => false]),
+            'date' => userdate($request->timecreated, get_string('strftimedate', 'langconfig')),
+            'status' => status_badge::export($request->status),
+        ], $DB->get_records_sql($sql, $params + ['userid' => $this->userid])));
+    }
+
+    /**
+     * Credentials from other issuers.
+     *
+     * @return array[]
+     */
+    private function external(): array {
+        global $DB;
+        $records = $DB->get_records(vault::TABLE, ['userid' => $this->userid], 'timeissued DESC, id DESC');
+        return array_values(array_map(fn(\stdClass $record): array => external_details::export($record) + [
+            'candelete' => vault::can_delete($record),
+        ], $records));
     }
 
     /**

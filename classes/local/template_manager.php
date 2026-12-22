@@ -20,6 +20,7 @@ namespace tool_certledger\local;
 
 use tool_certledger\event\template_created;
 use tool_certledger\event\template_updated;
+use tool_certledger\local\approval\stages;
 
 /**
  * Creates and changes credential templates.
@@ -39,7 +40,8 @@ class template_manager {
     /**
      * Saves a template. Credentials already issued keep the version they were issued with.
      *
-     * @param \stdClass $data Fields of the form; with an id an existing template is changed. Without courses they stay as they are
+     * @param \stdClass $data Fields of the form; with an id an existing template is changed. Without courses or
+     *      stages (role ids) these stay as they are
      * @return int Id of the template
      */
     public static function save(\stdClass $data): int {
@@ -51,28 +53,36 @@ class template_manager {
             $record->version = 1;
             $record->archived = 0;
             $record->timecreated = $now;
+            $transaction = $DB->start_delegated_transaction();
             $record->id = $DB->insert_record(self::TABLE, $record);
-            self::save_courses($record->id, $data);
+            self::save_rules($record->id, $data);
+            $transaction->allow_commit();
             template_created::create_from_id($record->id)->trigger();
             return $record->id;
         }
         $record->id = (int) $data->id;
         $record->version = 1 + (int) $DB->get_field(self::TABLE, 'version', ['id' => $record->id], MUST_EXIST);
+        // Nobody must be able to approve the new version at the stages of the old one.
+        $transaction = $DB->start_delegated_transaction();
         $DB->update_record(self::TABLE, $record);
-        self::save_courses($record->id, $data);
+        self::save_rules($record->id, $data);
+        $transaction->allow_commit();
         template_updated::create_from_id($record->id)->trigger();
         return $record->id;
     }
 
     /**
-     * Saves the courses, if there are any in the data.
+     * Saves courses and stages, if they are in the data.
      *
      * @param int $id
      * @param \stdClass $data
      */
-    private static function save_courses(int $id, \stdClass $data): void {
+    private static function save_rules(int $id, \stdClass $data): void {
         if (isset($data->courses)) {
             completion_rule::set_courses($id, (array) $data->courses);
+        }
+        if (isset($data->stages)) {
+            stages::set($id, (array) $data->stages);
         }
     }
 

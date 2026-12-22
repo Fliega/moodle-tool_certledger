@@ -31,10 +31,12 @@ $url = new moodle_url('/admin/tool/certledger/template.php', ['id' => $id]);
 admin_externalpage_setup('tool_certledger_templates', '', null, $url);
 
 $returnurl = new moodle_url('/admin/tool/certledger/templates.php');
-$form = new \tool_certledger\form\template_form();
+$stages = array_values($id ? \tool_certledger\local\approval\stages::roles($id) : []);
+$form = new \tool_certledger\form\template_form(null, ['stages' => $stages]);
 if ($id) {
     $template = $DB->get_record('tool_certledger_templates', ['id' => $id], '*', MUST_EXIST);
     $template->courses = \tool_certledger\local\completion_rule::courses($id);
+    $template->stages = $stages;
     $form->set_data($template);
 }
 

@@ -1,0 +1,111 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/approvals
+
+    List of requests for credentials that need approval.
+
+    Example context (json):
+    {
+        "views": [
+            {
+                "label": "Waiting for you",
+                "url": "#",
+                "current": true
+            }
+        ],
+        "hasrequests": true,
+        "canselect": true,
+        "actionurl": "#",
+        "sesskey": "abc",
+        "requests": [
+            {
+                "id": 1,
+                "name": "Fire safety",
+                "recipient": "Ada Lovelace",
+                "requested": "22 December 2026",
+                "stage": "1 of 2: Teacher",
+                "status": {
+                    "label": "Waiting",
+                    "class": "bg-secondary text-dark"
+                },
+                "value": "1-1-1",
+                "url": "#"
+            }
+        ],
+        "paging": ""
+    }
+}}
+{{#views.0}}
+<nav aria-label="{{#str}} approvals, tool_certledger {{/str}}">
+    <ul class="nav nav-tabs mb-3">
+        {{#views}}
+        <li class="nav-item">
+            <a class="nav-link{{#current}} active{{/current}}" href="{{url}}"{{#current}} aria-current="page"{{/current}}>{{label}}</a>
+        </li>
+        {{/views}}
+    </ul>
+</nav>
+{{/views.0}}
+{{#hasrequests}}
+<form method="post" action="{{actionurl}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="certledger-requests">
+            <thead>
+                <tr>
+                    {{#canselect}}<th scope="col">{{#str}} select {{/str}}</th>{{/canselect}}
+                    <th scope="col">{{#str}} credential, tool_certledger {{/str}}</th>
+                    <th scope="col">{{#str}} recipient, tool_certledger {{/str}}</th>
+                    <th scope="col">{{#str}} requestedon, tool_certledger {{/str}}</th>
+                    <th scope="col">{{#str}} stage, tool_certledger {{/str}}</th>
+                    <th scope="col">{{#str}} status {{/str}}</th>
+                    <th scope="col">{{#str}} actions {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#requests}}
+                <tr>
+                    {{#canselect}}
+                    <td>
+                        <input type="checkbox" name="selected[]" value="{{value}}" id="certledger-request-{{id}}">
+                        <label class="visually-hidden sr-only" for="certledger-request-{{id}}">
+                            {{#str}} selectrequest, tool_certledger, {{recipient}} {{/str}}
+                        </label>
+                    </td>
+                    {{/canselect}}
+                    <th scope="row">{{name}}</th>
+                    <td>{{recipient}}</td>
+                    <td>{{requested}}</td>
+                    <td>{{stage}}</td>
+                    <td><span class="badge {{status.class}}">{{status.label}}</span></td>
+                    <td><a class="btn btn-sm btn-secondary" href="{{url}}">{{#str}} details, tool_certledger {{/str}}</a></td>
+                </tr>
+                {{/requests}}
+            </tbody>
+        </table>
+    </div>
+    {{#canselect}}
+    <p>{{#str}} approvalintro, tool_certledger {{/str}}</p>
+    <button type="submit" class="btn btn-primary">{{#str}} approveselected, tool_certledger {{/str}}</button>
+    {{/canselect}}
+</form>
+{{{paging}}}
+{{/hasrequests}}
+{{^hasrequests}}
+<p>{{#str}} norequests, tool_certledger {{/str}}</p>
+{{/hasrequests}}

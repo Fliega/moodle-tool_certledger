@@ -156,11 +156,10 @@ class key_store {
     public static function check(): array {
         global $DB;
         $expected = [];
-        foreach ($DB->get_records(chain::TABLE, ['issueid' => 0], 'seq', 'id, action, details') as $entry) {
-            // Certificates for PDF files are there as well.
-            if ($status = self::STATUS[$entry->action] ?? null) {
-                $expected[json_decode($entry->details)->kid] = $status;
-            }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys(self::STATUS));
+        $select = "issueid = 0 AND action $insql";
+        foreach ($DB->get_records_select(chain::TABLE, $select, $params, 'seq', 'id, action, details') as $entry) {
+            $expected[json_decode($entry->details)->kid] = self::STATUS[$entry->action];
         }
         $problems = [];
         foreach ($DB->get_records(self::TABLE, null, 'id') as $record) {

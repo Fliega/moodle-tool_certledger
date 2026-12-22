@@ -28,7 +28,7 @@ defined('MOODLE_INTERNAL') || die();
 $functions = [
     'tool_certledger_issue_credential' => [
         'classname' => \tool_certledger\external\issue_credential::class,
-        'description' => 'Issues a credential to a user',
+        'description' => 'Issues a credential to a user, or asks for approval if the template needs it',
         'type' => 'write',
         'capabilities' => 'tool/certledger:issue',
     ],

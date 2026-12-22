@@ -22,7 +22,9 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\privacy\provider::class)]
@@ -73,6 +75,48 @@ final class provider_test extends provider_testcase {
         $this->export_context_data_for_user((int) $manager->id, $context, 'tool_certledger');
         $data = writer::with_context($context)->get_data([$root, get_string('privacy:actions', 'tool_certledger')]);
         $this->assertCount(2, $data->actions);
+    }
+
+    /**
+     * Requests, decisions and external credentials are exported and erased.
+     */
+    public function test_approvals_and_external(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $user = $this->getDataGenerator()->create_user();
+        $manager = $generator->create_approver();
+        $details = ['proctoringreference' => 'S-1'];
+        $request = $generator->create_request(['userid' => $user->id, 'details' => $details]);
+        $waiting = $generator->create_request(['userid' => $user->id]);
+        $this->setUser($user);
+        $external = $generator->create_external(['userid' => $user->id]);
+        $this->setUser($manager);
+        requests::sign((int) $request->id, 1, 1, 'approved', 'Looks good');
+        vault::review((int) $external->id, 'accepted');
+
+        $context = \core\context\system::instance();
+        $root = get_string('pluginname', 'tool_certledger');
+        $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
+        $data = writer::with_context($context)->get_data([$root, get_string('approvals', 'tool_certledger'), $request->id]);
+        $this->assertSame('S-1', $data->details['proctoringreference']);
+        $this->assertSame('Looks good', $data->decisions[0]['note']);
+        $path = [$root, get_string('vault', 'tool_certledger'), $external->id];
+        $this->assertSame('Crane licence', writer::with_context($context)->get_data($path)->name);
+        $this->assertCount(1, writer::with_context($context)->get_files($path));
+
+        writer::reset();
+        $this->export_context_data_for_user((int) $manager->id, $context, 'tool_certledger');
+        $data = writer::with_context($context)->get_data([$root, get_string('privacy:decisions', 'tool_certledger')]);
+        $this->assertCount(1, $data->decisions);
+
+        provider::delete_data_for_users(new approved_userlist($context, 'tool_certledger', [$user->id]));
+        $this->assertEmpty(provider::get_contexts_for_userid((int) $user->id)->get_contextids());
+        $this->assertSame('erased', $DB->get_field(requests::TABLE, 'status', ['id' => $waiting->id]));
+        $this->assertSame([], requests::details($DB->get_record(requests::TABLE, ['id' => $request->id])));
+        $this->assertFalse($DB->record_exists_select(requests::SIGNOFFS, 'note IS NOT NULL'));
+        $this->assertNull(vault::file((int) $external->id));
+        $this->assertSame([], verifier::check_ledger());
     }
 
     /**

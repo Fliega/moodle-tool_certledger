@@ -33,10 +33,11 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/admin/search.php'));
 }
 if ($data = $form->get_data()) {
-    $issue = \tool_certledger\local\ledger::issue((int) $data->templateid, (int) $data->userid);
+    $details = \tool_certledger\local\proctoring::details($data->proctoringreference, $data->proctoringhash);
+    $outcome = \tool_certledger\local\issuing::start((int) $data->templateid, (int) $data->userid, details: $details);
     redirect(
-        new moodle_url('/admin/tool/certledger/verify.php', ['code' => $issue->code]),
-        get_string('issued', 'tool_certledger'),
+        $outcome->issue ? new moodle_url('/admin/tool/certledger/verify.php', ['code' => $outcome->issue->code]) : $PAGE->url,
+        get_string($outcome->issue ? 'issued' : 'requested', 'tool_certledger'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );

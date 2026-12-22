@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
@@ -58,8 +59,13 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
         $canrevoke = has_capability('tool/certledger:revoke', \core\context\system::instance());
         $issues = $DB->get_records(ledger::TABLE, null, 'id DESC', '*', $page * self::PER_PAGE, self::PER_PAGE);
         $total = $DB->count_records(ledger::TABLE);
+        $requests = $issues ? $DB->get_records_list(requests::TABLE, 'issueid', array_keys($issues), '', 'issueid, id') : [];
         return [
-            'issues' => array_values(array_map(fn(\stdClass $issue): array => self::row($issue, $canrevoke), $issues)),
+            'issues' => array_values(array_map(fn(\stdClass $issue): array => self::row(
+                $issue,
+                $canrevoke,
+                (int) ($requests[$issue->id]->id ?? 0)
+            ), $issues)),
             'hasissues' => (bool) $issues,
             'paging' => $output->render(new \core\output\paging_bar(
                 $total,
@@ -75,21 +81,25 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
      *
      * @param \stdClass $issue
      * @param bool $canrevoke
+     * @param int $requestid Request that led to the credential, 0 if it needed no approval
      * @return array
      */
-    private static function row(\stdClass $issue, bool $canrevoke): array {
+    private static function row(\stdClass $issue, bool $canrevoke, int $requestid): array {
         $payload = json_decode($issue->payload);
         $date = get_string('strftimedate', 'langconfig');
         $claims = verifier::claims((int) $issue->id);
         return [
             'name' => format_string($payload->template->name, true, ['escape' => false]),
             'recipient' => $claims['recipientname'] ?? get_string('erased', 'tool_certledger'),
+            'proctoring' => $claims['proctoringreference'] ?? null,
             'issued' => userdate($issue->timeissued, $date),
             'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
             'status' => status_badge::export(ledger::status($issue)),
             'verifyurl' => (new \moodle_url('/admin/tool/certledger/verify.php', ['code' => $issue->code]))->out(false),
             'documenturl' => document::url($issue),
             'printurl' => document::url($issue, ['print' => 1]),
+            'approvalurl' => $requestid
+                ? (new \moodle_url('/admin/tool/certledger/approval.php', ['id' => $requestid]))->out(false) : null,
             'revokeurl' => $canrevoke && $issue->status !== 'revoked'
                 ? (new \moodle_url('/admin/tool/certledger/revoke.php', ['id' => $issue->id]))->out(false) : null,
         ];

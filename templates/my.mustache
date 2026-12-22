@@ -46,6 +46,35 @@
                 "signed": true,
                 "linkedinurl": "https://example.com/linkedin"
             }
+        ],
+        "requests": [
+            {
+                "name": "First aid",
+                "date": "22 December 2026",
+                "status": {
+                    "label": "Waiting",
+                    "class": "bg-secondary text-dark"
+                }
+            }
+        ],
+        "canaddexternal": true,
+        "externalurl": "#",
+        "external": [
+            {
+                "id": 1,
+                "name": "Crane licence",
+                "issuer": "Example Institute",
+                "reference": "K-17",
+                "issued": "1 March 2026",
+                "expires": "Never",
+                "status": {
+                    "label": "Accepted",
+                    "class": "bg-success text-white"
+                },
+                "message": "",
+                "fileurl": "#",
+                "candelete": false
+            }
         ]
     }
 }}
@@ -150,6 +179,15 @@
 {{^hascredentials}}
 <p>{{#str}} nocredentials, tool_certledger {{/str}}</p>
 {{/hascredentials}}
+{{#requests.0}}
+<h2 class="h4">{{#str}} myrequests, tool_certledger {{/str}}</h2>
+<ul class="list-unstyled" id="certledger-requests">
+    {{#requests}}
+    <li class="mb-2">{{name}}, {{date}} <span class="badge {{status.class}}">{{status.label}}</span></li>
+    {{/requests}}
+</ul>
+{{/requests.0}}
+{{> tool_certledger/my_external }}
 {{#js}}
 require(['core/copy_to_clipboard']);
 {{/js}}

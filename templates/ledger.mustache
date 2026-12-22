@@ -26,6 +26,8 @@
             {
                 "name": "Fire safety",
                 "recipient": "Ada Lovelace",
+                "proctoring": "S-1",
+                "approvalurl": "#",
                 "issued": "22 December 2026",
                 "expires": "22 December 2027",
                 "status": {
@@ -58,7 +60,10 @@
             {{#issues}}
             <tr>
                 <th scope="row">{{name}}</th>
-                <td>{{recipient}}</td>
+                <td>
+                    {{recipient}}
+                    {{#proctoring}}<div>{{#str}} proctoring, tool_certledger {{/str}}: {{proctoring}}</div>{{/proctoring}}
+                </td>
                 <td>{{issued}}</td>
                 <td>{{expires}}</td>
                 <td><span class="badge {{status.class}}">{{status.label}}</span></td>
@@ -70,6 +75,9 @@
                     {{#printurl}}
                     <a class="btn btn-sm btn-secondary" href="{{printurl}}">{{#str}} printfile, tool_certledger {{/str}}</a>
                     {{/printurl}}
+                    {{#approvalurl}}
+                    <a class="btn btn-sm btn-secondary" href="{{approvalurl}}">{{#str}} approval, tool_certledger {{/str}}</a>
+                    {{/approvalurl}}
                     {{#revokeurl}}
                     <a class="btn btn-sm btn-secondary" href="{{revokeurl}}">{{#str}} revoke, tool_certledger {{/str}}</a>
                     {{/revokeurl}}

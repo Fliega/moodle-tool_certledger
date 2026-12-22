@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/vault
+
+    List of external credentials for reviewers.
+
+    Example context (json):
+    {
+        "hascredentials": true,
+        "credentials": [
+            {
+                "name": "Crane licence",
+                "holder": "Ada Lovelace",
+                "issuer": "Example Institute",
+                "issued": "1 March 2026",
+                "expires": "Never",
+                "status": {
+                    "label": "Waiting",
+                    "class": "bg-secondary text-dark"
+                },
+                "fileurl": "#",
+                "reviewurl": "#"
+            }
+        ],
+        "paging": ""
+    }
+}}
+{{#hascredentials}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} credential, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} holder, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} issuer, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} issuedon, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} expireson, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+                <th scope="col">{{#str}} actions {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#credentials}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td>{{holder}}</td>
+                <td>{{issuer}}</td>
+                <td>{{issued}}</td>
+                <td>{{expires}}</td>
+                <td><span class="badge {{status.class}}">{{status.label}}</span></td>
+                <td>
+                    {{#fileurl}}
+                    <a class="btn btn-sm btn-secondary" href="{{fileurl}}">{{#str}} externalopen, tool_certledger {{/str}}</a>
+                    {{/fileurl}}
+                    {{#reviewurl}}
+                    <a class="btn btn-sm btn-primary" href="{{reviewurl}}">{{#str}} review, tool_certledger {{/str}}</a>
+                    {{/reviewurl}}
+                </td>
+            </tr>
+            {{/credentials}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/hascredentials}}
+{{^hascredentials}}
+<p>{{#str}} noexternal, tool_certledger {{/str}}</p>
+{{/hascredentials}}

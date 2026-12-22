@@ -18,6 +18,9 @@ declare(strict_types=1);
 
 namespace tool_certledger\form;
 
+use tool_certledger\local\approval\requests;
+use tool_certledger\local\approval\stages;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -63,11 +66,31 @@ class template_form extends \moodleform {
         ]);
         $mform->addHelpButton('courses', 'courses', 'tool_certledger');
 
+        $this->add_stages();
         $this->add_action_buttons();
     }
 
     /**
-     * Checks the numbers.
+     * Fields for the stages of approval, with one more than there are.
+     */
+    private function add_stages(): void {
+        $mform = $this->_form;
+        $roles = $this->_customdata['stages'] ?? [];
+        $repeated = [
+            $mform->createElement(
+                'select',
+                'stages',
+                get_string('approvalstage', 'tool_certledger', '{no}'),
+                [0 => get_string('none')] + stages::menu($roles)
+            ),
+        ];
+        $options = ['stages' => ['type' => PARAM_INT, 'helpbutton' => ['approvalstage', 'tool_certledger']]];
+        $label = get_string('addstage', 'tool_certledger');
+        $this->repeat_elements($repeated, count($roles) + 1, $options, 'stagecount', 'addstage', 1, $label, true);
+    }
+
+    /**
+     * Checks numbers and stages.
      *
      * @param array $data
      * @param array $files
@@ -80,6 +103,9 @@ class template_form extends \moodleform {
         }
         if ($data['ceucredits'] < 0 || $data['ceucredits'] > 9999) {
             $errors['ceucredits'] = get_string('error:ceucredits', 'tool_certledger');
+        }
+        if (!array_filter($data['stages'] ?? []) && !empty($data['id']) && requests::count_waiting((int) $data['id'])) {
+            $errors['stages[0]'] = get_string('error:stagesneeded', 'tool_certledger');
         }
         return $errors;
     }

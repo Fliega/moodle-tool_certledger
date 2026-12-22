@@ -85,6 +85,30 @@ final class csv_importer_test extends \advanced_testcase {
     }
 
     /**
+     * If the template needs approval, a file leads to requests, with the sessions named in it.
+     */
+    public function test_import_with_approval(): void {
+        global $DB;
+        $hash = str_repeat('a', 64);
+        $reader = $this->load("username,proctoringreference,proctoringhash\nada,S-1,$hash\nbob,S-2,wrong\ncas,,\n");
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $templateid = $generator->create_template(['stages' => [$generator->role('manager')]]);
+        foreach (['ada', 'bob', 'cas'] as $username) {
+            $this->getDataGenerator()->create_user(['username' => $username]);
+        }
+        $importer = new csv_importer($reader, $templateid);
+        $preview = $importer->check();
+        $this->assertSame([3], array_column($preview['problems'], 'row'));
+        $this->assertSame($preview, $importer->run());
+        $this->assertSame(0, $DB->count_records(ledger::TABLE));
+        $requests = array_values($DB->get_records(approval\requests::TABLE, null, 'id'));
+        $this->assertCount(2, $requests);
+        $this->assertSame('S-1', approval\requests::details($requests[0])['proctoringreference']);
+        $this->assertSame(['recipientid'], array_keys(approval\requests::details($requests[1])));
+        $this->assertSame(0, $importer->check()['count']);
+    }
+
+    /**
      * A file has to say who the recipients are.
      */
     public function test_no_column(): void {

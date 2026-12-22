@@ -36,6 +36,9 @@ class csv_importer {
     /** @var int Position of the column with the recipients */
     private readonly int $column;
 
+    /** @var int[] Positions of the columns on proctoring, by name; not every file has them */
+    private readonly array $proctoring;
+
     /** @var string What the recipients are found by */
     public readonly string $field;
 
@@ -62,6 +65,7 @@ class csv_importer {
         }
         $this->column = array_key_first($found);
         $this->field = $found[$this->column];
+        $this->proctoring = array_flip(array_intersect($columns, proctoring::FIELDS));
     }
 
     /**
@@ -71,27 +75,27 @@ class csv_importer {
      */
     public function check(): array {
         return $this->each_row(function (\stdClass $user): void {
-            if (ledger::has_valid($this->templateid, (int) $user->id)) {
-                throw new \moodle_exception('error:alreadyissued', 'tool_certledger');
+            if ($obstacle = issuing::obstacle($this->templateid, (int) $user->id)) {
+                throw new \moodle_exception($obstacle, 'tool_certledger');
             }
         });
     }
 
     /**
-     * Issues the credentials. Rows with a problem are left out and reported.
+     * Issues the credentials, or asks for approval. Rows with a problem are left out and reported.
      *
-     * @return array Number of credentials issued (count), and rows that were left out (problems)
+     * @return array Number of credentials issued or requested (count), and rows that were left out (problems)
      */
     public function run(): array {
-        return $this->each_row(function (\stdClass $user): void {
-            ledger::issue($this->templateid, (int) $user->id, ['source' => 'csv']);
+        return $this->each_row(function (\stdClass $user, array $details): void {
+            issuing::start($this->templateid, (int) $user->id, ['source' => 'csv'], $details);
         });
     }
 
     /**
      * Goes through the file.
      *
-     * @param callable $work Gets a user, throws an exception if there is a problem
+     * @param callable $work Gets a user and more personal details, throws an exception if there is a problem
      * @return array
      */
     private function each_row(callable $work): array {
@@ -107,7 +111,8 @@ class csv_importer {
                     throw new \moodle_exception('error:csvduplicate', 'tool_certledger', '', $seen[$user->id]);
                 }
                 $seen[$user->id] = $row;
-                $work($user);
+                $cells = array_map(fn(int $column): string => (string) ($values[$column] ?? ''), $this->proctoring);
+                $work($user, proctoring::details($cells['proctoringreference'] ?? '', $cells['proctoringhash'] ?? ''));
                 $count++;
             } catch (\moodle_exception $e) {
                 if ($e instanceof \dml_exception || $e instanceof \coding_exception) {
