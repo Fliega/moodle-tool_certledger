@@ -1,0 +1,94 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_certledger\output;
+
+use core\output\renderer_base;
+use tool_certledger\local\ledger;
+use tool_certledger\local\verifier;
+
+/**
+ * The list of issued credentials.
+ *
+ * @package    tool_certledger
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class ledger_page implements \core\output\renderable, \core\output\templatable {
+    /** @var int */
+    private const PER_PAGE = 50;
+
+    /**
+     * Constructor.
+     *
+     * @param int $page Page of the list, from 0
+     */
+    public function __construct(
+        /** @var int */
+        private readonly int $page,
+    ) {
+    }
+
+    /**
+     * Data for the template.
+     *
+     * @param renderer_base $output
+     * @return array
+     */
+    public function export_for_template(renderer_base $output): array {
+        global $DB;
+        $page = max(0, $this->page);
+        $canrevoke = has_capability('tool/certledger:revoke', \core\context\system::instance());
+        $issues = $DB->get_records(ledger::TABLE, null, 'id DESC', '*', $page * self::PER_PAGE, self::PER_PAGE);
+        $total = $DB->count_records(ledger::TABLE);
+        return [
+            'issues' => array_values(array_map(fn(\stdClass $issue): array => self::row($issue, $canrevoke), $issues)),
+            'hasissues' => (bool) $issues,
+            'paging' => $output->render(new \core\output\paging_bar(
+                $total,
+                $page,
+                self::PER_PAGE,
+                new \moodle_url('/admin/tool/certledger/index.php')
+            )),
+        ];
+    }
+
+    /**
+     * One credential.
+     *
+     * @param \stdClass $issue
+     * @param bool $canrevoke
+     * @return array
+     */
+    private static function row(\stdClass $issue, bool $canrevoke): array {
+        $payload = json_decode($issue->payload);
+        $date = get_string('strftimedate', 'langconfig');
+        $claims = verifier::claims((int) $issue->id);
+        return [
+            'name' => format_string($payload->template->name, true, ['escape' => false]),
+            'recipient' => $claims['recipientname'] ?? get_string('erased', 'tool_certledger'),
+            'issued' => userdate($issue->timeissued, $date),
+            'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
+            'status' => status_badge::export(ledger::status($issue)),
+            'verifyurl' => (new \moodle_url('/admin/tool/certledger/verify.php', ['code' => $issue->code]))->out(false),
+            'revokeurl' => $canrevoke && $issue->status !== 'revoked'
+                ? (new \moodle_url('/admin/tool/certledger/revoke.php', ['id' => $issue->id]))->out(false) : null,
+        ];
+    }
+}

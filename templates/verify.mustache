@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/verify
+
+    Form to check a credential, and the result.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "code": "0123456789abcdef0123456789abcdef",
+        "notfound": false,
+        "result": {
+            "damaged": false,
+            "status": {
+                "label": "Valid",
+                "class": "bg-success text-white"
+            },
+            "name": "Fire safety",
+            "description": "Knows how to use an extinguisher.",
+            "recipient": "Ada Lovelace",
+            "issuer": "Example Academy",
+            "issued": "22 December 2026",
+            "expires": "Never",
+            "credits": "1.5",
+            "revokedon": null,
+            "reason": null
+        }
+    }
+}}
+<form method="get" action="{{actionurl}}" class="mb-4">
+    <label for="certledger-code">{{#str}} code, tool_certledger {{/str}}</label>
+    <div class="d-flex flex-wrap">
+        <input type="text" class="form-control w-auto flex-grow-1 me-2 mb-2" id="certledger-code" name="code"
+            value="{{code}}" maxlength="64" autocomplete="off" spellcheck="false" required>
+        <button type="submit" class="btn btn-primary mb-2">{{#str}} check, tool_certledger {{/str}}</button>
+    </div>
+</form>
+{{#notfound}}
+<div class="alert alert-warning" role="status">{{#str}} notfound, tool_certledger {{/str}}</div>
+{{/notfound}}
+{{#result}}
+<section class="card" id="certledger-result" aria-label="{{#str}} result, tool_certledger {{/str}}">
+    <div class="card-body">
+        <p><span class="badge {{status.class}}">{{status.label}}</span></p>
+        {{#damaged}}
+        <p>{{#str}} damaged, tool_certledger {{/str}}</p>
+        {{/damaged}}
+        {{^damaged}}
+        <h2 class="h4">{{name}}</h2>
+        {{#description}}<p>{{description}}</p>{{/description}}
+        <dl class="row mb-0">
+            {{#recipient}}
+            <dt class="col-sm-4">{{#str}} recipient, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{recipient}}</dd>
+            {{/recipient}}
+            <dt class="col-sm-4">{{#str}} issuer, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{issuer}}</dd>
+            <dt class="col-sm-4">{{#str}} issuedon, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{issued}}</dd>
+            <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{expires}}</dd>
+            {{#credits}}
+            <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{credits}}</dd>
+            {{/credits}}
+            {{#revokedon}}
+            <dt class="col-sm-4">{{#str}} revokedon, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{revokedon}}</dd>
+            {{/revokedon}}
+            {{#reason}}
+            <dt class="col-sm-4">{{#str}} reason, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{reason}}</dd>
+            {{/reason}}
+        </dl>
+        {{/damaged}}
+    </div>
+</section>
+{{/result}}

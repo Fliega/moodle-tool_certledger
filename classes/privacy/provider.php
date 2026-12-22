@@ -1,0 +1,184 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_certledger\privacy;
+
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\transform;
+use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
+use tool_certledger\local\ledger;
+use tool_certledger\local\verifier;
+
+/**
+ * Exports and erases personal details.
+ *
+ * @package    tool_certledger
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    /**
+     * What is stored about people.
+     *
+     * @param collection $collection
+     * @return collection
+     */
+    public static function get_metadata(collection $collection): collection {
+        $tables = [
+            'tool_certledger_issues' => [
+                'userid', 'code', 'status', 'payload', 'timeissued', 'timeexpires', 'timerevoked',
+                'revocationreason', 'revocationnote',
+            ],
+            'tool_certledger_claims' => ['name', 'disclosure'],
+            'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
+        ];
+        foreach ($tables as $table => $fields) {
+            $strings = [];
+            foreach ($fields as $field) {
+                $strings[$field] = "privacy:metadata:{$table}:{$field}";
+            }
+            $collection->add_database_table($table, $strings, "privacy:metadata:{$table}");
+        }
+        return $collection;
+    }
+
+    /**
+     * Everything is stored in the system context.
+     *
+     * @param int $userid
+     * @return contextlist
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        $contextlist = new contextlist();
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                 WHERE ctx.contextlevel = :level
+                   AND (EXISTS (SELECT 1 FROM {tool_certledger_issues} i WHERE i.userid = :userid)
+                        OR EXISTS (SELECT 1 FROM {tool_certledger_log} l WHERE l.actorid = :actorid))";
+        $contextlist->add_from_sql($sql, ['level' => CONTEXT_SYSTEM, 'userid' => $userid, 'actorid' => $userid]);
+        return $contextlist;
+    }
+
+    /**
+     * People with data in a context.
+     *
+     * @param userlist $userlist
+     */
+    public static function get_users_in_context(userlist $userlist): void {
+        if (!$userlist->get_context() instanceof \core\context\system) {
+            return;
+        }
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {tool_certledger_issues} WHERE userid > 0', []);
+        $userlist->add_from_sql('actorid', 'SELECT actorid FROM {tool_certledger_log} WHERE actorid > 0', []);
+    }
+
+    /**
+     * Exports the credentials of a person and what the person did in the ledger.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function export_user_data(approved_contextlist $contextlist): void {
+        global $DB;
+        $context = \core\context\system::instance();
+        if (!in_array($context->id, $contextlist->get_contextids())) {
+            return;
+        }
+        $userid = (int) $contextlist->get_user()->id;
+        $root = get_string('pluginname', 'tool_certledger');
+
+        foreach ($DB->get_records(ledger::TABLE, ['userid' => $userid], 'id') as $issue) {
+            $data = (object) [
+                'code' => $issue->code,
+                'status' => ledger::status($issue),
+                'credential' => json_decode($issue->payload),
+                'details' => verifier::claims((int) $issue->id),
+                'timeissued' => transform::datetime($issue->timeissued),
+                'timeexpires' => $issue->timeexpires ? transform::datetime($issue->timeexpires) : null,
+                'timerevoked' => $issue->timerevoked ? transform::datetime($issue->timerevoked) : null,
+                'revocationreason' => $issue->revocationreason,
+                'revocationnote' => $issue->revocationnote,
+            ];
+            writer::with_context($context)->export_data([$root, get_string('ledger', 'tool_certledger'), $issue->id], $data);
+        }
+
+        $actions = [];
+        foreach ($DB->get_records('tool_certledger_log', ['actorid' => $userid], 'seq') as $entry) {
+            $actions[] = ['action' => $entry->action, 'timecreated' => transform::datetime($entry->timecreated)];
+        }
+        if ($actions) {
+            $path = [$root, get_string('privacy:actions', 'tool_certledger')];
+            writer::with_context($context)->export_data($path, (object) ['actions' => $actions]);
+        }
+    }
+
+    /**
+     * Erases the personal details of all credentials.
+     *
+     * @param \context $context
+     */
+    public static function delete_data_for_all_users_in_context(\context $context): void {
+        if ($context instanceof \core\context\system) {
+            self::erase('userid > 0', []);
+        }
+    }
+
+    /**
+     * Erases the personal details of one person.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
+        if (in_array(\core\context\system::instance()->id, $contextlist->get_contextids())) {
+            self::erase('userid = :userid', ['userid' => $contextlist->get_user()->id]);
+        }
+    }
+
+    /**
+     * Erases the personal details of several people.
+     *
+     * @param approved_userlist $userlist
+     */
+    public static function delete_data_for_users(approved_userlist $userlist): void {
+        global $DB;
+        if ($userlist->get_context() instanceof \core\context\system && $userlist->get_userids()) {
+            [$insql, $params] = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
+            self::erase("userid $insql", $params);
+        }
+    }
+
+    /**
+     * Erases credentials. Entries of the chain stay, they contain no more than the id of the person who acted.
+     *
+     * @param string $select
+     * @param array $params
+     */
+    private static function erase(string $select, array $params): void {
+        global $DB;
+        foreach ($DB->get_fieldset_select(ledger::TABLE, 'id', $select, $params) as $issueid) {
+            ledger::erase((int) $issueid);
+        }
+    }
+}

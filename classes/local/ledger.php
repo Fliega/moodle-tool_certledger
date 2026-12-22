@@ -1,0 +1,210 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_certledger\local;
+
+use tool_certledger\event\credential_issued;
+use tool_certledger\event\credential_revoked;
+
+/**
+ * Issues and revokes credentials.
+ *
+ * @package    tool_certledger
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class ledger {
+    /** @var string */
+    public const TABLE = 'tool_certledger_issues';
+
+    /** @var string */
+    public const CLAIMS = 'tool_certledger_claims';
+
+    /** @var string[] Reasons for a revocation */
+    public const REASONS = ['error', 'fraud', 'superseded', 'withdrawn', 'other'];
+
+    /**
+     * Issues a credential. Template and personal details are frozen as they are now.
+     *
+     * @param int $templateid
+     * @param int $userid
+     * @return \stdClass The new record
+     * @throws \moodle_exception
+     */
+    public static function issue(int $templateid, int $userid): \stdClass {
+        global $DB;
+        $user = \core_user::get_user($userid, '*', MUST_EXIST);
+        \core_user::require_active_user($user, true);
+
+        $issue = chain::exclusive(function () use ($templateid, $user, $DB): \stdClass {
+            $template = $DB->get_record(template_manager::TABLE, ['id' => $templateid], '*', MUST_EXIST);
+            if ($template->archived) {
+                throw new \moodle_exception('error:archived', 'tool_certledger');
+            }
+            if (self::has_valid($templateid, (int) $user->id)) {
+                throw new \moodle_exception('error:alreadyissued', 'tool_certledger');
+            }
+            return self::record($template, $user);
+        });
+
+        credential_issued::create_from_issue($issue)->trigger();
+        return $issue;
+    }
+
+    /**
+     * Revokes a credential.
+     *
+     * @param int $issueid
+     * @param string $reason One of REASONS; visible to the public
+     * @param string $note Internal
+     * @throws \moodle_exception
+     */
+    public static function revoke(int $issueid, string $reason, string $note = ''): void {
+        global $DB;
+        if (!in_array($reason, self::REASONS, true)) {
+            throw new \coding_exception('Unknown reason: ' . $reason);
+        }
+        $issue = chain::exclusive(function () use ($issueid, $reason, $note, $DB): \stdClass {
+            $issue = $DB->get_record(self::TABLE, ['id' => $issueid], '*', MUST_EXIST);
+            if ($issue->status === 'revoked') {
+                throw new \moodle_exception('error:alreadyrevoked', 'tool_certledger');
+            }
+            $issue->status = 'revoked';
+            $issue->timerevoked = \core\di::get(\core\clock::class)->time();
+            $issue->revocationreason = $reason;
+            $issue->revocationnote = $note;
+            $DB->update_record(self::TABLE, $issue);
+            chain::append($issueid, 'revoked', ['reason' => $reason, 'time' => $issue->timerevoked]);
+            return $issue;
+        });
+        credential_revoked::create_from_issue($issue)->trigger();
+    }
+
+    /**
+     * Deletes the personal details of a credential. The credential can still be verified, but no longer names anyone.
+     *
+     * @param int $issueid
+     */
+    public static function erase(int $issueid): void {
+        global $DB;
+        chain::exclusive(function () use ($issueid, $DB): void {
+            $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
+            $DB->update_record(self::TABLE, (object) ['id' => $issueid, 'userid' => 0, 'revocationnote' => null]);
+            chain::append($issueid, 'erased');
+        });
+    }
+
+    /**
+     * Whether a user already holds a valid credential from a template.
+     *
+     * @param int $templateid
+     * @param int $userid
+     * @return bool
+     */
+    public static function has_valid(int $templateid, int $userid): bool {
+        global $DB;
+        return $DB->record_exists_select(
+            self::TABLE,
+            'templateid = :templateid AND userid = :userid AND status = :status AND (timeexpires = 0 OR timeexpires > :now)',
+            [
+                'templateid' => $templateid,
+                'userid' => $userid,
+                'status' => 'active',
+                'now' => \core\di::get(\core\clock::class)->time(),
+            ]
+        );
+    }
+
+    /**
+     * The status as of now.
+     *
+     * @param \stdClass $issue
+     * @return string active, expired or revoked
+     */
+    public static function status(\stdClass $issue): string {
+        $now = \core\di::get(\core\clock::class)->time();
+        if ($issue->status === 'active' && $issue->timeexpires > 0 && $issue->timeexpires <= $now) {
+            return 'expired';
+        }
+        return $issue->status;
+    }
+
+    /**
+     * Writes the credential, its claims and the first entry in the chain.
+     *
+     * @param \stdClass $template
+     * @param \stdClass $user
+     * @return \stdClass
+     */
+    private static function record(\stdClass $template, \stdClass $user): \stdClass {
+        global $DB;
+        $now = \core\di::get(\core\clock::class)->time();
+        $claims = [claim::create('recipientname', fullname($user, true)), claim::create('recipientid', (string) $user->id)];
+        $issue = (object) [
+            'templateid' => $template->id,
+            'userid' => $user->id,
+            'code' => bin2hex(random_bytes(16)),
+            'status' => 'active',
+            'timeissued' => $now,
+            'timeexpires' => $template->validitydays > 0 ? $now + $template->validitydays * DAYSECS : 0,
+            'timerevoked' => 0,
+        ];
+        $issue->payload = self::payload($issue, $template, $claims);
+        $issue->id = $DB->insert_record(self::TABLE, $issue);
+        foreach ($claims as $claim) {
+            $DB->insert_record(self::CLAIMS, (object) [
+                'issueid' => $issue->id,
+                'name' => $claim->name,
+                'disclosure' => $claim->disclosure,
+            ]);
+        }
+        chain::append($issue->id, 'issued', ['payloadhash' => hash('sha256', $issue->payload)]);
+        return $issue;
+    }
+
+    /**
+     * The frozen data of a credential.
+     *
+     * @param \stdClass $issue
+     * @param \stdClass $template
+     * @param claim[] $claims
+     * @return string
+     */
+    private static function payload(\stdClass $issue, \stdClass $template, array $claims): string {
+        global $CFG, $SITE;
+        $digests = array_map(fn(claim $claim): string => $claim->digest(), $claims);
+        // The order must not show which digest belongs to which detail.
+        sort($digests, SORT_STRING);
+        return canonical_json::encode([
+            'format' => 1,
+            'code' => $issue->code,
+            'issued' => (int) $issue->timeissued,
+            'expires' => (int) $issue->timeexpires,
+            'issuer' => ['name' => $SITE->fullname, 'url' => $CFG->wwwroot],
+            'template' => [
+                'id' => (int) $template->id,
+                'version' => (int) $template->version,
+                'name' => $template->name,
+                'description' => (string) $template->description,
+                'credits' => number_format((float) $template->ceucredits, 2, '.', ''),
+            ],
+            'digests' => $digests,
+        ]);
+    }
+}

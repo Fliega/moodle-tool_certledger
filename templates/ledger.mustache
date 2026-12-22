@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/ledger
+
+    List of issued credentials.
+
+    Example context (json):
+    {
+        "hasissues": true,
+        "issues": [
+            {
+                "name": "Fire safety",
+                "recipient": "Ada Lovelace",
+                "issued": "22 December 2026",
+                "expires": "22 December 2027",
+                "status": {
+                    "label": "Valid",
+                    "class": "bg-success text-white"
+                },
+                "verifyurl": "#",
+                "revokeurl": "#"
+            }
+        ],
+        "paging": ""
+    }
+}}
+{{#hasissues}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} credential, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} recipient, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} issuedon, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} expireson, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+                <th scope="col">{{#str}} actions {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#issues}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td>{{recipient}}</td>
+                <td>{{issued}}</td>
+                <td>{{expires}}</td>
+                <td><span class="badge {{status.class}}">{{status.label}}</span></td>
+                <td>
+                    <a class="btn btn-sm btn-secondary" href="{{verifyurl}}">{{#str}} check, tool_certledger {{/str}}</a>
+                    {{#revokeurl}}
+                    <a class="btn btn-sm btn-secondary" href="{{revokeurl}}">{{#str}} revoke, tool_certledger {{/str}}</a>
+                    {{/revokeurl}}
+                </td>
+            </tr>
+            {{/issues}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/hasissues}}
+{{^hasissues}}
+<p>{{#str}} noissues, tool_certledger {{/str}}</p>
+{{/hasissues}}
