@@ -20,6 +20,7 @@ namespace tool_certledger\form;
 
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\frameworks;
 use tool_certledger\local\tenant\tenants;
 
 defined('MOODLE_INTERNAL') || die();
@@ -75,6 +76,7 @@ class template_form extends \moodleform {
 
         $this->add_stages();
         $this->add_lifecycle();
+        $this->add_frameworks();
         $this->add_action_buttons();
     }
 
@@ -92,6 +94,21 @@ class template_form extends \moodleform {
         }
         $mform->addElement('advcheckbox', 'resetcourses', get_string('resetcourses', 'tool_certledger'));
         $mform->addHelpButton('resetcourses', 'resetcourses', 'tool_certledger');
+    }
+
+    /**
+     * Fields for terms from European frameworks, folded away as well.
+     */
+    private function add_frameworks(): void {
+        $mform = $this->_form;
+        $mform->addElement('header', 'frameworks', get_string('frameworks', 'tool_certledger'));
+        $mform->addElement('textarea', 'skills', get_string('skills', 'tool_certledger'), ['rows' => 4, 'cols' => 70]);
+        $mform->setType('skills', PARAM_TEXT);
+        $mform->addHelpButton('skills', 'skills', 'tool_certledger');
+        $levels = range(1, frameworks::EQF_LEVELS);
+        $options = [0 => get_string('none')] + array_combine($levels, $levels);
+        $mform->addElement('select', 'eqflevel', get_string('eqflevel', 'tool_certledger'), $options);
+        $mform->addHelpButton('eqflevel', 'eqflevel', 'tool_certledger');
     }
 
     /**
@@ -131,7 +148,23 @@ class template_form extends \moodleform {
         if (!array_filter($data['stages'] ?? []) && !empty($data['id']) && requests::count_waiting((int) $data['id'])) {
             $errors['stages[0]'] = get_string('error:stagesneeded', 'tool_certledger');
         }
-        return $errors + self::check_lifecycle($data);
+        return $errors + self::check_lifecycle($data) + self::check_frameworks($data);
+    }
+
+    /**
+     * Checks the terms from ESCO.
+     *
+     * @param array $data
+     * @return string[] Errors by field
+     */
+    private static function check_frameworks(array $data): array {
+        try {
+            $count = count(frameworks::parse($data['skills']));
+        } catch (\UnexpectedValueException $e) {
+            return ['skills' => get_string('error:skill', 'tool_certledger', s($e->getMessage()))];
+        }
+        $max = frameworks::MAX_TERMS;
+        return $count > $max ? ['skills' => get_string('error:skillcount', 'tool_certledger', $max)] : [];
     }
 
     /**

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0
+
+- Webhooks tell other systems, such as HR or access control, when a credential is issued, revoked or erased or expires. They are signed
+  (Standard Webhooks), queued, and tried again for three days.
+- Files with new and changed credentials for regulators, once a day, by https or with a program on the server.
+- Web services `tool_certledger_check_credential` and `tool_certledger_check_person` for access control.
+- Templates can name skills and occupations from ESCO and the level in the European Qualifications Framework. They are shown on the
+  public page and are part of signed files.
+- New capabilities `manageconnections` and `checkaccess`.
+- Fixed: the check of the ledger could report a request, a decision or a review as changed if the clock moved on to the next second
+  while it was saved.
+
 ## 0.8.0
 
 - Tenants: a template can issue credentials in the name of another organisation, with its own name and website.

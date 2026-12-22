@@ -46,6 +46,45 @@ final class verifier_test extends \advanced_testcase {
     }
 
     /**
+     * The clock may move on between a record and its entry in the chain.
+     */
+    public function test_slow_clock(): void {
+        $this->resetAfterTest();
+        \core\di::set(\core\clock::class, new class implements \core\clock {
+            /** @var int */
+            private int $time = 1800000000;
+
+            /**
+             * A second later each time.
+             *
+             * @return \DateTimeImmutable
+             */
+            public function now(): \DateTimeImmutable {
+                return new \DateTimeImmutable('@' . $this->time());
+            }
+
+            /**
+             * A second later each time.
+             *
+             * @return int
+             */
+            public function time(): int {
+                return $this->time++;
+            }
+        });
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $this->setAdminUser();
+        $external = $generator->create_external();
+        $request = $generator->create_request();
+        $this->setUser($generator->create_approver());
+        $this->assertNotNull(approval\requests::sign((int) $request->id, 1, 1, 'approved'));
+        vault::review((int) $external->id, 'accepted');
+        $revoked = $generator->create_credential();
+        ledger::revoke((int) $revoked->id, 'error');
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
      * Changes to a credential.
      *
      * @return array

@@ -123,7 +123,8 @@ class vault {
             $record->disclosure = $claim->disclosure;
             $record->timereviewed = \core\di::get(\core\clock::class)->time();
             $DB->update_record(self::TABLE, $record);
-            chain::append(0, 'external' . $decision, ['external' => $id, 'digest' => $claim->digest()]);
+            $details = ['external' => $id, 'digest' => $claim->digest()];
+            chain::append(0, 'external' . $decision, $details, null, $record->timereviewed);
             return $record;
         });
         external_reviewed::create_from_record($record)->trigger();

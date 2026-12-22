@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.9.0
+
+- New tables `tool_certledger_connections` and `tool_certledger_deliveries`. New columns `skills` and `eqflevel` in
+  `tool_certledger_templates`, and an index on `graceuntil` in `tool_certledger_issues`. Nothing is sent until someone adds a connection.
+- New tasks `send_webhooks` (every minute) and `send_reports` (daily). Only expiries after the first run of `send_webhooks` are sent.
+- The payload has `format` 5 with `template.skills` and `template.eqf`. Older credentials stay as they are.
+- Managers get the capability `tool/certledger:checkaccess`.
+- `ledger::issue()`, `ledger::add()`, `ledger::revoke()` and `ledger::erase()` queue messages for webhooks in their transaction.
+- Themes that override `result` should add the new parts.
+
 ## 0.8.0
 
 - New table `tool_certledger_tenants` and new column `tenantid` in `tool_certledger_templates` and `tool_certledger_issues`. After the

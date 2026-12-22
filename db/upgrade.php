@@ -279,5 +279,65 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122207, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122208) {
+        $table = new xmldb_table('tool_certledger_connections');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL);
+        $table->add_field('way', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('url', XMLDB_TYPE_CHAR, '1000');
+        $table->add_field('secret', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field('token', XMLDB_TYPE_TEXT);
+        $table->add_field('tenantid', XMLDB_TYPE_INTEGER, '10');
+        $table->add_field('personal', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('enabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $table->add_field('lastentry', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timesent', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('lasterror', XMLDB_TYPE_TEXT);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('tenantid', XMLDB_KEY_FOREIGN, ['tenantid'], 'tool_certledger_tenants', ['id']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('tool_certledger_deliveries');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('connectionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('issueid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('action', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('attempts', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('nextattempt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('lasterror', XMLDB_TYPE_TEXT);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('timeclosed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('connectionid', XMLDB_KEY_FOREIGN, ['connectionid'], 'tool_certledger_connections', ['id']);
+        $table->add_key('issueid', XMLDB_KEY_FOREIGN, ['issueid'], 'tool_certledger_issues', ['id']);
+        $table->add_index('statusnext', XMLDB_INDEX_NOTUNIQUE, ['status', 'nextattempt']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('tool_certledger_templates');
+        $fields = [
+            new xmldb_field('skills', XMLDB_TYPE_TEXT, null, null, null, null, null, 'tenantid'),
+            new xmldb_field('eqflevel', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'skills'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('tool_certledger_issues');
+        $index = new xmldb_index('graceuntil', XMLDB_INDEX_NOTUNIQUE, ['graceuntil']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026122208, 'tool', 'certledger');
+    }
+
     return true;
 }

@@ -24,6 +24,7 @@ use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\ledger;
 use tool_certledger\local\lifecycle\hold;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
@@ -60,6 +61,8 @@ final class provider_test extends provider_testcase {
     public function test_export(): void {
         [$manager, $user, $issue, $other] = $this->create_data();
         document::get_or_create($issue->id);
+        $this->getDataGenerator()->get_plugin_generator('tool_certledger')->create_connection();
+        ledger::revoke($issue->id, 'error');
         $context = \core\context\system::instance();
         $userlist = new userlist($context, 'tool_certledger');
         provider::get_users_in_context($userlist);
@@ -69,13 +72,14 @@ final class provider_test extends provider_testcase {
         $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
         $data = writer::with_context($context)->get_data([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
         $this->assertSame('Ada Lovelace', $data->details['recipientname']);
+        $this->assertSame(['HR system', 'revoked'], [$data->deliveries[0]['connection'], $data->deliveries[0]['action']]);
         $files = writer::with_context($context)->get_files([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
         $this->assertCount(1, $files);
 
         writer::reset();
         $this->export_context_data_for_user((int) $manager->id, $context, 'tool_certledger');
         $data = writer::with_context($context)->get_data([$root, get_string('privacy:actions', 'tool_certledger')]);
-        $this->assertCount(2, $data->actions);
+        $this->assertCount(3, $data->actions);
     }
 
     /**

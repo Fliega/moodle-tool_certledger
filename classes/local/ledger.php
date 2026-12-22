@@ -21,6 +21,7 @@ namespace tool_certledger\local;
 use tool_certledger\event\credential_issued;
 use tool_certledger\event\credential_revoked;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\integration\outbox;
 use tool_certledger\local\lifecycle\notices;
 use tool_certledger\local\tenant\quota;
 use tool_certledger\local\tenant\tenants;
@@ -123,6 +124,7 @@ class ledger {
             $issue->revocationnote = $note;
             $DB->update_record(self::TABLE, $issue);
             chain::append($issueid, 'revoked', ['reason' => $reason, 'time' => $issue->timerevoked]);
+            outbox::queue($issueid, (int) $issue->tenantid, 'revoked');
             return $issue;
         });
         credential_revoked::create_from_issue($issue)->trigger();
@@ -138,7 +140,8 @@ class ledger {
     public static function erase(int $issueid): void {
         global $DB;
         chain::exclusive(function () use ($issueid, $DB): void {
-            if ($DB->get_field(self::TABLE, 'legalhold', ['id' => $issueid], MUST_EXIST)) {
+            $issue = $DB->get_record(self::TABLE, ['id' => $issueid], 'id, legalhold, tenantid', MUST_EXIST);
+            if ($issue->legalhold) {
                 $DB->set_field(self::TABLE, 'eraseonrelease', 1, ['id' => $issueid]);
                 return;
             }
@@ -155,6 +158,8 @@ class ledger {
                 'eraseonrelease' => 0,
             ]);
             chain::append($issueid, 'erased');
+            // Whoever got personal details has to delete them as well.
+            outbox::queue($issueid, (int) $issue->tenantid, 'erased');
         });
     }
 
@@ -238,6 +243,7 @@ class ledger {
             ]);
         }
         chain::append($issue->id, 'issued', ['payloadhash' => hash('sha256', $issue->payload)] + $origin);
+        outbox::queue((int) $issue->id, (int) $issue->tenantid, 'issued');
         return $issue;
     }
 
@@ -278,7 +284,7 @@ class ledger {
         // The order must not show which digest belongs to which detail.
         sort($digests, SORT_STRING);
         return canonical_json::encode([
-            'format' => 4,
+            'format' => 5,
             'code' => $issue->code,
             'issued' => (int) $issue->timeissued,
             'expires' => (int) $issue->timeexpires,
@@ -291,6 +297,8 @@ class ledger {
                 'description' => (string) $template->description,
                 'credits' => number_format((float) $template->ceucredits, 2, '.', ''),
                 'design' => $design,
+                'skills' => frameworks::parse($template->skills ?? null),
+                'eqf' => (int) ($template->eqflevel ?? 0),
             ],
             'digests' => $digests,
         ]);

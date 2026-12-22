@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace tool_certledger\local\signing;
 
+use tool_certledger\local\frameworks;
 use tool_certledger\local\ledger;
 use tool_certledger\local\sharing;
 
@@ -47,6 +48,7 @@ class sd_jwt {
         global $DB;
         $payload = json_decode($issue->payload);
         $key = key_store::current(signing_key::EDDSA);
+        $alignments = frameworks::alignments($payload->template);
         $claims = [
             'iss' => issuer::id(),
             'iat' => \core\di::get(\core\clock::class)->time(),
@@ -57,7 +59,7 @@ class sd_jwt {
                 'name' => sharing::plain($payload->template->name),
                 'description' => $payload->template->description,
                 'credits' => $payload->template->credits,
-            ],
+            ] + ($alignments ? ['alignment' => $alignments] : []),
             'status' => status_list::token_entry(status_list::index((int) $issue->id)),
             '_sd_alg' => 'sha-256',
             '_sd' => $payload->digests,

@@ -37,6 +37,7 @@ class template_manager {
     /** @var string[] What a user can edit */
     private const FIELDS = [
         'name', 'description', 'ceucredits', 'validitydays', 'gracedays', 'renewaldays', 'resetcourses', 'tenantid',
+        'skills', 'eqflevel',
     ];
 
     /**
@@ -51,6 +52,9 @@ class template_manager {
         $now = \core\di::get(\core\clock::class)->time();
         $record = (object) array_intersect_key((array) $data, array_flip(self::FIELDS));
         $record->timemodified = $now;
+        if (isset($record->skills)) {
+            $record->skills = frameworks::clean($record->skills);
+        }
         if (empty($data->id)) {
             $record->version = 1;
             $record->archived = 0;

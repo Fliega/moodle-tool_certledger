@@ -42,6 +42,14 @@
         "expires": "Never",
         "graceuntil": null,
         "credits": "1.5",
+        "eqf": 4,
+        "hasskills": true,
+        "skills": [
+            {
+                "uri": "http://data.europa.eu/esco/skill/example",
+                "name": "fire safety regulations"
+            }
+        ],
         "revokedon": null,
         "reason": null
     }
@@ -76,6 +84,20 @@
             <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{credits}}</dd>
             {{/credits}}
+            {{#eqf}}
+            <dt class="col-sm-4">{{#str}} eqflevel, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{eqf}}</dd>
+            {{/eqf}}
+            {{#hasskills}}
+            <dt class="col-sm-4">{{#str}} skills, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">
+                <ul class="list-unstyled mb-0">
+                    {{#skills}}
+                    <li><a href="{{uri}}">{{name}}</a></li>
+                    {{/skills}}
+                </ul>
+            </dd>
+            {{/hasskills}}
             {{#revokedon}}
             <dt class="col-sm-4">{{#str}} revokedon, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{revokedon}}</dd>

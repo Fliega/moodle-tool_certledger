@@ -39,6 +39,8 @@ class status_badge {
         'rejected' => 'bg-danger text-white',
         'erased' => 'bg-secondary text-dark',
         'damaged' => 'bg-danger text-white',
+        'delivered' => 'bg-success text-white',
+        'failed' => 'bg-danger text-white',
     ];
 
     /**

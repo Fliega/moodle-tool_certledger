@@ -60,6 +60,7 @@ class provider implements
             ],
             'tool_certledger_notices' => ['kind', 'timecreated'],
             'tool_certledger_claims' => ['name', 'disclosure'],
+            'tool_certledger_deliveries' => ['action', 'status', 'timecreated'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
             'tool_certledger_requests' => [
                 'userid', 'status', 'requesterid', 'origin', 'claims', 'timecreated', 'timeclosed',
@@ -85,6 +86,15 @@ class provider implements
         $collection->add_external_location_link('timestamp', [
             'hash' => 'privacy:metadata:timestamp:hash',
         ], 'privacy:metadata:timestamp');
+        $collection->add_external_location_link('webhook', [
+            'person' => 'privacy:metadata:webhook:person',
+            'contact' => 'privacy:metadata:webhook:contact',
+            'credential' => 'privacy:metadata:webhook:credential',
+        ], 'privacy:metadata:webhook');
+        $collection->add_external_location_link('regulator', [
+            'person' => 'privacy:metadata:regulator:person',
+            'credential' => 'privacy:metadata:regulator:credential',
+        ], 'privacy:metadata:regulator');
         return $collection;
     }
 
@@ -160,6 +170,7 @@ class provider implements
                     'kind' => $notice->kind,
                     'timecreated' => transform::datetime($notice->timecreated),
                 ], $notices)),
+                'deliveries' => self::deliveries((int) $issue->id),
                 'timerevoked' => $issue->timerevoked ? transform::datetime($issue->timerevoked) : null,
                 'revocationreason' => $issue->revocationreason,
                 'revocationnote' => $issue->revocationnote,
@@ -184,6 +195,27 @@ class provider implements
             $path = [$root, get_string('privacy:actions', 'tool_certledger')];
             writer::with_context($context)->export_data($path, (object) ['actions' => $actions]);
         }
+    }
+
+    /**
+     * Which other systems were told about a credential in the last weeks.
+     *
+     * @param int $issueid
+     * @return array[]
+     */
+    private static function deliveries(int $issueid): array {
+        global $DB;
+        $sql = "SELECT d.id, d.action, d.status, d.timecreated, c.name
+                  FROM {tool_certledger_deliveries} d
+                  JOIN {tool_certledger_connections} c ON c.id = d.connectionid
+                 WHERE d.issueid = ?
+              ORDER BY d.id";
+        return array_values(array_map(fn(\stdClass $delivery): array => [
+            'connection' => $delivery->name,
+            'action' => $delivery->action,
+            'status' => $delivery->status,
+            'timecreated' => transform::datetime($delivery->timecreated),
+        ], $DB->get_records_sql($sql, [$issueid])));
     }
 
     /**

@@ -1,0 +1,142 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/deliveries
+
+    State of a connection to another system.
+
+    Example context (json):
+    {
+        "id": 1,
+        "way": "Webhook",
+        "url": "https://hr.example.com/hook",
+        "issuer": "All issuers",
+        "enabled": true,
+        "iswebhook": true,
+        "hassecret": true,
+        "timesent": null,
+        "problem": "",
+        "failed": 1,
+        "actionurl": "#",
+        "listurl": "#",
+        "editurl": "#",
+        "sesskey": "abc",
+        "hasdeliveries": true,
+        "deliveries": [
+            {
+                "issueid": 17,
+                "action": "Issued",
+                "created": "22/12/26, 10:00",
+                "status": {
+                    "label": "Waiting",
+                    "class": "bg-secondary text-dark"
+                },
+                "attempts": 1,
+                "next": "22/12/26, 10:01",
+                "problem": "HTTP 500 Internal Server Error"
+            }
+        ]
+    }
+}}
+<p><a href="{{listurl}}">{{#str}} allconnections, tool_certledger {{/str}}</a></p>
+{{^enabled}}
+<div class="alert alert-warning">{{#str}} connectionoff, tool_certledger {{/str}}</div>
+{{/enabled}}
+{{#problem}}
+<div class="alert alert-danger">{{#str}} reportproblem, tool_certledger {{/str}} {{problem}}</div>
+{{/problem}}
+<dl class="row">
+    <dt class="col-sm-4">{{#str}} way, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{way}}</dd>
+    {{#url}}
+    <dt class="col-sm-4">{{#str}} connectionurl, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{url}}</dd>
+    {{/url}}
+    <dt class="col-sm-4">{{#str}} connectionissuer, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{issuer}}</dd>
+    {{^iswebhook}}
+    <dt class="col-sm-4">{{#str}} lastfile, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{timesent}}{{^timesent}}{{#str}} never {{/str}}{{/timesent}}</dd>
+    {{/iswebhook}}
+</dl>
+<div class="d-flex flex-wrap mb-3">
+    <a class="btn btn-secondary me-2 mr-2 mb-2" href="{{editurl}}">{{#str}} edit {{/str}}</a>
+    {{#iswebhook}}
+    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="action" value="test">
+        <button type="submit" class="btn btn-secondary">{{#str}} sendtest, tool_certledger {{/str}}</button>
+    </form>
+    {{#failed}}
+    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="action" value="retry">
+        <button type="submit" class="btn btn-secondary">{{#str}} retryfailed, tool_certledger {{/str}}</button>
+    </form>
+    {{/failed}}
+    {{/iswebhook}}
+    {{#hassecret}}
+    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="action" value="secret">
+        <button type="submit" class="btn btn-secondary">{{#str}} replacesecret, tool_certledger {{/str}}</button>
+    </form>
+    {{/hassecret}}
+    <form method="post" action="{{actionurl}}" class="me-2 mr-2 mb-2">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="action" value="delete">
+        <button type="submit" class="btn btn-danger">{{#str}} deleteconnection, tool_certledger {{/str}}</button>
+    </form>
+</div>
+{{#iswebhook}}
+{{#hasdeliveries}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <caption>{{#str}} deliveriescaption, tool_certledger {{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} credentialid, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} deliveryaction, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} time {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+                <th scope="col">{{#str}} attempts, tool_certledger {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#deliveries}}
+            <tr>
+                <th scope="row">{{issueid}}</th>
+                <td>{{action}}</td>
+                <td>{{created}}</td>
+                <td><span class="badge {{status.class}}">{{status.label}}</span></td>
+                <td>
+                    {{attempts}}
+                    {{#problem}}<div class="text-break">{{problem}}</div>{{/problem}}
+                    {{#next}}<div>{{#str}} nextattempt, tool_certledger, {{next}} {{/str}}</div>{{/next}}
+                </td>
+            </tr>
+            {{/deliveries}}
+        </tbody>
+    </table>
+</div>
+{{/hasdeliveries}}
+{{^hasdeliveries}}
+<p>{{#str}} nodeliveries, tool_certledger {{/str}}</p>
+{{/hasdeliveries}}
+{{/iswebhook}}

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace tool_certledger\local\credits;
 
+use tool_certledger\local\integration\standing;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
 
@@ -75,6 +76,38 @@ class report {
         $issues = $DB->get_recordset_sql($sql, $params);
         foreach ($issues as $issue) {
             yield self::row($issue);
+        }
+        $issues->close();
+    }
+
+    /**
+     * The credentials that were issued, revoked or erased in a part of the ledger, for other systems.
+     *
+     * Unlike rows(), headings and status do not depend on the language.
+     *
+     * @param int $from Last entry of the ledger that is not part of it
+     * @param int $to Last entry that is part of it
+     * @param int|null $tenantid 0 for the site itself, null for all
+     * @return \Generator
+     */
+    public static function changes(int $from, int $to, ?int $tenantid = null): \Generator {
+        global $DB;
+        $filter = $tenantid === null ? '' : ' AND i.tenantid = :tenantid';
+        $sql = "SELECT i.*, u.idnumber
+                  FROM {tool_certledger_issues} i
+             LEFT JOIN {user} u ON u.id = i.userid
+                 WHERE EXISTS (SELECT 1
+                                 FROM {tool_certledger_log} l
+                                WHERE l.issueid = i.id AND l.seq > :seqfrom AND l.seq <= :seqto
+                                      AND l.action IN ('issued', 'revoked', 'erased')) {$filter}
+              ORDER BY i.id";
+        $params = ['seqfrom' => $from, 'seqto' => $to] + ($tenantid === null ? [] : ['tenantid' => $tenantid]);
+        $issues = $DB->get_recordset_sql($sql, $params);
+        foreach ($issues as $issue) {
+            yield [
+                'recipient' => verifier::claims((int) $issue->id)['recipientname'] ?? '',
+                'status' => standing::of_credential($issue)->status,
+            ] + self::row($issue);
         }
         $issues->close();
     }

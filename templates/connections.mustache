@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/connections
+
+    List of connections to other systems.
+
+    Example context (json):
+    {
+        "hasconnections": true,
+        "connections": [
+            {
+                "name": "HR system",
+                "way": "Webhook",
+                "url": "https://hr.example.com/hook",
+                "issuer": "All issuers",
+                "enabled": true,
+                "waiting": 2,
+                "failed": 1,
+                "editurl": "#",
+                "detailsurl": "#"
+            }
+        ],
+        "newurl": "#"
+    }
+}}
+<p>{{#str}} connectionsintro, tool_certledger {{/str}}</p>
+<p><a class="btn btn-primary" href="{{newurl}}">{{#str}} newconnection, tool_certledger {{/str}}</a></p>
+{{#hasconnections}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} name {{/str}}</th>
+                <th scope="col">{{#str}} way, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} connectionurl, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} issuer, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} status {{/str}}</th>
+                <th scope="col">{{#str}} actions {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#connections}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td>{{way}}</td>
+                <td class="text-break">{{url}}</td>
+                <td>{{issuer}}</td>
+                <td>
+                    {{^enabled}}<div>{{#str}} connectionoff, tool_certledger {{/str}}</div>{{/enabled}}
+                    {{#waiting}}<div>{{#str}} waitingcount, tool_certledger, {{waiting}} {{/str}}</div>{{/waiting}}
+                    {{#failed}}<span class="badge bg-danger text-white">{{#str}} failedcount, tool_certledger, {{failed}} {{/str}}</span>{{/failed}}
+                </td>
+                <td>
+                    <a class="btn btn-sm btn-secondary" href="{{detailsurl}}">{{#str}} details, tool_certledger {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                    <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                </td>
+            </tr>
+            {{/connections}}
+        </tbody>
+    </table>
+</div>
+{{/hasconnections}}
+{{^hasconnections}}
+<p>{{#str}} noconnections, tool_certledger {{/str}}</p>
+{{/hasconnections}}

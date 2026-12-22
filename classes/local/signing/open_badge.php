@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\local\signing;
 
 use tool_certledger\local\canonical_json;
+use tool_certledger\local\frameworks;
 use tool_certledger\local\ledger;
 use tool_certledger\local\sharing;
 use tool_certledger\local\verifier;
@@ -74,6 +75,7 @@ class open_badge {
         $name = sharing::plain($payload->template->name);
         $description = $payload->template->description !== '' ? $payload->template->description : $name;
         $credits = (float) $payload->template->credits;
+        $alignments = frameworks::alignments($payload->template);
         $template = "{$CFG->wwwroot}/admin/tool/certledger/template/{$payload->template->id}/{$payload->template->version}";
         return [
             '@context' => [
@@ -106,7 +108,7 @@ class open_badge {
                     'name' => $name,
                     'description' => $description,
                     'criteria' => ['narrative' => $description],
-                ] + ($credits > 0 ? ['creditsAvailable' => $credits] : []),
+                ] + ($credits > 0 ? ['creditsAvailable' => $credits] : []) + ($alignments ? ['alignment' => $alignments] : []),
             ] + ($credits > 0 ? ['creditsEarned' => $credits] : []),
             'credentialStatus' => status_list::w3c_entry(status_list::index((int) $issue->id)),
         ] + ($issue->timeexpires ? ['validUntil' => encoder::datetime((int) $issue->timeexpires)] : []);

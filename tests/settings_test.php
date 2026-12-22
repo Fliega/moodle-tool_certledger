@@ -43,6 +43,7 @@ final class settings_test extends \advanced_testcase {
             $this->assertTrue($root->locate("tool_certledger_{$page}")?->check_access(), $page);
         }
         $this->assertFalse($root->locate('tool_certledger_keys')->check_access());
+        $this->assertFalse($root->locate('tool_certledger_connections')->check_access());
         $this->assertNull($root->locate('tool_certledger_settings'));
         admin_get_root(true, false);
     }

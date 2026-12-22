@@ -39,6 +39,7 @@ class behat_tool_certledger extends behat_base {
         return match (strtolower($page)) {
             'verification' => new \moodle_url('/admin/tool/certledger/verify.php'),
             'approvals' => new \moodle_url('/admin/tool/certledger/approvals.php'),
+            'connections' => new \moodle_url('/admin/tool/certledger/connections.php'),
             'credits' => new \moodle_url('/admin/tool/certledger/credits.php'),
             'ledger' => new \moodle_url('/admin/tool/certledger/index.php'),
             'tenants' => new \moodle_url('/admin/tool/certledger/tenants.php'),

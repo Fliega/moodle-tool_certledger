@@ -61,6 +61,9 @@ class credential_result {
             'graceuntil' => $status === 'grace' ? userdate($issue->graceuntil, $date) : null,
             'credits' => (float) $payload->template->credits > 0
                 ? format_float((float) $payload->template->credits, 2, true, true) : null,
+            'skills' => array_map(fn(\stdClass $term): array => (array) $term, $payload->template->skills ?? []),
+            'hasskills' => !empty($payload->template->skills),
+            'eqf' => ($payload->template->eqf ?? 0) ?: null,
             'revokedon' => $revoked ? userdate($issue->timerevoked, $date) : null,
             'reason' => $revoked ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,
         ];

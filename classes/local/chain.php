@@ -72,8 +72,15 @@ class chain {
      * @param string $action
      * @param array $details No personal details, entries cannot be deleted
      * @param int|null $actorid Null for the person who is logged in
+     * @param int|null $time Time of the record the entry belongs to, if the check of the ledger compares them; null for now
      */
-    public static function append(int $issueid, string $action, array $details = [], ?int $actorid = null): void {
+    public static function append(
+        int $issueid,
+        string $action,
+        array $details = [],
+        ?int $actorid = null,
+        ?int $time = null,
+    ): void {
         global $DB;
         $head = self::head();
         $entry = (object) [
@@ -82,7 +89,7 @@ class chain {
             'action' => $action,
             'actorid' => $actorid ?? self::actor(),
             'details' => canonical_json::encode($details),
-            'timecreated' => \core\di::get(\core\clock::class)->time(),
+            'timecreated' => $time ?? \core\di::get(\core\clock::class)->time(),
             'previoushash' => $head->entryhash ?? self::GENESIS,
         ];
         $entry->entryhash = self::hash($entry);

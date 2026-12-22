@@ -39,6 +39,20 @@ $capabilities = [
         'contextlevel' => CONTEXT_COURSE,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
     ],
+    // For the account of an access control system. It learns only whether a credential counts.
+    'tool/certledger:checkaccess' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
+    // Decides where personal details are sent, so this is for administrators unless a site decides otherwise.
+    'tool/certledger:manageconnections' => [
+        'riskbitmask' => RISK_CONFIG | RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
     // Whoever withdraws a key makes everything it signed invalid, so this is for administrators unless a site decides otherwise.
     'tool/certledger:managekeys' => [
         'riskbitmask' => RISK_CONFIG | RISK_DATALOSS,

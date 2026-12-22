@@ -80,6 +80,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:managetenants'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_connections',
+    new lang_string('connections', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/connections.php'),
+    'tool/certledger:manageconnections'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_keys',
     new lang_string('keys', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/keys.php'),
@@ -149,6 +155,13 @@ if ($hassiteconfig) {
         ));
         $settings->hide_if("tool_certledger/{$renderer}path", 'tool_certledger/renderer', 'neq', $renderer);
     }
+
+    $settings->add(new admin_setting_configexecutable(
+        'tool_certledger/exportcommand',
+        new lang_string('exportcommand', 'tool_certledger'),
+        new lang_string('exportcommand_desc', 'tool_certledger'),
+        ''
+    ));
 
     $settings->add(new admin_setting_heading(
         'tool_certledger/pdfsignature',

@@ -82,6 +82,48 @@ class tool_certledger_generator extends component_generator_base {
     }
 
     /**
+     * Creates a connection to another system.
+     *
+     * @param array $record
+     * @return \stdClass
+     */
+    public function create_connection(array $record = []): \stdClass {
+        global $DB;
+        $id = \tool_certledger\local\integration\connections::save((object) ($record + [
+            'name' => 'HR system',
+            'way' => 'webhook',
+            // An address, so that no name has to be looked up.
+            'url' => 'https://192.0.2.1/hook',
+            'tenantid' => null,
+            'personal' => 0,
+            'enabled' => 1,
+        ]));
+        return $DB->get_record('tool_certledger_connections', ['id' => $id], '*', MUST_EXIST);
+    }
+
+    /**
+     * Answers requests to other systems without a network.
+     *
+     * @param int[] $statuses Status of the first answers; 0 for no connection. All others are 200
+     * @return \ArrayObject The requests, as they come in
+     */
+    public function answer_requests(array $statuses = []): \ArrayObject {
+        $requests = new \ArrayObject();
+        $handler = function (\Psr\Http\Message\RequestInterface $request) use (&$statuses, $requests) {
+            $requests[] = $request;
+            $status = array_shift($statuses) ?? 200;
+            if (!$status) {
+                $problem = new \GuzzleHttp\Exception\ConnectException('No connection', $request);
+                return \GuzzleHttp\Promise\Create::rejectionFor($problem);
+            }
+            $headers = $status === 302 ? ['Location' => 'https://192.0.2.2/elsewhere'] : [];
+            return \GuzzleHttp\Promise\Create::promiseFor(new \GuzzleHttp\Psr7\Response($status, $headers));
+        };
+        \core\di::set(\core\http_client::class, new \core\http_client(['mock' => $handler]));
+        return $requests;
+    }
+
+    /**
      * Issues a credential; creates template and user if they are not given.
      *
      * @param array $record

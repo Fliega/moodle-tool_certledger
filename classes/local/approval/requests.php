@@ -89,7 +89,7 @@ class requests {
                 'template' => $templateid,
                 'version' => (int) $template->version,
                 'digests' => self::digests($request),
-            ], $request->requesterid);
+            ], $request->requesterid, $request->timecreated);
             return $request;
         });
         request_created::create_from_request($request)->trigger();
@@ -259,7 +259,7 @@ class requests {
             'version' => $signoff->version,
             'stage' => $signoff->stage,
             'role' => $signoff->roleid,
-        ]);
+        ], null, $signoff->timecreated);
     }
 
     /**

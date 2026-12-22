@@ -26,6 +26,18 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
+    'tool_certledger_check_credential' => [
+        'classname' => \tool_certledger\external\check_credential::class,
+        'description' => 'Whether a credential counts now, for access control',
+        'type' => 'read',
+        'capabilities' => 'tool/certledger:checkaccess',
+    ],
+    'tool_certledger_check_person' => [
+        'classname' => \tool_certledger\external\check_person::class,
+        'description' => 'Whether a person has a credential from a template that counts now, for access control',
+        'type' => 'read',
+        'capabilities' => 'tool/certledger:checkaccess',
+    ],
     'tool_certledger_issue_credential' => [
         'classname' => \tool_certledger\external\issue_credential::class,
         'description' => 'Issues a credential to a user, or asks for approval if the template needs it',
