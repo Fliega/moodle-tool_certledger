@@ -40,6 +40,7 @@ class behat_tool_certledger extends behat_base {
             'verification' => new \moodle_url('/admin/tool/certledger/verify.php'),
             'approvals' => new \moodle_url('/admin/tool/certledger/approvals.php'),
             'connections' => new \moodle_url('/admin/tool/certledger/connections.php'),
+            'cards' => new \moodle_url('/admin/tool/certledger/cards.php'),
             'credits' => new \moodle_url('/admin/tool/certledger/credits.php'),
             'ledger' => new \moodle_url('/admin/tool/certledger/index.php'),
             'tenants' => new \moodle_url('/admin/tool/certledger/tenants.php'),
@@ -70,6 +71,18 @@ class behat_tool_certledger extends behat_base {
      */
     public function pdf_files_are_signed(): void {
         testing_util::get_data_generator()->get_plugin_generator('tool_certledger')->sign_documents();
+    }
+
+    /**
+     * Sets up all kinds of wallets.
+     *
+     * @Given credentials can be added to wallets
+     */
+    public function credentials_can_be_added_to_wallets(): void {
+        $generator = testing_util::get_data_generator()->get_plugin_generator('tool_certledger');
+        $generator->use_apple_wallet();
+        $generator->use_google_wallet();
+        $generator->use_digital_wallets();
     }
 
     /**

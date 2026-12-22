@@ -51,6 +51,7 @@
                 "share": true,
                 "pin": "123456",
                 "signed": true,
+                "walleturl": "#",
                 "linkedinurl": "https://example.com/linkedin"
             }
         ],
@@ -141,6 +142,9 @@
         {{#verifyurl}}
         <a class="btn btn-secondary" href="{{verifyurl}}">{{#str}} check, tool_certledger {{/str}}</a>
         {{/verifyurl}}
+        {{#walleturl}}
+        <a class="btn btn-secondary" href="{{walleturl}}">{{#str}} addtowallet, tool_certledger {{/str}}</a>
+        {{/walleturl}}
         {{#linkedinurl}}
         <a class="btn btn-secondary" href="{{linkedinurl}}" target="_blank" rel="noopener noreferrer">
             {{#str}} linkedinadd, tool_certledger {{/str}}

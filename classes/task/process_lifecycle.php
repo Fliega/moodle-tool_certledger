@@ -21,6 +21,7 @@ namespace tool_certledger\task;
 use tool_certledger\local\lifecycle\hold;
 use tool_certledger\local\lifecycle\notices;
 use tool_certledger\local\lifecycle\renewal;
+use tool_certledger\local\oid4vci\offers;
 
 /**
  * Looks once a day for credentials that expire or can be renewed. The status itself does not depend on this task.
@@ -47,5 +48,6 @@ class process_lifecycle extends \core\task\scheduled_task {
         mtrace('Messages queued: ' . notices::send());
         mtrace('Renewals queued: ' . renewal::queue());
         mtrace('Erased after a legal hold: ' . hold::erase_released());
+        offers::clean();
     }
 }

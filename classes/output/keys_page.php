@@ -19,11 +19,17 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\oid4vci\metadata;
 use tool_certledger\local\pades\signature_exception;
 use tool_certledger\local\pades\signer;
 use tool_certledger\local\pades\time_stamp;
 use tool_certledger\local\signing\issuer;
 use tool_certledger\local\signing\key_store;
+use tool_certledger\local\signing\signing_key;
+use tool_certledger\local\wallet\apple_certificate;
+use tool_certledger\local\wallet\google_pass;
+use tool_certledger\local\wallet\wallet_exception;
+use tool_certledger\local\wallet\wallets;
 
 /**
  * The signing keys of the site.
@@ -62,6 +68,8 @@ class keys_page implements \core\output\renderable, \core\output\templatable {
             'issuerurl' => issuer::id(),
             'insecure' => !str_starts_with($CFG->wwwroot, 'https://'),
             'pdf' => self::pdf_signature(),
+            'walletkeymissing' => $keys && !key_store::has(signing_key::ES256),
+            'wallets' => self::wallets(),
         ];
     }
 
@@ -89,6 +97,37 @@ class keys_page implements \core\output\renderable, \core\output\templatable {
             'timestamps' => time_stamp::is_enabled() ? get_config('tool_certledger', 'tsaurl') : null,
             'settingsurl' => has_capability('moodle/site:config', \core\context\system::instance())
                 ? (new \moodle_url('/admin/settings.php', ['section' => 'tool_certledger_settings']))->out(false) : null,
+        ];
+    }
+
+    /**
+     * What is set up for wallets, and what does not work.
+     *
+     * @return array
+     */
+    private static function wallets(): array {
+        $enabled = wallets::enabled();
+        $certificate = $account = null;
+        $problems = [];
+        try {
+            $certificate = $enabled['apple'] ? apple_certificate::from_settings() : null;
+        } catch (wallet_exception $e) {
+            $problems[] = ['wallet' => get_string('wallet:apple', 'tool_certledger'), 'problem' => $e->debuginfo];
+        }
+        try {
+            $account = $enabled['google'] ? google_pass::test() : null;
+        } catch (wallet_exception $e) {
+            $problems[] = ['wallet' => get_string('wallet:google', 'tool_certledger'), 'problem' => $e->debuginfo];
+        }
+        $until = $certificate?->certificate->valid_until();
+        return [
+            'problems' => $problems,
+            'none' => !wallets::any(),
+            'passtype' => $certificate?->passtype,
+            'validuntil' => $until ? userdate($until, get_string('strftimedate', 'langconfig')) : null,
+            'expiring' => $until && $until < \core\di::get(\core\clock::class)->time() + self::WARNING_TIME,
+            'account' => $account,
+            'addresses' => $enabled['digital'] ? array_values(metadata::fixed_addresses()) : null,
         ];
     }
 

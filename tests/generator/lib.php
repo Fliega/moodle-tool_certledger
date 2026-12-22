@@ -217,11 +217,11 @@ class tool_certledger_generator extends component_generator_base {
      * Creates a key with a certificate from an authority made for this test.
      *
      * @param string $name
-     * @param array $options type (OPENSSL_KEYTYPE constant), usage (extended key usage), days
+     * @param array $options type (OPENSSL_KEYTYPE constant), usage (extended key usage), days, subject (more parts of the name)
      * @return string Content of a .p12 file with the password "secret"
      */
     public function create_p12(string $name = 'Example Academy', array $options = []): string {
-        $options += ['type' => OPENSSL_KEYTYPE_RSA, 'usage' => 'emailProtection', 'days' => 365];
+        $options += ['type' => OPENSSL_KEYTYPE_RSA, 'usage' => 'emailProtection', 'days' => 365, 'subject' => []];
         $config = make_request_directory() . '/openssl.cnf';
         file_put_contents($config, "[req]\ndistinguished_name = dn\n[dn]\n[ca]\nbasicConstraints = critical,CA:true\n"
             . "subjectKeyIdentifier = hash\n[leaf]\nbasicConstraints = CA:false\nkeyUsage = critical,digitalSignature\n"
@@ -237,7 +237,7 @@ class tool_certledger_generator extends component_generator_base {
         [$ca, $cakey] = self::$authority;
 
         $key = openssl_pkey_new(['private_key_type' => $options['type']] + $settings);
-        $request = openssl_csr_new(['commonName' => $name], $key, $settings);
+        $request = openssl_csr_new(['commonName' => $name] + $options['subject'], $key, $settings);
         $extensions = ['x509_extensions' => 'leaf'] + $settings;
         $certificate = openssl_csr_sign($request, $ca, $cakey, $options['days'], $extensions, random_int(2, PHP_INT_MAX));
         openssl_pkcs12_export($certificate, $p12, $key, 'secret', ['extracerts' => [$ca]]);
@@ -255,6 +255,45 @@ class tool_certledger_generator extends component_generator_base {
         set_config('pdfsigner', 'p12', 'tool_certledger');
         set_config('p12file', $path, 'tool_certledger');
         set_config('p12password', \core\encryption::encrypt('secret'), 'tool_certledger');
+    }
+
+    /**
+     * Sets up Apple Wallet.
+     *
+     * @param array $options Of the certificate
+     */
+    public function use_apple_wallet(array $options = []): void {
+        $path = make_request_directory() . '/apple.p12';
+        $subject = ['UID' => 'pass.com.example.credentials', 'organizationalUnitName' => 'TEAM123456'];
+        file_put_contents($path, $this->create_p12('Pass Type ID: Example', $options + ['subject' => $subject]));
+        set_config('applep12file', $path, 'tool_certledger');
+        set_config('applep12password', \core\encryption::encrypt('secret'), 'tool_certledger');
+    }
+
+    /**
+     * Sets up Google Wallet.
+     *
+     * @return string Public key of the account
+     */
+    public function use_google_wallet(): string {
+        $path = make_request_directory() . '/google.json';
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        openssl_pkey_export($key, $pem);
+        $account = ['client_email' => 'wallet@example.com', 'private_key' => $pem, 'private_key_id' => 'k1'];
+        file_put_contents($path, json_encode($account));
+        set_config('googlekeyfile', $path, 'tool_certledger');
+        set_config('googleissuerid', '3388000000012345678', 'tool_certledger');
+        return openssl_pkey_get_details($key)['key'];
+    }
+
+    /**
+     * Sets up digital identity wallets, with keys if there are none.
+     */
+    public function use_digital_wallets(): void {
+        set_config('oid4vci', 1, 'tool_certledger');
+        if (!\tool_certledger\local\oid4vci\offers::is_enabled()) {
+            \tool_certledger\local\signing\key_store::replace();
+        }
     }
 
     /**

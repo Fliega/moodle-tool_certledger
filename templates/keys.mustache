@@ -50,6 +50,21 @@
             "problem": null,
             "expiring": false,
             "settingsurl": "#"
+        },
+        "walletkeymissing": false,
+        "wallets": {
+            "none": false,
+            "problems": [
+                {
+                    "wallet": "Google Wallet",
+                    "problem": "Cannot be read: /etc/google.json"
+                }
+            ],
+            "passtype": "pass.com.example.credentials",
+            "validuntil": "22 December 2027",
+            "expiring": false,
+            "account": "wallet@example.iam.gserviceaccount.com",
+            "addresses": ["https://example.com/.well-known/openid-credential-issuer/admin/tool/certledger/oid4vci.php"]
         }
     }
 }}
@@ -61,6 +76,9 @@
 {{^ready}}
 <div class="alert alert-warning">{{#str}} keysmissing, tool_certledger {{/str}}</div>
 {{/ready}}
+{{#walletkeymissing}}
+<div class="alert alert-info">{{#str}} walletkeymissing, tool_certledger {{/str}}</div>
+{{/walletkeymissing}}
 {{/haskeys}}
 <form method="post" action="{{actionurl}}" class="mb-3">
     <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -137,5 +155,35 @@
     <button type="submit" class="btn btn-secondary">{{#str}} testsignature, tool_certledger {{/str}}</button>
 </form>
 {{/signed}}
-{{#settingsurl}}<p><a href="{{settingsurl}}">{{#str}} settings, tool_certledger {{/str}}</a></p>{{/settingsurl}}
 {{/pdf}}
+{{#wallets}}
+<h3 class="mt-4">{{#str}} wallets, tool_certledger {{/str}}</h3>
+{{#none}}<p>{{#str}} walletsnone, tool_certledger {{/str}}</p>{{/none}}
+{{#problems}}
+<div class="alert alert-danger">{{wallet}}: {{#str}} walletproblem, tool_certledger {{/str}} {{problem}}</div>
+{{/problems}}
+{{#expiring}}<div class="alert alert-warning">{{#str}} applecertificateexpiring, tool_certledger {{/str}}</div>{{/expiring}}
+<dl class="row" id="certledger-wallets">
+    {{#passtype}}
+    <dt class="col-sm-4">{{#str}} wallet:apple, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{passtype}} ({{#str}} certificateuntil, tool_certledger {{/str}}: {{validuntil}})</dd>
+    {{/passtype}}
+    {{#account}}
+    <dt class="col-sm-4">{{#str}} wallet:google, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{account}}</dd>
+    {{/account}}
+    {{#addresses.0}}
+    <dt class="col-sm-4">{{#str}} wallet:digital, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{#addresses}}<div>{{.}}</div>{{/addresses}}</dd>
+    {{/addresses.0}}
+</dl>
+{{#addresses.0}}
+<p>{{#str}} walletaddresses, tool_certledger {{/str}}</p>
+<form method="post" action="{{actionurl}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="testwallet">
+    <button type="submit" class="btn btn-secondary">{{#str}} wallettest, tool_certledger {{/str}}</button>
+</form>
+{{/addresses.0}}
+{{/wallets}}
+{{#pdf.settingsurl}}<p><a href="{{pdf.settingsurl}}">{{#str}} settings, tool_certledger {{/str}}</a></p>{{/pdf.settingsurl}}

@@ -74,6 +74,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:viewledger'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_cards',
+    new lang_string('cards', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/cards.php'),
+    'tool/certledger:viewledger'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_tenants',
     new lang_string('tenants', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/tenants.php'),
@@ -229,6 +235,48 @@ if ($hassiteconfig) {
         ''
     ));
     $settings->hide_if('tool_certledger/tsapassword', 'tool_certledger/pdfsigner', 'eq', '');
+
+    $settings->add(new admin_setting_heading(
+        'tool_certledger/wallets',
+        new lang_string('wallets', 'tool_certledger'),
+        new lang_string('wallets_desc', 'tool_certledger')
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'tool_certledger/oid4vci',
+        new lang_string('oid4vci', 'tool_certledger'),
+        new lang_string('oid4vci_desc', 'tool_certledger'),
+        0
+    ));
+    $settings->add(new admin_setting_configfile(
+        'tool_certledger/applep12file',
+        new lang_string('applep12file', 'tool_certledger'),
+        new lang_string('applep12file_desc', 'tool_certledger'),
+        ''
+    ));
+    $settings->add(new admin_setting_encryptedpassword(
+        'tool_certledger/applep12password',
+        get_string('applep12password', 'tool_certledger'),
+        get_string('p12password_desc', 'tool_certledger')
+    ));
+    $settings->add(new admin_setting_configfile(
+        'tool_certledger/applewwdrfile',
+        new lang_string('applewwdrfile', 'tool_certledger'),
+        new lang_string('applewwdrfile_desc', 'tool_certledger'),
+        ''
+    ));
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/googleissuerid',
+        new lang_string('googleissuerid', 'tool_certledger'),
+        new lang_string('googleissuerid_desc', 'tool_certledger'),
+        '',
+        '/^\d*$/'
+    ));
+    $settings->add(new admin_setting_configfile(
+        'tool_certledger/googlekeyfile',
+        new lang_string('googlekeyfile', 'tool_certledger'),
+        new lang_string('googlekeyfile_desc', 'tool_certledger'),
+        ''
+    ));
     $ADMIN->add('tool_certledger', $settings);
     $settings = null;
 }

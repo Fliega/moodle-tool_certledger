@@ -113,6 +113,17 @@ class certificate {
     }
 
     /**
+     * A part of the name of its owner.
+     *
+     * @param string $field Short name, such as OU
+     * @return string Empty if there is none
+     */
+    public function subject(string $field): string {
+        $value = $this->details['subject'][$field] ?? '';
+        return is_array($value) ? (string) reset($value) : $value;
+    }
+
+    /**
      * Until when it is valid.
      *
      * @return int

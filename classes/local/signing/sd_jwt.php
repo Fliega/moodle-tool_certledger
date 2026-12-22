@@ -42,12 +42,14 @@ class sd_jwt {
      *
      * @param \stdClass $issue
      * @param string[] $reveal Names of the details to show
+     * @param string[]|null $holderkey Public key of a wallet as JSON Web Key. The credential is bound to it, and others can
+     *      ask the wallet to prove that it has the key. Null for a file, which anyone can show
      * @return string
      */
-    public static function make(\stdClass $issue, array $reveal): string {
+    public static function make(\stdClass $issue, array $reveal, ?array $holderkey = null): string {
         global $DB;
         $payload = json_decode($issue->payload);
-        $key = key_store::current(signing_key::EDDSA);
+        $key = key_store::current($holderkey ? signing_key::ES256 : signing_key::EDDSA);
         $alignments = frameworks::alignments($payload->template);
         $claims = [
             'iss' => issuer::id(),
@@ -63,7 +65,8 @@ class sd_jwt {
             'status' => status_list::token_entry(status_list::index((int) $issue->id)),
             '_sd_alg' => 'sha-256',
             '_sd' => $payload->digests,
-        ] + ($issue->timeexpires ? ['exp' => (int) $issue->timeexpires] : []);
+        ] + ($issue->timeexpires ? ['exp' => (int) $issue->timeexpires] : [])
+            + ($holderkey ? ['cnf' => ['jwk' => $holderkey]] : []);
 
         $parts = [jwt::sign($claims, $key, ['typ' => 'dc+sd-jwt', 'kid' => $key->id()])];
         foreach (array_intersect(self::CLAIMS, $reveal) as $name) {

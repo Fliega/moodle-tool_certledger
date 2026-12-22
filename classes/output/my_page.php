@@ -29,6 +29,7 @@ use tool_certledger\local\signing\export;
 use tool_certledger\local\template_manager;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
+use tool_certledger\local\wallet\wallets;
 
 /**
  * The credentials of the person who is logged in.
@@ -157,6 +158,8 @@ class my_page implements \core\output\renderable, \core\output\templatable {
             'share' => $share,
             'pin' => $public && pin::is_enabled() ? pin::get($issue) : null,
             'signed' => export::is_available($issue),
+            'walleturl' => wallets::any() && wallets::accept($issue)
+                ? (new \moodle_url('/admin/tool/certledger/wallet.php', ['id' => $issue->id]))->out(false) : null,
             'linkedinurl' => $linkedin ? sharing::linkedin_url($issue)->out(false) : null,
         ];
     }

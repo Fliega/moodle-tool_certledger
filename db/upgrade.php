@@ -339,5 +339,26 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122208, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122209) {
+        $table = new xmldb_table('tool_certledger_offers');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('issueid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('codehash', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+        $table->add_field('pinhash', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+        $table->add_field('failures', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('tokenhash', XMLDB_TYPE_CHAR, '64');
+        $table->add_field('timeexpires', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('issueid', XMLDB_KEY_FOREIGN, ['issueid'], 'tool_certledger_issues', ['id']);
+        $table->add_index('codehash', XMLDB_INDEX_UNIQUE, ['codehash']);
+        $table->add_index('tokenhash', XMLDB_INDEX_NOTUNIQUE, ['tokenhash']);
+        $table->add_index('timeexpires', XMLDB_INDEX_NOTUNIQUE, ['timeexpires']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026122209, 'tool', 'certledger');
+    }
+
     return true;
 }

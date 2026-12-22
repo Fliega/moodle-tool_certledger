@@ -2,6 +2,18 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.10.0
+
+- New table `tool_certledger_offers`. All wallets are off until they are set up in the settings.
+- Sites with signing keys have no key of the kind ES256. Digital identity wallets and the column `token` of the data for smartcards need
+  one: choose *Replace keys* under *Signing keys*. Files signed before stay valid.
+- `key_store::is_ready()` is still true without this key, as files to download do not need it.
+- The IETF Token Status List is signed with ES256 as soon as there is such a key, no longer with Ed25519. Verifiers have to go by `alg` and
+  `kid` in its header.
+- New public page `oid4vci.php`. Wallets need two rewrite rules on the web server; see the README.
+- Everyone with `tool/certledger:viewledger` can download the data for smartcards, which have names and ID numbers.
+- Themes that override `keys` or `my` should add the new parts.
+
 ## 0.9.0
 
 - New tables `tool_certledger_connections` and `tool_certledger_deliveries`. New columns `skills` and `eqflevel` in

@@ -29,6 +29,7 @@ use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\lifecycle\notices;
+use tool_certledger\local\oid4vci\offers;
 use tool_certledger\local\pin;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
@@ -60,6 +61,7 @@ class provider implements
             ],
             'tool_certledger_notices' => ['kind', 'timecreated'],
             'tool_certledger_claims' => ['name', 'disclosure'],
+            'tool_certledger_offers' => ['failures', 'timeexpires', 'timecreated'],
             'tool_certledger_deliveries' => ['action', 'status', 'timecreated'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
             'tool_certledger_requests' => [
@@ -83,6 +85,14 @@ class provider implements
             'code' => 'privacy:metadata:linkedin:code',
             'credential' => 'privacy:metadata:linkedin:credential',
         ], 'privacy:metadata:linkedin');
+        $collection->add_external_location_link('googlewallet', [
+            'person' => 'privacy:metadata:googlewallet:person',
+            'credential' => 'privacy:metadata:googlewallet:credential',
+        ], 'privacy:metadata:googlewallet');
+        $collection->add_external_location_link('wallet', [
+            'person' => 'privacy:metadata:wallet:person',
+            'credential' => 'privacy:metadata:wallet:credential',
+        ], 'privacy:metadata:wallet');
         $collection->add_external_location_link('timestamp', [
             'hash' => 'privacy:metadata:timestamp:hash',
         ], 'privacy:metadata:timestamp');
@@ -171,6 +181,10 @@ class provider implements
                     'timecreated' => transform::datetime($notice->timecreated),
                 ], $notices)),
                 'deliveries' => self::deliveries((int) $issue->id),
+                'walletoffers' => array_map(
+                    transform::datetime(...),
+                    $DB->get_fieldset_select(offers::TABLE, 'timecreated', 'issueid = ?', [$issue->id])
+                ),
                 'timerevoked' => $issue->timerevoked ? transform::datetime($issue->timerevoked) : null,
                 'revocationreason' => $issue->revocationreason,
                 'revocationnote' => $issue->revocationnote,

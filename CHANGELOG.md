@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+- Learners can add credentials to Apple Wallet and Google Wallet.
+- Learners can add credentials to digital identity wallets by OpenID for Verifiable Credential Issuance 1.0. The credential is an
+  SD-JWT that is bound to a key of the wallet.
+- Data for smartcards: a list of the valid credentials from a template, with the content of an NFC tag and a signed text that
+  readers can check offline.
+- New kind of signing key, ES256. *Replace keys* creates it on sites that already have keys.
+
 ## 0.9.0
 
 - Webhooks tell other systems, such as HR or access control, when a credential is issued, revoked or erased or expires. They are signed

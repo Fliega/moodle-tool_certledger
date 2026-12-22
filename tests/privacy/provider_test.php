@@ -26,6 +26,7 @@ use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\lifecycle\hold;
+use tool_certledger\local\oid4vci\offers;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
 
@@ -59,9 +60,12 @@ final class provider_test extends provider_testcase {
      * Recipients and staff are found and get their data.
      */
     public function test_export(): void {
+        global $DB;
         [$manager, $user, $issue, $other] = $this->create_data();
         document::get_or_create($issue->id);
         $this->getDataGenerator()->get_plugin_generator('tool_certledger')->create_connection();
+        $this->getDataGenerator()->get_plugin_generator('tool_certledger')->use_digital_wallets();
+        offers::create($DB->get_record(ledger::TABLE, ['id' => $issue->id]));
         ledger::revoke($issue->id, 'error');
         $context = \core\context\system::instance();
         $userlist = new userlist($context, 'tool_certledger');
@@ -73,13 +77,15 @@ final class provider_test extends provider_testcase {
         $data = writer::with_context($context)->get_data([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
         $this->assertSame('Ada Lovelace', $data->details['recipientname']);
         $this->assertSame(['HR system', 'revoked'], [$data->deliveries[0]['connection'], $data->deliveries[0]['action']]);
+        $this->assertCount(1, $data->walletoffers);
         $files = writer::with_context($context)->get_files([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
         $this->assertCount(1, $files);
 
         writer::reset();
         $this->export_context_data_for_user((int) $manager->id, $context, 'tool_certledger');
         $data = writer::with_context($context)->get_data([$root, get_string('privacy:actions', 'tool_certledger')]);
-        $this->assertCount(3, $data->actions);
+        // Three about credentials, and one for each of the signing keys.
+        $this->assertCount(6, $data->actions);
     }
 
     /**

@@ -177,7 +177,7 @@ class tenants {
      * @param int $id
      * @return \stored_file|null
      */
-    private static function logo(int $id): ?\stored_file {
+    public static function logo(int $id): ?\stored_file {
         $context = \core\context\system::instance();
         $files = get_file_storage()->get_area_files($context->id, 'tool_certledger', self::FILEAREA, $id, 'id', false);
         return reset($files) ?: null;

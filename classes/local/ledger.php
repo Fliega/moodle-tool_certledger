@@ -23,6 +23,7 @@ use tool_certledger\event\credential_revoked;
 use tool_certledger\local\approval\stages;
 use tool_certledger\local\integration\outbox;
 use tool_certledger\local\lifecycle\notices;
+use tool_certledger\local\oid4vci\offers;
 use tool_certledger\local\tenant\quota;
 use tool_certledger\local\tenant\tenants;
 
@@ -147,6 +148,7 @@ class ledger {
             }
             $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
             $DB->delete_records(notices::TABLE, ['issueid' => $issueid]);
+            $DB->delete_records(offers::TABLE, ['issueid' => $issueid]);
             document::delete($issueid);
             $DB->update_record(self::TABLE, (object) [
                 'id' => $issueid,

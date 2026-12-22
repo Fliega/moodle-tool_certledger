@@ -1,0 +1,96 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/wallet
+
+    Ways to add a credential to a wallet.
+
+    Example context (json):
+    {
+        "id": 1,
+        "name": "Fire safety",
+        "actionurl": "#",
+        "backurl": "#",
+        "sesskey": "abc",
+        "apple": true,
+        "google": true,
+        "digital": true,
+        "offer": {
+            "url": "openid-credential-offer://?credential_offer=abc",
+            "pin": "123456",
+            "minutes": 10,
+            "image": "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+        }
+    }
+}}
+<h2 class="h4">{{name}}</h2>
+<p>{{#str}} walletintro, tool_certledger {{/str}}</p>
+{{#apple}}
+<section class="card mb-3" aria-labelledby="certledger-apple">
+    <div class="card-body">
+        <h3 class="h5" id="certledger-apple">{{#str}} wallet:apple, tool_certledger {{/str}}</h3>
+        <p>{{#str}} wallet:appleintro, tool_certledger {{/str}}</p>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="action" value="apple">
+            <button type="submit" class="btn btn-primary">{{#str}} wallet:appleadd, tool_certledger {{/str}}</button>
+        </form>
+    </div>
+</section>
+{{/apple}}
+{{#google}}
+<section class="card mb-3" aria-labelledby="certledger-google">
+    <div class="card-body">
+        <h3 class="h5" id="certledger-google">{{#str}} wallet:google, tool_certledger {{/str}}</h3>
+        <p>{{#str}} wallet:googleintro, tool_certledger {{/str}}</p>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="action" value="google">
+            <button type="submit" class="btn btn-primary">{{#str}} wallet:googleadd, tool_certledger {{/str}}</button>
+        </form>
+    </div>
+</section>
+{{/google}}
+{{#digital}}
+<section class="card mb-3" id="certledger-offer" aria-labelledby="certledger-digital">
+    <div class="card-body">
+        <h3 class="h5" id="certledger-digital">{{#str}} wallet:digital, tool_certledger {{/str}}</h3>
+        {{#offer}}
+        <p>{{#str}} walletoffer, tool_certledger, {{minutes}} {{/str}}</p>
+        {{! Wallets cannot read the code without a light margin, whatever the theme is. }}
+        <p><img class="bg-white p-3" src="{{image}}" alt="{{#str}} walletqr, tool_certledger {{/str}}"></p>
+        <p>{{#str}} pin, tool_certledger {{/str}}: <strong id="certledger-offer-pin">{{pin}}</strong></p>
+        <p><a class="btn btn-primary" href="{{url}}">{{#str}} walletopen, tool_certledger {{/str}}</a></p>
+        {{/offer}}
+        {{^offer}}
+        <p>{{#str}} wallet:digitalintro, tool_certledger {{/str}}</p>
+        {{/offer}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="action" value="digital">
+            <button type="submit" class="btn {{#offer}}btn-secondary{{/offer}}{{^offer}}btn-primary{{/offer}}">
+                {{#offer}}{{#str}} walletnewoffer, tool_certledger {{/str}}{{/offer}}
+                {{^offer}}{{#str}} walletoffercreate, tool_certledger {{/str}}{{/offer}}
+            </button>
+        </form>
+    </div>
+</section>
+{{/digital}}
+<p><a href="{{backurl}}">{{#str}} mycredentials, tool_certledger {{/str}}</a></p>

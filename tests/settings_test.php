@@ -39,7 +39,7 @@ final class settings_test extends \advanced_testcase {
         $this->setUser($generator->create_approver());
         $root = admin_get_root(true, false);
         $this->assertDebuggingNotCalled();
-        foreach (['ledger', 'templates', 'issue', 'import', 'approvals', 'vault', 'credits'] as $page) {
+        foreach (['ledger', 'templates', 'issue', 'import', 'approvals', 'vault', 'credits', 'cards'] as $page) {
             $this->assertTrue($root->locate("tool_certledger_{$page}")?->check_access(), $page);
         }
         $this->assertFalse($root->locate('tool_certledger_keys')->check_access());

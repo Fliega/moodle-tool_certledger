@@ -115,10 +115,10 @@ class report {
     /**
      * One credential, with name and credits as they were on the day of issue.
      *
-     * @param \stdClass $issue
+     * @param \stdClass $issue With the ID number of the user
      * @return string[]
      */
-    private static function row(\stdClass $issue): array {
+    public static function row(\stdClass $issue): array {
         $payload = json_decode($issue->payload);
         $status = verifier::is_intact($issue) ? ledger::status($issue) : 'damaged';
         $claims = verifier::claims((int) $issue->id);

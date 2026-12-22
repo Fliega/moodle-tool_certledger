@@ -66,10 +66,10 @@ final class key_store_test extends \advanced_testcase {
         $this->assertStringStartsWith('sodium:', $old->secret);
 
         key_store::replace();
-        $this->assertCount(4, $sink->get_events());
+        $this->assertCount(6, $sink->get_events());
         $this->assertNotSame($old->id(), key_store::current(signing_key::EDDSA)->id());
-        $this->assertCount(4, $this->published());
-        $this->assertSame(2, $DB->count_records_select(key_store::TABLE, 'secret IS NULL'));
+        $this->assertCount(6, $this->published());
+        $this->assertSame(3, $DB->count_records_select(key_store::TABLE, 'secret IS NULL'));
 
         $sink->clear();
         $id = (int) $DB->get_field(key_store::TABLE, 'id', ['kid' => $old->id()]);
@@ -96,6 +96,21 @@ final class key_store_test extends \advanced_testcase {
         $this->assertTrue(key_store::has(signing_key::EDDSA));
         $this->expectExceptionMessage(get_string('error:nokey', 'tool_certledger'));
         key_store::current(signing_key::RS256);
+    }
+
+    /**
+     * Signatures with the elliptic curve have a fixed length, also when one of their numbers is short.
+     */
+    public function test_elliptic_curve(): void {
+        $this->resetAfterTest();
+        $key = signing_key::generate(signing_key::ES256);
+        $public = \Firebase\JWT\JWK::parseKey($key->jwk, signing_key::ES256);
+        for ($i = 0; $i < 600; $i++) {
+            $signature = $key->sign("a.{$i}");
+            $this->assertSame(64, strlen($signature));
+        }
+        $token = jwt::sign(['a' => 1], $key, ['typ' => 'JWT']);
+        $this->assertSame(1, \Firebase\JWT\JWT::decode($token, $public)->a);
     }
 
     /**
@@ -132,7 +147,8 @@ final class key_store_test extends \advanced_testcase {
         $controller = issuer::document('');
         $this->assertSame(issuer::id(), $controller['id']);
         $this->assertSame($controller['assertionMethod'], array_column($controller['verificationMethod'], 'id'));
-        $this->assertEqualsCanonicalizing(['Multikey', 'JsonWebKey'], array_column($controller['verificationMethod'], 'type'));
+        $types = array_column($controller['verificationMethod'], 'type');
+        $this->assertEqualsCanonicalizing(['Multikey', 'JsonWebKey', 'JsonWebKey'], $types);
         $this->assertSame(issuer::document('jwks'), issuer::document('metadata')['jwks']);
         $kid = $this->published()[0];
         $this->assertSame($kid, issuer::document('jwk', $kid)['kid']);

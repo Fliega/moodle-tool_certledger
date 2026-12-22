@@ -52,4 +52,36 @@ final class keys_page_test extends \advanced_testcase {
         $this->assertFalse($export()['signed']);
         $this->assertStringContainsString('/does/not/exist', $export()['problem']);
     }
+
+    /**
+     * What is set up for wallets, and what is wrong with it.
+     */
+    public function test_wallets(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $export = fn(): array => (new keys_page())->export_for_template($PAGE->get_renderer('core'));
+        $this->assertTrue($export()['wallets']['none']);
+        $this->assertFalse($export()['walletkeymissing']);
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $generator->use_apple_wallet(['days' => 20]);
+        $generator->use_google_wallet();
+        $generator->use_digital_wallets();
+        $wallets = $export()['wallets'];
+        $this->assertSame([], $wallets['problems']);
+        $this->assertSame('pass.com.example.credentials', $wallets['passtype']);
+        $this->assertTrue($wallets['expiring']);
+        $this->assertSame('wallet@example.com', $wallets['account']);
+        $this->assertCount(2, $wallets['addresses']);
+
+        set_config('applep12file', '/does/not/exist', 'tool_certledger');
+        set_config('googlekeyfile', '/not/there', 'tool_certledger');
+        $this->assertCount(2, $export()['wallets']['problems']);
+
+        // A site that had keys before there were wallets.
+        $DB->delete_records('tool_certledger_keys', ['algorithm' => 'ES256']);
+        $this->assertTrue($export()['ready']);
+        $this->assertTrue($export()['walletkeymissing']);
+        $this->assertNull($export()['wallets']['addresses']);
+    }
 }

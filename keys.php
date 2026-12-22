@@ -44,6 +44,14 @@ if ($action === 'testpdf' && confirm_sesskey()) {
     }
     redirect($url, get_string('testsignaturedone', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
+if ($action === 'testwallet' && confirm_sesskey()) {
+    $address = \tool_certledger\local\oid4vci\metadata::unreachable();
+    if ($address !== null) {
+        $message = get_string('wallettestfailed', 'tool_certledger', s($address));
+        redirect($url, $message, null, \core\output\notification::NOTIFY_ERROR);
+    }
+    redirect($url, get_string('wallettestdone', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
 if ($action === 'withdraw') {
     $id = required_param('id', PARAM_INT);
     if (optional_param('confirm', false, PARAM_BOOL) && confirm_sesskey()) {

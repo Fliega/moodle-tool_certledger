@@ -139,7 +139,8 @@ class status_list {
      * @return string
      */
     public static function token(int $list): string {
-        $key = key_store::current(signing_key::EDDSA);
+        // Wallets and those who check them often know only ES256.
+        $key = key_store::current(key_store::has(signing_key::ES256) ? signing_key::ES256 : signing_key::EDDSA);
         return jwt::sign([
             'sub' => self::url($list, true),
             'iss' => issuer::id(),

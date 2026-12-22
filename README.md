@@ -32,6 +32,8 @@ It needs no other services.
 - **Print files** with bleed and crop marks.
 - **Public check:** anyone with the code sees whether a credential is valid, in its grace period, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
+- **Wallets:** learners add credentials to Apple Wallet, Google Wallet or a digital identity wallet (OpenID4VCI).
+- **Data for smartcards:** a list for card printers and NFC chips.
 - **Name on request:** the public page can ask for a PIN before it shows the name.
 - **Expiry and renewal:** messages before the expiry, grace period, and courses that are reset so that they can be completed again.
 - **Credits by year** for each learner, and a list of all credentials of a year for regulators.
@@ -363,7 +365,7 @@ each valid credential under *My credentials*:
 | SD-JWT (`dc+sd-jwt`) | Ed25519 | Only if the learner chooses it; the same goes for the user id |
 
 Files are made when they are downloaded and are not stored. They are not bound to a device or wallet: whoever has a file can show
-it. Some badge services accept only Ed25519 signatures of the kind `eddsa-rdfc-2022`; use the JWT there.
+it. See *Wallets* for credentials that are. Some badge services accept only Ed25519 signatures of the kind `eddsa-rdfc-2022`; use the JWT there.
 
 **Keys.** Replace them from time to time: older files stay valid. Withdraw a key only if someone else may know it, because
 everything signed with it becomes invalid. Private keys are encrypted with the key in the folder `secret` of the Moodle data.
@@ -390,6 +392,66 @@ this to Apache:
 RewriteRule ^/\.well-known/jwt-vc-issuer/admin/tool/certledger/issuer\.php$ /admin/tool/certledger/issuer.php?view=metadata [PT]
 ```
 
+## Wallets
+
+Learners find *Add to a wallet* at each credential under *My credentials* that is valid or in its grace period, once at least one of
+the three kinds is set up in the settings under *Wallets*. *Signing keys* shows whether the files and certificates work.
+
+A wallet has a copy of the credential. If the credential is revoked, renewed or erased later, passes in Apple Wallet and Google
+Wallet do not change. The QR code on them leads to the public check, which always shows the current status; check that, not the pass.
+
+**Apple Wallet** needs a membership in the Apple Developer Program:
+
+1. Create a *Pass Type ID* and a certificate for it. Export certificate and key as a `.p12` file.
+2. Put the file on the server, outside of the web folder. Do the same with the intermediate certificate *Worldwide Developer
+   Relations* that has issued yours, unless it is part of the `.p12` file.
+3. Enter paths and password in the settings. The certificate is valid for about a year; *Signing keys* warns 30 days before its end.
+
+**Google Wallet** needs an issuer account in the Google Pay & Wallet Console:
+
+1. Create a service account in Google Cloud with a key (JSON), turn on the Google Wallet API, and invite the account in the console.
+2. Put the file with the key on the server, outside of the web folder. Enter its path and the issuer ID in the settings.
+
+Google shows passes only to test accounts until it has approved the issuer account. Name and details of the credential go to Google
+when the learner presses the button.
+
+**Digital identity wallets** get an SD-JWT by OpenID for Verifiable Credential Issuance 1.0. The learner scans a QR code and enters
+a PIN; both work once and for ten minutes. In contrast to a file to download, the credential is bound to a key of the wallet, and
+the wallet asks each time whether to show the name. This needs https, a signing key of the kind ES256 (sites with older keys choose
+*Replace keys* once), and two addresses that a plugin cannot provide. For a site at the root of its domain, add this to Apache:
+
+```
+RewriteRule ^/\.well-known/openid-credential-issuer/admin/tool/certledger/oid4vci\.php$ /admin/tool/certledger/oid4vci.php?action=credentials [PT]
+RewriteRule ^/\.well-known/oauth-authorization-server/admin/tool/certledger/oid4vci\.php$ /admin/tool/certledger/oid4vci.php?action=authorization [PT]
+```
+
+or this to nginx:
+
+```
+rewrite ^/\.well-known/openid-credential-issuer/admin/tool/certledger/oid4vci\.php$ /admin/tool/certledger/oid4vci.php?action=credentials last;
+rewrite ^/\.well-known/oauth-authorization-server/admin/tool/certledger/oid4vci\.php$ /admin/tool/certledger/oid4vci.php?action=authorization last;
+```
+
+*Test the addresses* under *Signing keys* opens both. If wallets get as far as the PIN and then fail, the web server may keep the header
+`Authorization` from PHP; Apache with PHP-FPM needs `CGIPassAuth On`. Wallets that accept only issuers with a certificate from a
+trust list, as planned for official documents in the European Union, will refuse these credentials.
+
+## Data for smartcards
+
+Staff who can see all credentials find *Data for smartcards* in the menu of the plugin. It is a list (CSV, Excel and others) with the valid
+credentials from one template, for a card printer or for whoever writes the chips. The plugin does not write cards itself.
+
+| Column | Content |
+| --- | --- |
+| `recipient`, `idnumber` | Name and ID number of the person |
+| `credential`, `issuer`, `issued`, `expires` | Details to print |
+| `code`, `url` | Code and address for the public check |
+| `ndef` | Content of an NFC tag (NDEF file, hexadecimal) that opens the address on a phone |
+| `token` | Signed text without a name (JWT, ES256) that a reader can check offline with the keys of the site; empty without such a key |
+
+Card and tag can be copied, and an offline reader does not know about a revocation. Use the web services under *Access control* where
+this matters. Each download is in the logs of Moodle.
+
 ## Name with a PIN
 
 If *Show the name* is set to *Only with the PIN of the recipient*, learners find a PIN of six digits at each credential, which they
@@ -413,7 +475,7 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 | `tool/certledger:managetemplates` | Manager | Create, change and archive templates |
 | `tool/certledger:issue` | Manager | Issue credentials |
 | `tool/certledger:revoke` | Manager | Revoke credentials (also needs `viewledger`) |
-| `tool/certledger:viewledger` | Manager | See all credentials and credits, download the list of a year |
+| `tool/certledger:viewledger` | Manager | See all credentials and credits, download the list of a year and data for smartcards |
 | `tool/certledger:legalhold` | Manager | Place credentials under legal hold and end it (also needs `viewledger`) |
 | `tool/certledger:approve` | Teacher, non-editing teacher, manager | Approve credentials, if the template names a role of the person |
 | `tool/certledger:addexternal` | Every user | Add own credentials from other issuers |
@@ -440,6 +502,11 @@ Connections, if there are any, send data to other systems. Webhooks contain code
 of the recipient, and name and email address only if this is switched on. Files for regulators contain name and ID number. After an
 erasure, these systems are told, but they have to delete their data themselves. The list of messages to other systems has no
 personal details; it is part of the data a person can export.
+
+Wallets get data only when the learner chooses this: Google gets name, issuer, dates and code of the credential; a digital identity
+wallet also gets the user id; a pass for Apple Wallet goes to the device of the learner. Passes and credentials in wallets, and lists
+for smartcards that staff have downloaded, are out of reach of an erasure. Offers to wallets are deleted when they were used, or a
+day after they have expired.
 
 The LinkedIn button sends name, dates and code of a credential to LinkedIn, but only when the learner opens it. It can be turned
 off in the settings.

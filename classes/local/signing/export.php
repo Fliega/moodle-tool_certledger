@@ -58,6 +58,35 @@ class export {
      * @throws \moodle_exception
      */
     public static function make(int $issueid, string $format, array $reveal = []): string {
+        $issue = self::checked($issueid);
+        return site_language::run(fn(): string => match ($format) {
+            'badge' => open_badge::json($issue),
+            'badgejwt' => open_badge::jwt($issue),
+            'sdjwt' => sd_jwt::make($issue, $reveal),
+        });
+    }
+
+    /**
+     * Makes an SD-JWT for a wallet. It has all details, as the wallet asks each time which ones to show.
+     *
+     * @param int $issueid
+     * @param string[] $holderkey Public key of the wallet as JSON Web Key
+     * @return string
+     * @throws \moodle_exception
+     */
+    public static function for_wallet(int $issueid, array $holderkey): string {
+        $issue = self::checked($issueid);
+        return site_language::run(fn(): string => sd_jwt::make($issue, sd_jwt::CLAIMS, $holderkey));
+    }
+
+    /**
+     * Reads a credential that may be signed.
+     *
+     * @param int $issueid
+     * @return \stdClass
+     * @throws \moodle_exception
+     */
+    private static function checked(int $issueid): \stdClass {
         global $DB;
         $issue = $DB->get_record(ledger::TABLE, ['id' => $issueid], '*', MUST_EXIST);
         if (!self::is_available($issue)) {
@@ -66,10 +95,6 @@ class export {
         if (!verifier::is_intact($issue)) {
             throw new \moodle_exception('damaged', 'tool_certledger');
         }
-        return site_language::run(fn(): string => match ($format) {
-            'badge' => open_badge::json($issue),
-            'badgejwt' => open_badge::jwt($issue),
-            'sdjwt' => sd_jwt::make($issue, $reveal),
-        });
+        return $issue;
     }
 }

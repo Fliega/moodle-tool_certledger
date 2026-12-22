@@ -101,13 +101,14 @@ class key_store {
     }
 
     /**
-     * Whether there is a key for every format.
+     * Whether there is a key for every file to download. Wallets need another one, see has().
      *
      * @return bool
      */
     public static function is_ready(): bool {
         global $DB;
-        return $DB->count_records(self::TABLE, ['status' => 'active']) === count(signing_key::ALGORITHMS);
+        [$insql, $params] = $DB->get_in_or_equal([signing_key::EDDSA, signing_key::RS256]);
+        return $DB->count_records_select(self::TABLE, "status = 'active' AND algorithm $insql", $params) === count($params);
     }
 
     /**
