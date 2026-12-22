@@ -2,6 +2,15 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.3.0
+
+- New table `tool_certledger_designs`, new columns `designid` (templates) and `filehash` (credentials).
+- The payload has `format` 2: `template.design` is the SHA-256 of the design. Older credentials stay as they are and get the
+  default design when their PDF file is made.
+- New action `document` in the ledger, with the SHA-256 of the file and of the design. Its `actorid` is always 0.
+- `chain::append()` has a fourth parameter `$actorid`. `ledger::payload()` is public and needs the hash of the design.
+- Erasure deletes the PDF file. Its hash stays.
+
 ## 0.2.0
 
 - New table `tool_certledger_courses`.

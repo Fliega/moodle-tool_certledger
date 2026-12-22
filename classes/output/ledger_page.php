@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
 
@@ -87,6 +88,8 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
             'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
             'status' => status_badge::export(ledger::status($issue)),
             'verifyurl' => (new \moodle_url('/admin/tool/certledger/verify.php', ['code' => $issue->code]))->out(false),
+            'documenturl' => document::url($issue),
+            'printurl' => document::url($issue, ['print' => 1]),
             'revokeurl' => $canrevoke && $issue->status !== 'revoked'
                 ? (new \moodle_url('/admin/tool/certledger/revoke.php', ['id' => $issue->id]))->out(false) : null,
         ];

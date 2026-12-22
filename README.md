@@ -7,7 +7,7 @@
 A Moodle admin tool that issues credentials, lets anyone check them, and notices when a record was changed behind its back.
 It needs no other services.
 
-**Early version (alpha):** it has no PDF files or digital signatures yet.
+**Early version (alpha):** it has no digital signatures yet.
 
 ## What it does
 
@@ -16,7 +16,10 @@ It needs no other services.
   file, or by web service.
 - **Page for learners** with their own credentials, a link to share and a button for LinkedIn. They get a message when a
   credential is issued or revoked.
-- **Frozen records:** a credential keeps the template as it was on the day of issue.
+- **Frozen records:** a credential keeps the template and its design as they were on the day of issue.
+- **PDF files** in A4, Letter or card size (CR80), designed in the browser, with a QR code that leads to the public check. The
+  SHA-256 of each file is in the ledger.
+- **Print files** with bleed and crop marks.
 - **Public check:** anyone with the code sees whether a credential is valid, expired or revoked. No login needed.
 - **Revocation** with a public reason and an internal note.
 - **Tamper-evident ledger:** every action contains the hash of the one before it.
@@ -40,6 +43,29 @@ Server > Web services*. The id of a template is in the address of its edit page.
 
 **Learners** find *My credentials* on their profile page.
 
+## Designing documents
+
+*Design* in the list of templates opens the studio. Elements can be moved with the mouse, with the arrow keys or by entering
+numbers. Texts can contain fields such as `{recipient}`; a text that is too long for its area gets a smaller font. For logos,
+signatures and backgrounds, add PNG or JPEG files under *Images* and save; then they can be chosen in the studio. A background
+image is stretched to the whole page.
+
+*Preview PDF* shows the real file. A new design applies to credentials issued from then on. Files are made in the default
+language and time zone of the site.
+
+Each credential has one file, which is made once. For a print shop, *Print file* in the list of credentials gives the same page
+with 3 mm bleed and crop marks. It is in RGB, is not stored, and its hash is not in the ledger.
+
+### Other ways to make the PDF
+
+TCPDF, which is part of Moodle, needs no setup. Its fonts do not contain Chinese, Japanese or Korean. For these, install
+Chromium (or Google Chrome) or WeasyPrint together with the fonts, and choose the program in the settings.
+
+- The program runs on the web server and on the server that runs cron. It gets one file that contains everything.
+- Chromium runs with its sandbox, which some containers do not allow. Then use WeasyPrint.
+- If the program fails, no file is made and cron tries again. The plugin does not switch to TCPDF, because a file is final.
+- Print files made this way have crop marks, but no TrimBox and BleedBox.
+
 ## Checking the ledger
 
 ```
@@ -47,7 +73,7 @@ php admin/tool/certledger/cli/verify_ledger.php
 ```
 
 (Moodle 5.1 and later: `public/admin/tool/certledger/cli/verify_ledger.php`.) The command lists every record that does not
-match the ledger and ends with status 1 if there is one. It also prints the hash of the last entry. Keep a copy of this hash
+match the ledger, including PDF files that are missing or changed, and ends with status 1 if there is one. It also prints the hash of the last entry. Keep a copy of this hash
 outside of Moodle. Someone with full access to the database could cut off the end of the ledger or write all of it again;
 only the hash shows that.
 
@@ -62,8 +88,8 @@ only the hash shows that.
 
 ## Privacy
 
-The plugin stores the name and user id of each recipient, and who issued, revoked or erased a credential. Erasure deletes name
-and user id of the recipient. The log keeps the user ids of the staff who acted, because its entries cannot change.
+The plugin stores the name and user id of each recipient, the PDF file with the name, and who issued, revoked or erased a
+credential. Erasure deletes name, user id and PDF file of the recipient. The log keeps the user ids of the staff who acted, because its entries cannot change.
 
 The verification page shows the name of the recipient to anyone who has the code. This can be turned off in the settings, and
 so can public verification.

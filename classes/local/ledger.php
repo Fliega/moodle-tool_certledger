@@ -98,7 +98,9 @@ class ledger {
     }
 
     /**
-     * Deletes the personal details of a credential. The credential can still be verified, but no longer names anyone.
+     * Deletes the personal details of a credential and its document.
+     *
+     * The credential can still be verified, but no longer names anyone.
      *
      * @param int $issueid
      */
@@ -106,6 +108,7 @@ class ledger {
         global $DB;
         chain::exclusive(function () use ($issueid, $DB): void {
             $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
+            document::delete($issueid);
             $DB->update_record(self::TABLE, (object) ['id' => $issueid, 'userid' => 0, 'revocationnote' => null]);
             chain::append($issueid, 'erased');
         });
@@ -164,10 +167,11 @@ class ledger {
             'code' => bin2hex(random_bytes(16)),
             'status' => 'active',
             'timeissued' => $now,
-            'timeexpires' => $template->validitydays > 0 ? $now + $template->validitydays * DAYSECS : 0,
+            'timeexpires' => self::expiry($template, $now),
             'timerevoked' => 0,
+            'filehash' => null,
         ];
-        $issue->payload = self::payload($issue, $template, $claims);
+        $issue->payload = self::payload($issue, $template, $claims, design_store::of_template($template)->hash);
         $issue->id = $DB->insert_record(self::TABLE, $issue);
         foreach ($claims as $claim) {
             $DB->insert_record(self::CLAIMS, (object) [
@@ -181,20 +185,32 @@ class ledger {
     }
 
     /**
+     * When a credential expires.
+     *
+     * @param \stdClass $template
+     * @param int $issued
+     * @return int 0 for never
+     */
+    public static function expiry(\stdClass $template, int $issued): int {
+        return $template->validitydays > 0 ? $issued + $template->validitydays * DAYSECS : 0;
+    }
+
+    /**
      * The frozen data of a credential.
      *
      * @param \stdClass $issue
      * @param \stdClass $template
      * @param claim[] $claims
+     * @param string $design SHA-256 of the design
      * @return string
      */
-    private static function payload(\stdClass $issue, \stdClass $template, array $claims): string {
+    public static function payload(\stdClass $issue, \stdClass $template, array $claims, string $design): string {
         global $CFG, $SITE;
         $digests = array_map(fn(claim $claim): string => $claim->digest(), $claims);
         // The order must not show which digest belongs to which detail.
         sort($digests, SORT_STRING);
         return canonical_json::encode([
-            'format' => 1,
+            'format' => 2,
             'code' => $issue->code,
             'issued' => (int) $issue->timeissued,
             'expires' => (int) $issue->timeexpires,
@@ -205,6 +221,7 @@ class ledger {
                 'name' => $template->name,
                 'description' => (string) $template->description,
                 'credits' => number_format((float) $template->ceucredits, 2, '.', ''),
+                'design' => $design,
             ],
             'digests' => $digests,
         ]);

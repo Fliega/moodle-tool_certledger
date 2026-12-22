@@ -48,5 +48,37 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122201, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122202) {
+        $table = new xmldb_table('tool_certledger_designs');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('hash', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+        $table->add_field('content', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('hash', XMLDB_KEY_UNIQUE, ['hash']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('tool_certledger_templates');
+        $field = new xmldb_field('designid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'version');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+            $key = new xmldb_key('designid', XMLDB_KEY_FOREIGN, ['designid'], 'tool_certledger_designs', ['id']);
+            $dbman->add_key($table, $key);
+        }
+
+        $table = new xmldb_table('tool_certledger_issues');
+        $field = new xmldb_field('filehash', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'revocationnote');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('filehash', XMLDB_INDEX_NOTUNIQUE, ['filehash']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026122202, 'tool', 'certledger');
+    }
+
     return true;
 }

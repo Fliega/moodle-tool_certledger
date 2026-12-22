@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\sharing;
 use tool_certledger\local\verifier;
@@ -86,6 +87,7 @@ class my_page implements \core\output\renderable, \core\output\templatable {
                 ? format_float((float) $payload->template->credits, 2, true, true) : null,
             'reason' => $status === 'revoked' ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,
             'verifyurl' => $public ? sharing::verify_url($issue)->out(false) : null,
+            'documenturl' => document::url($issue),
             'share' => $share,
             'linkedinurl' => $linkedin ? sharing::linkedin_url($issue)->out(false) : null,
         ];

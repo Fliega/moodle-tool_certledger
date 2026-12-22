@@ -50,6 +50,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
                     ? get_string('numdays', '', $template->validitydays) : get_string('never'),
                 'courses' => $courses[$template->id] ?? [],
                 'archived' => (bool) $template->archived,
+                'designurl' => (new \moodle_url('/admin/tool/certledger/design.php', ['id' => $template->id]))->out(false),
                 'editurl' => (new \moodle_url('/admin/tool/certledger/template.php', ['id' => $template->id]))->out(false),
             ];
         }

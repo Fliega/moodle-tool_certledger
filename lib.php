@@ -24,6 +24,31 @@
  */
 
 /**
+ * Serves the images of designs to the studio. Documents are only available on document.php.
+ *
+ * @param \stdClass $course
+ * @param \stdClass|null $cm
+ * @param \context $context
+ * @param string $filearea
+ * @param array $args
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool False if there is no such file
+ */
+function tool_certledger_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
+    if (!$context instanceof \core\context\system || $filearea !== \tool_certledger\local\design_store::FILEAREA) {
+        return false;
+    }
+    require_login(null, false);
+    require_capability('tool/certledger:managetemplates', $context);
+    $file = get_file_storage()->get_file($context->id, 'tool_certledger', $filearea, (int) $args[0], '/', (string) end($args));
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+}
+
+/**
  * Adds a link to the own credentials to the profile page.
  *
  * @param \core_user\output\myprofile\tree $tree

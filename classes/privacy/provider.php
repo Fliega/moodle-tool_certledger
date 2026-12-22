@@ -25,6 +25,7 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\verifier;
 
@@ -50,7 +51,7 @@ class provider implements
         $tables = [
             'tool_certledger_issues' => [
                 'userid', 'code', 'status', 'payload', 'timeissued', 'timeexpires', 'timerevoked',
-                'revocationreason', 'revocationnote',
+                'revocationreason', 'revocationnote', 'filehash',
             ],
             'tool_certledger_claims' => ['name', 'disclosure'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
@@ -62,6 +63,7 @@ class provider implements
             }
             $collection->add_database_table($table, $strings, "privacy:metadata:{$table}");
         }
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
         $collection->add_external_location_link('linkedin', [
             'code' => 'privacy:metadata:linkedin:code',
             'credential' => 'privacy:metadata:linkedin:credential',
@@ -124,8 +126,11 @@ class provider implements
                 'timerevoked' => $issue->timerevoked ? transform::datetime($issue->timerevoked) : null,
                 'revocationreason' => $issue->revocationreason,
                 'revocationnote' => $issue->revocationnote,
+                'filehash' => $issue->filehash,
             ];
-            writer::with_context($context)->export_data([$root, get_string('ledger', 'tool_certledger'), $issue->id], $data);
+            $path = [$root, get_string('ledger', 'tool_certledger'), $issue->id];
+            writer::with_context($context)->export_data($path, $data)
+                ->export_area_files($path, 'tool_certledger', document::FILEAREA, $issue->id);
         }
 
         $actions = [];

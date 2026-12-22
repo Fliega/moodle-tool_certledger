@@ -72,6 +72,26 @@ if ($hassiteconfig) {
         new lang_string('linkedin_desc', 'tool_certledger'),
         1
     ));
+    $settings->add(new admin_setting_configselect(
+        'tool_certledger/renderer',
+        new lang_string('renderer', 'tool_certledger'),
+        new lang_string('renderer_desc', 'tool_certledger'),
+        'builtin',
+        [
+            'builtin' => new lang_string('renderer:builtin', 'tool_certledger'),
+            'chromium' => new lang_string('renderer:chromium', 'tool_certledger'),
+            'weasyprint' => new lang_string('renderer:weasyprint', 'tool_certledger'),
+        ]
+    ));
+    foreach (['chromium', 'weasyprint'] as $renderer) {
+        $settings->add(new admin_setting_configexecutable(
+            "tool_certledger/{$renderer}path",
+            new lang_string("{$renderer}path", 'tool_certledger'),
+            new lang_string("{$renderer}path_desc", 'tool_certledger'),
+            ''
+        ));
+        $settings->hide_if("tool_certledger/{$renderer}path", 'tool_certledger/renderer', 'neq', $renderer);
+    }
     $ADMIN->add('tool_certledger', $settings);
     $settings = null;
 }

@@ -71,15 +71,16 @@ class chain {
      * @param int $issueid
      * @param string $action
      * @param array $details No personal details, entries cannot be deleted
+     * @param int|null $actorid Null for the person who is logged in
      */
-    public static function append(int $issueid, string $action, array $details = []): void {
+    public static function append(int $issueid, string $action, array $details = [], ?int $actorid = null): void {
         global $DB;
         $head = self::head();
         $entry = (object) [
             'seq' => $head ? (int) $head->seq + 1 : 1,
             'issueid' => $issueid,
             'action' => $action,
-            'actorid' => self::actor(),
+            'actorid' => $actorid ?? self::actor(),
             'details' => canonical_json::encode($details),
             'timecreated' => \core\di::get(\core\clock::class)->time(),
             'previoushash' => $head->entryhash ?? self::GENESIS,

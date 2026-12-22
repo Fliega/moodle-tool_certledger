@@ -62,6 +62,7 @@ class verifier {
         }
         return self::payload_matches($issue, $actions['issued'] ?? [])
             && self::status_matches($issue, $actions['revoked'] ?? null)
+            && ($issue->filehash ?? null) === ($actions['document']['sha256'] ?? null)
             && self::claims_match($issue, isset($actions['erased']));
     }
 
@@ -95,6 +96,8 @@ class verifier {
         foreach ($issues as $issue) {
             if (!self::is_intact($issue)) {
                 $problems[] = "Credential {$issue->id}: does not match the chain";
+            } else if (!document::is_intact($issue)) {
+                $problems[] = "Credential {$issue->id}: document changed or missing";
             }
         }
         $issues->close();

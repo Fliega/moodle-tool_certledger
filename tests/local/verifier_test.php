@@ -59,6 +59,7 @@ final class verifier_test extends \advanced_testcase {
             'recipient' => ['userid', 2],
             'code' => ['code', '00000000000000000000000000000000'],
             'status' => ['status', 'revoked'],
+            'document' => ['filehash', 'abc'],
         ];
     }
 

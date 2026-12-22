@@ -1,0 +1,175 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/studio
+
+    Editor for the design of a document.
+
+    Example context (json):
+    {
+        "config": "{}",
+        "formats": [
+            {
+                "value": "a4landscape",
+                "label": "A4 landscape"
+            }
+        ],
+        "fonts": [
+            {
+                "value": "sans",
+                "label": "Sans serif"
+            }
+        ],
+        "aligns": [
+            {
+                "value": "left",
+                "label": "Left"
+            }
+        ],
+        "images": ["logo.png"],
+        "fields": ["{recipient}"]
+    }
+}}
+<p>{{#str}} designintro, tool_certledger {{/str}}</p>
+<div class="row mb-3" id="certledger-studio" data-config="{{config}}">
+    <div class="col-lg-8 mb-3">
+        <div class="certledger-canvas border" id="certledger-canvas" tabindex="0" role="group"
+            aria-label="{{#str}} canvas, tool_certledger {{/str}}"></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="row">
+            <div class="col-12 mb-2">
+                <label for="certledger-format">{{#str}} format, tool_certledger {{/str}}</label>
+                <select class="form-control" id="certledger-format">
+                    {{#formats}}<option value="{{value}}">{{label}}</option>{{/formats}}
+                </select>
+            </div>
+            <div class="col-6 mb-2">
+                <label for="certledger-bgcolor">{{#str}} backgroundcolor, tool_certledger {{/str}}</label>
+                <input type="color" class="form-control" id="certledger-bgcolor">
+            </div>
+            <div class="col-6 mb-2">
+                <label for="certledger-bgimage">{{#str}} backgroundimage, tool_certledger {{/str}}</label>
+                <select class="form-control" id="certledger-bgimage">
+                    <option value="">{{#str}} noimage, tool_certledger {{/str}}</option>
+                    {{#images}}<option value="{{.}}">{{.}}</option>{{/images}}
+                </select>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary mb-3" data-command="default">
+            {{#str}} usedefault, tool_certledger {{/str}}
+        </button>
+        <div class="mb-2" role="group" aria-label="{{#str}} addelement, tool_certledger {{/str}}">
+            {{#str}} addelement, tool_certledger {{/str}}:
+            <button type="button" class="btn btn-sm btn-secondary" data-add="text">{{#str}} addtext, tool_certledger {{/str}}</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-add="image"
+                {{^images.0}}disabled{{/images.0}}>{{#str}} addimage, tool_certledger {{/str}}</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-add="qr">{{#str}} addqr, tool_certledger {{/str}}</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-add="box">{{#str}} addbox, tool_certledger {{/str}}</button>
+        </div>
+        <label for="certledger-elements">{{#str}} elements, tool_certledger {{/str}}</label>
+        <select class="form-control mb-2" id="certledger-elements" size="6"></select>
+        <div class="mb-3" id="certledger-commands">
+            <button type="button" class="btn btn-sm btn-secondary" data-command="backward">
+                {{#str}} sendbackward, tool_certledger {{/str}}
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" data-command="forward">
+                {{#str}} bringforward, tool_certledger {{/str}}
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" data-command="duplicate">
+                {{#str}} duplicate, tool_certledger {{/str}}
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" data-command="delete">{{#str}} delete {{/str}}</button>
+        </div>
+        <div class="row" id="certledger-properties">
+            <div class="col-6 mb-2" data-types="text image qr box">
+                <label for="certledger-x">{{#str}} x, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-x" data-field="x" min="-3" max="310" step="0.1">
+            </div>
+            <div class="col-6 mb-2" data-types="text image qr box">
+                <label for="certledger-y">{{#str}} y, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-y" data-field="y" min="-3" max="310" step="0.1">
+            </div>
+            <div class="col-6 mb-2" data-types="text image qr box">
+                <label for="certledger-width">{{#str}} width, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-width" data-field="width" min="0.1" max="310" step="0.1">
+            </div>
+            <div class="col-6 mb-2" data-types="text image box">
+                <label for="certledger-height">{{#str}} height, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-height" data-field="height" min="0.1" max="310" step="0.1">
+            </div>
+            <div class="col-12 mb-2" data-types="text">
+                <label for="certledger-text">{{#str}} addtext, tool_certledger {{/str}}</label>
+                <textarea class="form-control" id="certledger-text" data-field="text" rows="3" maxlength="2000"></textarea>
+                <div class="mt-1" role="group" aria-label="{{#str}} fields, tool_certledger {{/str}}">
+                    {{#fields}}
+                    <button type="button" class="btn btn-sm btn-secondary mb-1" data-insert="{{.}}">{{.}}</button>
+                    {{/fields}}
+                </div>
+            </div>
+            <div class="col-6 mb-2" data-types="text">
+                <label for="certledger-font">{{#str}} font, tool_certledger {{/str}}</label>
+                <select class="form-control" id="certledger-font" data-field="font">
+                    {{#fonts}}<option value="{{value}}">{{label}}</option>{{/fonts}}
+                </select>
+            </div>
+            <div class="col-6 mb-2" data-types="text">
+                <label for="certledger-size">{{#str}} fontsize, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-size" data-field="size" min="4" max="200" step="1">
+            </div>
+            <div class="col-6 mb-2" data-types="text">
+                <label for="certledger-align">{{#str}} align, tool_certledger {{/str}}</label>
+                <select class="form-control" id="certledger-align" data-field="align">
+                    {{#aligns}}<option value="{{value}}">{{label}}</option>{{/aligns}}
+                </select>
+            </div>
+            <div class="col-6 mb-2" data-types="text box">
+                <label for="certledger-color">{{#str}} color, tool_certledger {{/str}}</label>
+                <input type="color" class="form-control" id="certledger-color" data-field="color">
+            </div>
+            <div class="col-6 mb-2" data-types="text">
+                <input type="checkbox" id="certledger-bold" data-field="bold">
+                <label for="certledger-bold">{{#str}} bold, tool_certledger {{/str}}</label>
+            </div>
+            <div class="col-6 mb-2" data-types="text">
+                <input type="checkbox" id="certledger-italic" data-field="italic">
+                <label for="certledger-italic">{{#str}} italic, tool_certledger {{/str}}</label>
+            </div>
+            <div class="col-12 mb-2" data-types="image">
+                <label for="certledger-file">{{#str}} file, tool_certledger {{/str}}</label>
+                <select class="form-control" id="certledger-file" data-field="file">
+                    {{#images}}<option value="{{.}}">{{.}}</option>{{/images}}
+                </select>
+            </div>
+            <div class="col-6 mb-2" data-types="box">
+                <label for="certledger-line">{{#str}} line, tool_certledger {{/str}}</label>
+                <input type="number" class="form-control" id="certledger-line" data-field="line" min="0" max="20" step="0.1">
+            </div>
+            <div class="col-6 mb-2" data-types="box">
+                <input type="checkbox" id="certledger-filled" data-field="filled">
+                <label for="certledger-filled">{{#str}} filled, tool_certledger {{/str}}</label>
+            </div>
+            <div class="col-6 mb-2" data-types="box">
+                <label for="certledger-fill">{{#str}} fill, tool_certledger {{/str}}</label>
+                <input type="color" class="form-control" id="certledger-fill" data-field="fill">
+            </div>
+        </div>
+    </div>
+</div>
+{{#js}}
+require(['tool_certledger/studio'], studio => studio.init());
+{{/js}}

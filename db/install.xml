@@ -12,12 +12,26 @@
         <FIELD NAME="ceucredits" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Continuing education credits"/>
         <FIELD NAME="validitydays" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: never expires"/>
         <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Goes up with every change"/>
+        <FIELD NAME="designid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: default design"/>
         <FIELD NAME="archived" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="designid" TYPE="foreign" FIELDS="designid" REFTABLE="tool_certledger_designs" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="tool_certledger_designs" COMMENT="Designs of documents; they are never changed">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="hash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="SHA-256 of the content"/>
+        <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Canonical JSON"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="hash" TYPE="unique" FIELDS="hash"/>
       </KEYS>
     </TABLE>
     <TABLE NAME="tool_certledger_courses" COMMENT="Courses to complete for a credential">
@@ -48,6 +62,7 @@
         <FIELD NAME="timerevoked" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="revocationreason" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="revocationnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Internal note"/>
+        <FIELD NAME="filehash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the PDF file"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -57,6 +72,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="timeissued" UNIQUE="false" FIELDS="timeissued"/>
+        <INDEX NAME="filehash" UNIQUE="false" FIELDS="filehash"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="tool_certledger_claims" COMMENT="Personal details of a credential, deleted on erasure">

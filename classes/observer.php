@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger;
 
 use tool_certledger\local\completion_rule;
+use tool_certledger\task\create_document;
 use tool_certledger\task\issue_on_completion;
 use tool_certledger\task\notify_recipient;
 
@@ -45,13 +46,18 @@ class observer {
     }
 
     /**
-     * Queues the message to the recipient.
+     * Queues the document and the message to the recipient.
      *
      * @param event\credential_issued|event\credential_revoked $event
      */
     public static function credential_changed(event\credential_issued|event\credential_revoked $event): void {
         if (!$event->relateduserid) {
             return;
+        }
+        if ($event instanceof event\credential_issued) {
+            $document = new create_document();
+            $document->set_custom_data(['issueid' => (int) $event->objectid]);
+            \core\task\manager::queue_adhoc_task($document);
         }
         $task = new notify_recipient();
         $task->set_userid((int) $event->relateduserid);

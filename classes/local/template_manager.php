@@ -77,6 +77,29 @@ class template_manager {
     }
 
     /**
+     * Gives a template another design. Credentials already issued keep theirs.
+     *
+     * @param int $id
+     * @param design $design
+     * @param \stored_file[] $images
+     */
+    public static function set_design(int $id, design $design, array $images): void {
+        global $DB;
+        $template = $DB->get_record(self::TABLE, ['id' => $id], 'id, version, designid', MUST_EXIST);
+        $designid = (int) design_store::store($design, $images)->id;
+        if ($designid === (int) $template->designid) {
+            return;
+        }
+        $DB->update_record(self::TABLE, (object) [
+            'id' => $id,
+            'designid' => $designid,
+            'version' => $template->version + 1,
+            'timemodified' => \core\di::get(\core\clock::class)->time(),
+        ]);
+        template_updated::create_from_id($id)->trigger();
+    }
+
+    /**
      * Archives a template or takes it back into use. Nothing can be issued from an archived template.
      *
      * @param int $id

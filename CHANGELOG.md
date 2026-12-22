@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- PDF file for every credential, made by cron or when it is first opened. Its SHA-256 is in the ledger, and a changed file is
+  not handed out.
+- Studio to design documents in the browser: texts with fields, images, QR code, boxes and background. Formats A4, Letter and
+  card (CR80).
+- Preview of the real PDF file, also with bleed and crop marks.
+- Print file with 3 mm bleed and crop marks for every credential.
+- Chromium or WeasyPrint can make the PDF files instead of TCPDF.
+- Credentials keep the design of the day of issue.
+
 ## 0.2.0
 
 - Credentials are issued automatically when someone has completed all courses chosen in a template.

@@ -36,6 +36,7 @@
                 ],
                 "validity": "365 days",
                 "archived": false,
+                "designurl": "#",
                 "editurl": "#"
             }
         ],
@@ -79,6 +80,7 @@
                 <td>
                     <form method="post" action="{{actionurl}}">
                         <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}</a>
+                        <a class="btn btn-sm btn-secondary" href="{{designurl}}">{{#str}} design, tool_certledger {{/str}}</a>
                         <input type="hidden" name="sesskey" value="{{sesskey}}">
                         <input type="hidden" name="id" value="{{id}}">
                         <input type="hidden" name="archived" value="{{#archived}}0{{/archived}}{{^archived}}1{{/archived}}">

@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use tool_certledger\local\document;
 use tool_certledger\local\verifier;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_certledger\privacy\provider::class)]
@@ -55,6 +56,7 @@ final class provider_test extends provider_testcase {
      */
     public function test_export(): void {
         [$manager, $user, $issue, $other] = $this->create_data();
+        document::get_or_create($issue->id);
         $context = \core\context\system::instance();
         $userlist = new userlist($context, 'tool_certledger');
         provider::get_users_in_context($userlist);
@@ -64,6 +66,8 @@ final class provider_test extends provider_testcase {
         $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
         $data = writer::with_context($context)->get_data([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
         $this->assertSame('Ada Lovelace', $data->details['recipientname']);
+        $files = writer::with_context($context)->get_files([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
+        $this->assertCount(1, $files);
 
         writer::reset();
         $this->export_context_data_for_user((int) $manager->id, $context, 'tool_certledger');

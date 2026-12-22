@@ -37,6 +37,7 @@
                 "credits": "1.5",
                 "reason": null,
                 "verifyurl": "https://example.com/verify",
+                "documenturl": "https://example.com/document",
                 "share": true,
                 "linkedinurl": "https://example.com/linkedin"
             }
@@ -54,7 +55,7 @@
         {{^damaged}}
         <h2 class="h4" id="certledger-title-{{id}}">{{name}}</h2>
         {{#description}}<p>{{description}}</p>{{/description}}
-        <dl class="row mb-0">
+        <dl class="row">
             <dt class="col-sm-4">{{#str}} issuedon, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{issued}}</dd>
             <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
@@ -68,6 +69,9 @@
             <dd class="col-sm-8">{{reason}}</dd>
             {{/reason}}
         </dl>
+        {{#documenturl}}
+        <p><a class="btn btn-primary" href="{{documenturl}}">{{#str}} downloadpdf, tool_certledger {{/str}}</a></p>
+        {{/documenturl}}
         {{#share}}
         <label for="certledger-link-{{id}}">{{#str}} sharelink, tool_certledger {{/str}}</label>
         <div class="d-flex flex-wrap">
