@@ -44,17 +44,19 @@ class credential_result {
         }
         $payload = json_decode($issue->payload);
         $date = get_string('strftimedate', 'langconfig');
-        $revoked = $issue->status === 'revoked';
+        $status = ledger::status($issue);
+        $revoked = $status === 'revoked';
         return self::recipient($issue, $pin) + [
             'actionurl' => (new \moodle_url('/admin/tool/certledger/verify.php'))->out(false),
             'code' => $issue->code,
             'damaged' => false,
-            'status' => status_badge::export(ledger::status($issue)),
+            'status' => status_badge::export($status),
             'name' => format_string($payload->template->name, true, ['escape' => false]),
             'description' => $payload->template->description,
             'issuer' => format_string($payload->issuer->name, true, ['escape' => false]),
             'issued' => userdate($issue->timeissued, $date),
             'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
+            'graceuntil' => $status === 'grace' ? userdate($issue->graceuntil, $date) : null,
             'credits' => (float) $payload->template->credits > 0
                 ? format_float((float) $payload->template->credits, 2, true, true) : null,
             'revokedon' => $revoked ? userdate($issue->timerevoked, $date) : null,

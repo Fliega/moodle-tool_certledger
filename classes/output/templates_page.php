@@ -50,6 +50,7 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
                 'credits' => format_float((float) $template->ceucredits, 2, true, true),
                 'validity' => $template->validitydays
                     ? get_string('numdays', '', $template->validitydays) : get_string('never'),
+                'lifecycle' => self::lifecycle($template),
                 'courses' => $courses[$template->id] ?? [],
                 'stages' => $stages[$template->id] ?? [],
                 'archived' => (bool) $template->archived,
@@ -64,6 +65,20 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
             'actionurl' => (new \moodle_url('/admin/tool/certledger/templates.php'))->out(false),
             'sesskey' => sesskey(),
         ];
+    }
+
+    /**
+     * What happens around the expiry.
+     *
+     * @param \stdClass $template
+     * @return string[]
+     */
+    private static function lifecycle(\stdClass $template): array {
+        return array_values(array_filter([
+            $template->gracedays ? get_string('gracesummary', 'tool_certledger', $template->gracedays) : null,
+            $template->renewaldays ? get_string('renewalsummary', 'tool_certledger', $template->renewaldays) : null,
+            $template->resetcourses ? get_string('resetsummary', 'tool_certledger') : null,
+        ]));
     }
 
     /**

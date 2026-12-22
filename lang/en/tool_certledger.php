@@ -38,6 +38,7 @@ $string['align'] = 'Alignment';
 $string['align:center'] = 'Centre';
 $string['align:left'] = 'Left';
 $string['align:right'] = 'Right';
+$string['alltemplates'] = 'All templates';
 $string['approval'] = 'Approval';
 $string['approvalintro'] = 'Your decision is recorded in the ledger with your user ID. It cannot be changed.';
 $string['approvalnote'] = 'Internal note';
@@ -71,6 +72,7 @@ $string['certificateuntil'] = 'Certificate valid until';
 $string['certledger:addexternal'] = 'Add own credentials from other issuers';
 $string['certledger:approve'] = 'Approve credentials';
 $string['certledger:issue'] = 'Issue credentials';
+$string['certledger:legalhold'] = 'Place credentials under legal hold';
 $string['certledger:managekeys'] = 'Manage signing keys';
 $string['certledger:managetemplates'] = 'Manage credential templates';
 $string['certledger:reviewexternal'] = 'Review credentials from other issuers';
@@ -99,10 +101,14 @@ $string['coursemissing'] = 'Course deleted';
 $string['courses'] = 'Courses to complete';
 $string['courses_help'] = 'Whoever completes all of these courses gets the credential automatically, usually within a few minutes. Leave this empty to issue it only by hand, from a file or by web service.
 
-The rule is checked each time someone completes one of the courses. People who had already completed all of them before you set it up get nothing; use a file for them. Nobody gets a second credential while the first one is valid.';
+The rule is checked each time someone completes one of the courses. People who had already completed all of them before you set it up get nothing; use a file for them. Nobody gets a second credential while the first one is valid and cannot be renewed yet.';
 $string['coursescompleted'] = 'Completed courses';
 $string['createkeys'] = 'Create keys';
 $string['credential'] = 'Credential';
+$string['credentialcount'] = 'Credentials';
+$string['credits'] = 'Credits by year';
+$string['creditsbyyear'] = 'Credits by year';
+$string['creditsintro'] = 'Credits count in the year in which the credential was issued, also after it has expired. Credits of revoked credentials do not count.';
 $string['csvdelimiter'] = 'Separator';
 $string['csvhint'] = 'The first line names the columns. One of them has to be {$a->columns}; other columns are ignored. No more than {$a->max} people in one file.';
 $string['damaged'] = 'The record of this credential does not match the ledger. It may have been changed. Please contact the issuer.';
@@ -123,6 +129,8 @@ $string['edittemplate'] = 'Edit template';
 $string['elements'] = 'Elements, from back to front';
 $string['encoding'] = 'Encoding';
 $string['erased'] = 'Erased';
+$string['eraseonrelease'] = 'Somebody has asked for the erasure of these data in the meantime. They are erased as soon as you end the legal hold.';
+$string['error:alreadyheld'] = 'This credential is already under legal hold.';
 $string['error:alreadyissued'] = 'This user already has a valid credential from this template.';
 $string['error:alreadyrequested'] = 'A credential from this template already waits for approval for this user.';
 $string['error:alreadyrevoked'] = 'This credential is already revoked.';
@@ -138,25 +146,31 @@ $string['error:designchanged'] = 'The stored design of this credential was chang
 $string['error:designimage'] = 'The design uses the image "{$a}", which is not among the images.';
 $string['error:designtext'] = 'A text is too long. The limit is {$a} characters.';
 $string['error:documentchanged'] = 'The stored PDF file is missing or does not match the ledger. Please contact the issuer.';
+$string['error:erased'] = 'The data of this credential were erased.';
 $string['error:externalexpiry'] = 'This date has to be after the date of issue.';
 $string['error:externalfuture'] = 'This date is in the future.';
 $string['error:externalmany'] = 'You have {$a} credentials that wait for a review. Please wait until some of them have been reviewed.';
 $string['error:externalown'] = 'You cannot review your own credential.';
 $string['error:externalreviewed'] = 'This credential has already been reviewed.';
+$string['error:gracedays'] = 'Enter a number from 0 to 3650.';
 $string['error:image'] = '"{$a}" is not a PNG or JPEG image.';
 $string['error:key'] = 'The signing key could not be created or used. Check the OpenSSL extension of PHP.';
 $string['error:keywithdrawn'] = 'This key is already withdrawn.';
 $string['error:needsapproval'] = 'Credentials from this template need approval.';
+$string['error:neverexpires'] = 'This has no effect, as the credentials never expire. Enter a number at "Valid for (days)" first.';
+$string['error:nocourses'] = 'Choose the courses to complete first.';
 $string['error:nodocument'] = 'There is no PDF file for this credential.';
 $string['error:noexport'] = 'There is no signed file for this credential.';
 $string['error:nofile'] = 'Choose a file.';
 $string['error:nokey'] = 'The site has no signing key in use. Please contact the administrator.';
 $string['error:noreason'] = 'Say why you reject it.';
 $string['error:notapprover'] = 'You cannot decide on this request.';
+$string['error:notheld'] = 'This credential is not under legal hold.';
 $string['error:notpdf'] = 'This is not a PDF file.';
 $string['error:proctoringhash'] = 'Enter a SHA-256 value: 64 characters, 0 to 9 and a to f.';
 $string['error:proctoringreference'] = 'Enter the ID of the session, up to {$a} characters without HTML.';
 $string['error:renderer'] = 'The PDF file could not be made. Please try again later or contact the administrator.';
+$string['error:renewaldays'] = 'Enter 0 or a number that is smaller than "Valid for (days)".';
 $string['error:requestchanged'] = 'The request or its template has changed in the meantime. Please look at it again.';
 $string['error:signature'] = 'The PDF file could not be signed. Please try again later or contact the administrator.';
 $string['error:stagesneeded'] = 'Credentials from this template are waiting for approval. Keep at least one stage until all of them are decided.';
@@ -167,12 +181,16 @@ $string['error:userambiguous'] = 'More than one user matches.';
 $string['error:userinactive'] = 'This user account is not active.';
 $string['error:usernotfound'] = 'No user matches.';
 $string['error:validitydays'] = 'Enter a number from 0 to 36500.';
+$string['event:courses_reset'] = 'Course results deleted for renewal';
 $string['event:credential_issued'] = 'Credential issued';
 $string['event:credential_revoked'] = 'Credential revoked';
 $string['event:document_created'] = 'Credential PDF created';
 $string['event:external_added'] = 'External credential added';
 $string['event:external_deleted'] = 'External credential deleted';
 $string['event:external_reviewed'] = 'External credential reviewed';
+$string['event:legal_hold_released'] = 'Legal hold ended';
+$string['event:legal_hold_set'] = 'Legal hold placed';
+$string['event:report_exported'] = 'List of credentials downloaded';
 $string['event:request_created'] = 'Credential requested';
 $string['event:request_signed'] = 'Credential request decided';
 $string['event:signing_key_created'] = 'Signing key created';
@@ -180,6 +198,10 @@ $string['event:signing_key_withdrawn'] = 'Signing key withdrawn';
 $string['event:template_created'] = 'Credential template created';
 $string['event:template_updated'] = 'Credential template updated';
 $string['expireson'] = 'Expires on';
+$string['expirynotices'] = 'Messages before expiry';
+$string['expirynotices_desc'] = 'How many days before the expiry of a credential its holder gets a message, separated by commas. If this is empty, there is only a message when it has expired.';
+$string['exporthint'] = 'The file has all credentials issued in this year, including expired and revoked ones, with name, ID number, credits, dates, status and code. It contains personal data.';
+$string['exportyear'] = 'Download the credentials of this year as';
 $string['external:accepted'] = 'The credential was accepted.';
 $string['external:rejected'] = 'The credential was rejected.';
 $string['externaladded'] = 'The credential was added. You get a message when it has been reviewed.';
@@ -205,8 +227,14 @@ $string['format:a4portrait'] = 'A4 portrait';
 $string['format:cr80'] = 'Card (CR80, 85.6 × 54 mm)';
 $string['format:letterlandscape'] = 'Letter landscape';
 $string['format:letterportrait'] = 'Letter portrait';
+$string['gracedays'] = 'Grace period (days)';
+$string['gracedays_help'] = 'Number of days after the expiry in which a credential is shown as "In grace period" instead of "Expired". 0 means that there is none. Changes apply to new credentials only.';
+$string['gracesummary'] = 'Grace period: {$a} days';
+$string['graceuntil'] = 'Grace period until';
 $string['height'] = 'Height (mm)';
 $string['holder'] = 'Holder';
+$string['holdreleased'] = 'The legal hold has ended.';
+$string['holdset'] = 'The credential is under legal hold.';
 $string['images'] = 'Images';
 $string['images_help'] = 'PNG or JPEG files for logos, signatures and backgrounds. Save the design after adding files; then they can be chosen in the studio.';
 $string['import'] = 'Issue from a file';
@@ -236,6 +264,8 @@ $string['keystatus:retired'] = 'Replaced';
 $string['keystatus:withdrawn'] = 'Withdrawn';
 $string['keywithdrawn'] = 'The key was withdrawn.';
 $string['ledger'] = 'Issued credentials';
+$string['legalhold'] = 'Legal hold';
+$string['lifecycle'] = 'Expiry and renewal';
 $string['line'] = 'Line width (mm)';
 $string['linkcopied'] = 'Link copied';
 $string['linkedin'] = 'LinkedIn';
@@ -243,6 +273,24 @@ $string['linkedin_desc'] = 'People get a link to add a valid credential to their
 $string['linkedinadd'] = 'Add to LinkedIn';
 $string['message:approvals'] = 'Credentials that wait for your approval: {$a->count}
 {$a->url}';
+$string['message:coursesreset'] = 'You can now renew your credential "{$a->credential}" from {$a->issuer}. It expires on {$a->expires}.
+
+Please complete these courses again: {$a->courses}. Your earlier results in them were deleted for this.
+
+Your credentials: {$a->url}';
+$string['message:coursesresetsubject'] = 'Renew your credential: {$a->credential}';
+$string['message:expired'] = 'Your credential "{$a->credential}" from {$a->issuer} has expired.
+
+{$a->renewal}
+
+Your credentials: {$a->url}';
+$string['message:expiredsubject'] = 'Credential expired: {$a->credential}';
+$string['message:expiring'] = 'Your credential "{$a->credential}" from {$a->issuer} expires on {$a->expires}.
+
+{$a->renewal}
+
+Your credentials: {$a->url}';
+$string['message:expiringsubject'] = 'Credential expires soon: {$a->credential}';
 $string['message:externalaccepted'] = 'Your credential "{$a->credential}" from another issuer was accepted.
 
 {$a->message}
@@ -255,10 +303,19 @@ $string['message:externalrejected'] = 'Your credential "{$a->credential}" from a
 
 Your credentials: {$a->url}';
 $string['message:externalrejectedsubject'] = 'Credential not accepted: {$a->credential}';
+$string['message:grace'] = 'Your credential "{$a->credential}" from {$a->issuer} expired on {$a->expires}. The grace period ends on {$a->graceuntil}.
+
+{$a->renewal}
+
+Your credentials: {$a->url}';
+$string['message:gracesubject'] = 'Credential in grace period: {$a->credential}';
 $string['message:issued'] = 'You have received the credential "{$a->credential}" from {$a->issuer}.
 
 See and share your credentials: {$a->url}';
 $string['message:issuedsubject'] = 'New credential: {$a->credential}';
+$string['message:renewalask'] = 'If you need a new one, ask the issuer how to renew it.';
+$string['message:renewallater'] = 'You can renew it from {$a->date} by completing these courses again: {$a->courses}. Your results in them, such as attempts, submissions and grades, are deleted on that day. Save what you want to keep before.';
+$string['message:renewalnow'] = 'To renew it, complete these courses again: {$a->courses}.';
 $string['message:revoked'] = 'Your credential "{$a->credential}" from {$a->issuer} was revoked.
 
 Reason: {$a->reason}
@@ -269,6 +326,7 @@ $string['message:vault'] = 'Credentials from other issuers that wait for a revie
 {$a->url}';
 $string['message:waitingsubject'] = 'Credentials are waiting for you';
 $string['messageprovider:approvalneeded'] = 'Credentials wait for your approval or review';
+$string['messageprovider:credentialexpiring'] = 'One of your credentials expires or can be renewed';
 $string['messageprovider:credentialissued'] = 'You received a credential';
 $string['messageprovider:credentialrevoked'] = 'One of your credentials was revoked';
 $string['messageprovider:externalreviewed'] = 'Your external credential was reviewed';
@@ -276,6 +334,7 @@ $string['mycredentials'] = 'My credentials';
 $string['myrequests'] = 'Waiting or not approved';
 $string['newtemplate'] = 'New template';
 $string['nocredentials'] = 'You have no credentials yet.';
+$string['nocredits'] = 'Nobody has received credits in this year.';
 $string['noexternal'] = 'Nobody has added credentials from other issuers yet.';
 $string['noimage'] = 'None';
 $string['noissues'] = 'No credentials have been issued yet.';
@@ -341,7 +400,12 @@ $string['privacy:metadata:tool_certledger_external:timereviewed'] = 'When it was
 $string['privacy:metadata:tool_certledger_external:userid'] = 'The holder';
 $string['privacy:metadata:tool_certledger_issues'] = 'Issued credentials';
 $string['privacy:metadata:tool_certledger_issues:code'] = 'Verification code';
+$string['privacy:metadata:tool_certledger_issues:credits'] = 'Credits';
+$string['privacy:metadata:tool_certledger_issues:eraseonrelease'] = 'Whether erasure was asked for during a legal hold';
 $string['privacy:metadata:tool_certledger_issues:filehash'] = 'SHA-256 of the PDF file';
+$string['privacy:metadata:tool_certledger_issues:graceuntil'] = 'When the grace period ends';
+$string['privacy:metadata:tool_certledger_issues:holdnote'] = 'Internal note on the legal hold';
+$string['privacy:metadata:tool_certledger_issues:legalhold'] = 'Whether the data must not be erased because of a legal hold';
 $string['privacy:metadata:tool_certledger_issues:payload'] = 'The credential as it was issued, without personal details';
 $string['privacy:metadata:tool_certledger_issues:pin'] = 'The PIN that shows the name on the verification page, encrypted';
 $string['privacy:metadata:tool_certledger_issues:pinfailures'] = 'Number of wrong PINs entered in a row';
@@ -358,6 +422,9 @@ $string['privacy:metadata:tool_certledger_log'] = 'Log of all actions. It proves
 $string['privacy:metadata:tool_certledger_log:action'] = 'What was done';
 $string['privacy:metadata:tool_certledger_log:actorid'] = 'Who issued, revoked or erased a credential';
 $string['privacy:metadata:tool_certledger_log:timecreated'] = 'When it was done';
+$string['privacy:metadata:tool_certledger_notices'] = 'Messages about the expiry of a credential. They are deleted on erasure.';
+$string['privacy:metadata:tool_certledger_notices:kind'] = 'Kind of message, or that courses were reset';
+$string['privacy:metadata:tool_certledger_notices:timecreated'] = 'When this was done';
 $string['privacy:metadata:tool_certledger_requests'] = 'Requests for credentials that need approval';
 $string['privacy:metadata:tool_certledger_requests:claims'] = 'User ID of the recipient and reference to a proctoring session. Deleted on erasure.';
 $string['privacy:metadata:tool_certledger_requests:origin'] = 'How the request came about';
@@ -389,11 +456,16 @@ $string['reason_help'] = 'Shown to everyone who checks the credential.';
 $string['recipient'] = 'Recipient';
 $string['recipientid'] = 'User ID on this site';
 $string['reject'] = 'Reject';
+$string['releasehold'] = 'End legal hold';
+$string['releaseholdintro'] = '"{$a->credential}" of {$a->recipient} is under legal hold. After that, its data can be erased again.';
 $string['renderer'] = 'PDF made by';
 $string['renderer:builtin'] = 'Moodle (TCPDF)';
 $string['renderer:chromium'] = 'Chromium';
 $string['renderer:weasyprint'] = 'WeasyPrint';
 $string['renderer_desc'] = 'The built-in way needs nothing else and is enough for most languages. Chromium and WeasyPrint use the fonts installed on the server, for example for Chinese, Japanese or Korean. If the program fails, cron tries again later. Files that exist already do not change.';
+$string['renewaldays'] = 'Renewal before expiry (days)';
+$string['renewaldays_help'] = 'How many days before the expiry a new credential can be issued while the old one is still valid. 0 means that this is possible only after the expiry. The new credential is valid from the day of issue. This applies to credentials already issued as well.';
+$string['renewalsummary'] = 'Renewal: {$a} days before expiry';
 $string['renewpin'] = 'New PIN';
 $string['replacekeys'] = 'Replace keys';
 $string['replacekeysintro'] = 'Replace the keys from time to time, for example once a year. Files signed with a replaced key stay valid. Withdraw a key only if someone else may have got hold of it: everything signed with it becomes invalid.';
@@ -401,6 +473,13 @@ $string['request:approved'] = 'Your approval was recorded. The next stage has to
 $string['request:rejected'] = 'The request was rejected.';
 $string['requested'] = 'The credential was requested. It will be issued once it is approved.';
 $string['requestedon'] = 'Requested on';
+$string['resetcourses'] = 'Reset courses for renewal';
+$string['resetcourses_help'] = 'Moodle courses can be completed only once. If this is on, the results of the learner in all courses above are deleted when renewal begins, so that the courses can be completed again: attempts, submissions, grades and completion. This cannot be undone, and it also affects other templates that use the same courses.
+
+Contributions to forums, glossaries, databases, wikis, workshops and chats stay, as do enrolments, groups and exceptions such as more time. If a credential of the learner is under legal hold, nothing is deleted.
+
+This also applies to credentials that have been issued already, unless they expired more than 30 days ago.';
+$string['resetsummary'] = 'Courses are reset for renewal';
 $string['result'] = 'Result';
 $string['review'] = 'Review';
 $string['reviewexternal'] = 'Review an external credential';
@@ -429,6 +508,8 @@ $string['sdjwt:download'] = 'Download SD-JWT';
 $string['sdjwtreveal'] = 'Show these details in the file';
 $string['selectrequest'] = 'Select the request for {$a}';
 $string['sendbackward'] = 'Send backward';
+$string['sethold'] = 'Place legal hold';
+$string['setholdintro'] = 'Under legal hold, the data of "{$a->credential}" of {$a->recipient} are not erased, not even after a privacy request, and no course of this person is reset for a renewal. An erasure asked for in the meantime is made up for when you end the legal hold.';
 $string['settings'] = 'Settings';
 $string['sharelink'] = 'Link to share';
 $string['showname'] = 'Show the name';
@@ -465,9 +546,11 @@ $string['status:approved'] = 'Approved';
 $string['status:damaged'] = 'Record changed';
 $string['status:erased'] = 'Erased';
 $string['status:expired'] = 'Expired';
+$string['status:grace'] = 'In grace period';
 $string['status:pending'] = 'Waiting';
 $string['status:rejected'] = 'Not approved';
 $string['status:revoked'] = 'Revoked';
+$string['task:process_lifecycle'] = 'Messages on expiry, and renewal of credentials';
 $string['task:remind_approvers'] = 'Tell approvers and reviewers what waits for them';
 $string['template'] = 'Template';
 $string['templates'] = 'Credential templates';
@@ -497,4 +580,6 @@ $string['withdrawkey'] = 'Withdraw';
 $string['withdrawkeyconfirm'] = 'Withdraw the key "{$a}"? Every file signed with it becomes invalid, and learners have to download theirs again. This cannot be undone.';
 $string['x'] = 'From left (mm)';
 $string['y'] = 'From top (mm)';
+$string['yearstart'] = 'Credits: first month of the year';
+$string['yearstart_desc'] = 'For professional bodies whose year does not start in January. Changing this also changes the accounts of earlier years.';
 $string['yourdecision'] = 'Your decision';

@@ -57,16 +57,21 @@ class verifier {
         global $DB;
         $entries = $DB->get_records(chain::TABLE, ['issueid' => $issue->id], 'seq');
         $actions = [];
+        $held = false;
         foreach ($entries as $entry) {
             if (!hash_equals(chain::hash($entry), $entry->entryhash)) {
                 return false;
             }
             $actions[$entry->action] = json_decode($entry->details, true);
+            if (in_array($entry->action, ['held', 'released'], true)) {
+                $held = $entry->action === 'held';
+            }
         }
         return self::payload_matches($issue, $actions['issued'] ?? [])
             && self::status_matches($issue, $actions['revoked'] ?? null)
             && ($issue->filehash ?? null) === ($actions['document']['sha256'] ?? null)
             && self::index_matches($issue, $actions['statusindex'] ?? null)
+            && (bool) $issue->legalhold === $held
             && self::claims_match($issue, isset($actions['erased']));
     }
 
@@ -157,6 +162,8 @@ class verifier {
         return $payload['code'] === $issue->code
             && $payload['issued'] === (int) $issue->timeissued
             && $payload['expires'] === (int) $issue->timeexpires
+            && ($payload['graceuntil'] ?? 0) === (int) $issue->graceuntil
+            && $payload['template']['credits'] === number_format((float) $issue->credits, 2, '.', '')
             && $payload['template']['id'] === (int) $issue->templateid;
     }
 

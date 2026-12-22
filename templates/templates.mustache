@@ -40,6 +40,7 @@
                     }
                 ],
                 "validity": "365 days",
+                "lifecycle": ["Grace period: 30 days"],
                 "archived": false,
                 "designurl": "#",
                 "editurl": "#"
@@ -73,7 +74,12 @@
                     {{#archived}}<span class="badge bg-warning text-dark">{{#str}} archived, tool_certledger {{/str}}</span>{{/archived}}
                 </th>
                 <td>{{version}}</td>
-                <td>{{validity}}</td>
+                <td>
+                    {{validity}}
+                    {{#lifecycle}}
+                    <div>{{.}}</div>
+                    {{/lifecycle}}
+                </td>
                 <td>{{credits}}</td>
                 <td>
                     {{#courses}}

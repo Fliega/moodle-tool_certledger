@@ -20,6 +20,7 @@ namespace tool_certledger\output;
 
 use core\output\renderer_base;
 use tool_certledger\local\approval\requests;
+use tool_certledger\local\credits\account;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
 use tool_certledger\local\pin;
@@ -61,6 +62,7 @@ class my_page implements \core\output\renderable, \core\output\templatable {
         return [
             'credentials' => array_values(array_map(self::card(...), $issues)),
             'hascredentials' => (bool) $issues,
+            'years' => self::years($this->userid),
             'pinurl' => (new \moodle_url('/admin/tool/certledger/my.php'))->out(false),
             'credentialurl' => (new \moodle_url('/admin/tool/certledger/credential.php'))->out(false),
             'sesskey' => sesskey(),
@@ -73,6 +75,20 @@ class my_page implements \core\output\renderable, \core\output\templatable {
                 $this->userid
             ),
         ];
+    }
+
+    /**
+     * Credits by year.
+     *
+     * @param int $userid
+     * @return string[][]
+     */
+    private static function years(int $userid): array {
+        $years = [];
+        foreach (account::of_user($userid) as $label => $credits) {
+            $years[] = ['label' => (string) $label, 'credits' => format_float($credits, 2, true, true)];
+        }
+        return $years;
     }
 
     /**
@@ -132,6 +148,7 @@ class my_page implements \core\output\renderable, \core\output\templatable {
             'description' => $payload->template->description,
             'issued' => userdate($issue->timeissued, $date),
             'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
+            'graceuntil' => $status === 'grace' ? userdate($issue->graceuntil, $date) : null,
             'credits' => (float) $payload->template->credits > 0
                 ? format_float((float) $payload->template->credits, 2, true, true) : null,
             'reason' => $status === 'revoked' ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,

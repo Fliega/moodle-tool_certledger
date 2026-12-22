@@ -36,6 +36,7 @@
         "issuer": "Example Academy",
         "issued": "22 December 2026",
         "expires": "Never",
+        "graceuntil": null,
         "credits": "1.5",
         "revokedon": null,
         "reason": null
@@ -61,6 +62,10 @@
             <dd class="col-sm-8">{{issued}}</dd>
             <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{expires}}</dd>
+            {{#graceuntil}}
+            <dt class="col-sm-4">{{#str}} graceuntil, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{graceuntil}}</dd>
+            {{/graceuntil}}
             {{#credits}}
             <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{credits}}</dd>

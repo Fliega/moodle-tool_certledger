@@ -56,7 +56,9 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
     public function export_for_template(renderer_base $output): array {
         global $DB;
         $page = max(0, $this->page);
-        $canrevoke = has_capability('tool/certledger:revoke', \core\context\system::instance());
+        $context = \core\context\system::instance();
+        $canrevoke = has_capability('tool/certledger:revoke', $context);
+        $canhold = has_capability('tool/certledger:legalhold', $context);
         $issues = $DB->get_records(ledger::TABLE, null, 'id DESC', '*', $page * self::PER_PAGE, self::PER_PAGE);
         $total = $DB->count_records(ledger::TABLE);
         $requests = $issues ? $DB->get_records_list(requests::TABLE, 'issueid', array_keys($issues), '', 'issueid, id') : [];
@@ -65,7 +67,7 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
                 $issue,
                 $canrevoke,
                 (int) ($requests[$issue->id]->id ?? 0)
-            ), $issues)),
+            ) + self::hold($issue, $canhold), $issues)),
             'hasissues' => (bool) $issues,
             'paging' => $output->render(new \core\output\paging_bar(
                 $total,
@@ -73,6 +75,21 @@ class ledger_page implements \core\output\renderable, \core\output\templatable {
                 self::PER_PAGE,
                 new \moodle_url('/admin/tool/certledger/index.php')
             )),
+        ];
+    }
+
+    /**
+     * Legal hold of a credential. There is nothing left to keep after erasure.
+     *
+     * @param \stdClass $issue
+     * @param bool $canhold
+     * @return array
+     */
+    private static function hold(\stdClass $issue, bool $canhold): array {
+        return [
+            'held' => (bool) $issue->legalhold,
+            'holdurl' => $canhold && $issue->userid
+                ? (new \moodle_url('/admin/tool/certledger/hold.php', ['id' => $issue->id]))->out(false) : null,
         ];
     }
 

@@ -19,9 +19,10 @@ declare(strict_types=1);
 namespace tool_certledger\task;
 
 use tool_certledger\local\ledger;
+use tool_certledger\local\lifecycle\renewal;
 
 /**
- * Tells a recipient that a credential was issued or revoked. Runs as the recipient, so in their language.
+ * Tells a recipient that something has happened to a credential, or is about to. Runs as the recipient, so in their language.
  *
  * @package    tool_certledger
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -29,6 +30,29 @@ use tool_certledger\local\ledger;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class notify_recipient extends \core\task\adhoc_task {
+    /** @var string[] Kinds of messages by action; people can turn off each kind */
+    private const PROVIDERS = [
+        'issued' => 'credentialissued',
+        'revoked' => 'credentialrevoked',
+        'expiring' => 'credentialexpiring',
+        'grace' => 'credentialexpiring',
+        'expired' => 'credentialexpiring',
+        'coursesreset' => 'credentialexpiring',
+    ];
+
+    /**
+     * Queues a message.
+     *
+     * @param \stdClass $issue At least id and userid
+     * @param string $action One of the keys of PROVIDERS
+     */
+    public static function queue(\stdClass $issue, string $action): void {
+        $task = new self();
+        $task->set_userid((int) $issue->userid);
+        $task->set_custom_data(['issueid' => (int) $issue->id, 'action' => $action]);
+        \core\task\manager::queue_adhoc_task($task);
+    }
+
     /**
      * Sends the message.
      */
@@ -40,7 +64,7 @@ class notify_recipient extends \core\task\adhoc_task {
             // Erased in the meantime.
             return;
         }
-        if ($data->action === 'issued' && $issue->status === 'revoked') {
+        if ($data->action !== 'revoked' && $issue->status === 'revoked') {
             // The message on the revocation says it all.
             return;
         }
@@ -51,7 +75,7 @@ class notify_recipient extends \core\task\adhoc_task {
      * Puts the message together.
      *
      * @param \stdClass $issue
-     * @param string $action issued or revoked
+     * @param string $action
      * @return \core\message\message
      */
     private function message(\stdClass $issue, string $action): \core\message\message {
@@ -64,12 +88,12 @@ class notify_recipient extends \core\task\adhoc_task {
             'reason' => $issue->revocationreason
                 ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : '',
             'url' => $url->out(false),
-        ];
+        ] + $this->dates($issue, $action);
         $text = get_string("message:{$action}", 'tool_certledger', $a);
 
         $message = new \core\message\message();
         $message->component = 'tool_certledger';
-        $message->name = 'credential' . $action;
+        $message->name = self::PROVIDERS[$action];
         $message->userfrom = \core_user::get_noreply_user();
         $message->userto = \core_user::get_user((int) $issue->userid);
         $message->subject = get_string("message:{$action}subject", 'tool_certledger', $a);
@@ -85,5 +109,25 @@ class notify_recipient extends \core\task\adhoc_task {
         $message->contexturl = $url->out(false);
         $message->contexturlname = get_string('mycredentials', 'tool_certledger');
         return $message;
+    }
+
+    /**
+     * More details for messages on expiry and renewal.
+     *
+     * @param \stdClass $issue
+     * @param string $action
+     * @return string[]
+     */
+    private function dates(\stdClass $issue, string $action): array {
+        if (self::PROVIDERS[$action] !== 'credentialexpiring') {
+            return [];
+        }
+        $format = get_string('strftimedate', 'langconfig');
+        return [
+            'expires' => userdate($issue->timeexpires, $format),
+            'graceuntil' => $issue->graceuntil ? userdate($issue->graceuntil, $format) : '',
+            'renewal' => $action === 'coursesreset' ? '' : renewal::hint($issue),
+            'courses' => $action === 'coursesreset' ? renewal::course_names((int) $issue->templateid) : '',
+        ];
     }
 }

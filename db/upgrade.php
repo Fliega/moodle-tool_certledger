@@ -193,5 +193,57 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122205, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122206) {
+        $table = new xmldb_table('tool_certledger_notices');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('issueid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('kind', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('issueid', XMLDB_KEY_FOREIGN, ['issueid'], 'tool_certledger_issues', ['id']);
+        $table->add_index('issuekind', XMLDB_INDEX_UNIQUE, ['issueid', 'kind']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $fields = [
+            'tool_certledger_templates' => [
+                new xmldb_field('gracedays', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'validitydays'),
+                new xmldb_field('renewaldays', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'gracedays'),
+                new xmldb_field('resetcourses', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'renewaldays'),
+            ],
+            'tool_certledger_issues' => [
+                new xmldb_field('graceuntil', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'pinpauseduntil'),
+                new xmldb_field('credits', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0', 'graceuntil'),
+                new xmldb_field('legalhold', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'credits'),
+                new xmldb_field('holdnote', XMLDB_TYPE_TEXT, null, null, null, null, null, 'legalhold'),
+                new xmldb_field('eraseonrelease', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'holdnote'),
+            ],
+        ];
+        foreach ($fields as $name => $list) {
+            $table = new xmldb_table($name);
+            foreach ($list as $field) {
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        $index = new xmldb_index('timeexpires', XMLDB_INDEX_NOTUNIQUE, ['timeexpires']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // The credits of older credentials are only in their payload.
+        $issues = $DB->get_recordset('tool_certledger_issues', null, 'id', 'id, payload');
+        foreach ($issues as $issue) {
+            $credits = json_decode($issue->payload)->template->credits ?? 0;
+            if ((float) $credits > 0) {
+                $DB->set_field('tool_certledger_issues', 'credits', $credits, ['id' => $issue->id]);
+            }
+        }
+        $issues->close();
+        upgrade_plugin_savepoint(true, 2026122206, 'tool', 'certledger');
+    }
+
     return true;
 }

@@ -27,6 +27,14 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
+        'classname' => \tool_certledger\task\process_lifecycle::class,
+        'minute' => 'R',
+        'hour' => '4',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         'classname' => \tool_certledger\task\remind_approvers::class,
         'minute' => 'R',
         'hour' => '6',

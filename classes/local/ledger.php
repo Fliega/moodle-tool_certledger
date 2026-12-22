@@ -21,6 +21,7 @@ namespace tool_certledger\local;
 use tool_certledger\event\credential_issued;
 use tool_certledger\event\credential_revoked;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\lifecycle\notices;
 
 /**
  * Issues and revokes credentials.
@@ -128,14 +129,19 @@ class ledger {
     /**
      * Deletes the personal details of a credential and its document.
      *
-     * The credential can still be verified, but no longer names anyone.
+     * The credential can still be verified, but no longer names anyone. Under legal hold, this happens after the release.
      *
      * @param int $issueid
      */
     public static function erase(int $issueid): void {
         global $DB;
         chain::exclusive(function () use ($issueid, $DB): void {
+            if ($DB->get_field(self::TABLE, 'legalhold', ['id' => $issueid], MUST_EXIST)) {
+                $DB->set_field(self::TABLE, 'eraseonrelease', 1, ['id' => $issueid]);
+                return;
+            }
             $DB->delete_records(self::CLAIMS, ['issueid' => $issueid]);
+            $DB->delete_records(notices::TABLE, ['issueid' => $issueid]);
             document::delete($issueid);
             $DB->update_record(self::TABLE, (object) [
                 'id' => $issueid,
@@ -144,13 +150,14 @@ class ledger {
                 'pin' => null,
                 'pinfailures' => 0,
                 'pinpauseduntil' => 0,
+                'eraseonrelease' => 0,
             ]);
             chain::append($issueid, 'erased');
         });
     }
 
     /**
-     * Whether a user already holds a valid credential from a template.
+     * Whether a user already holds a valid credential from a template that cannot be renewed yet.
      *
      * @param int $templateid
      * @param int $userid
@@ -158,14 +165,15 @@ class ledger {
      */
     public static function has_valid(int $templateid, int $userid): bool {
         global $DB;
+        $renewaldays = (int) $DB->get_field(template_manager::TABLE, 'renewaldays', ['id' => $templateid]);
         return $DB->record_exists_select(
             self::TABLE,
-            'templateid = :templateid AND userid = :userid AND status = :status AND (timeexpires = 0 OR timeexpires > :now)',
+            'templateid = :templateid AND userid = :userid AND status = :status AND (timeexpires = 0 OR timeexpires > :end)',
             [
                 'templateid' => $templateid,
                 'userid' => $userid,
                 'status' => 'active',
-                'now' => \core\di::get(\core\clock::class)->time(),
+                'end' => \core\di::get(\core\clock::class)->time() + $renewaldays * DAYSECS,
             ]
         );
     }
@@ -174,12 +182,12 @@ class ledger {
      * The status as of now.
      *
      * @param \stdClass $issue
-     * @return string active, expired or revoked
+     * @return string active, grace, expired or revoked
      */
     public static function status(\stdClass $issue): string {
         $now = \core\di::get(\core\clock::class)->time();
         if ($issue->status === 'active' && $issue->timeexpires > 0 && $issue->timeexpires <= $now) {
-            return 'expired';
+            return $issue->graceuntil > $now ? 'grace' : 'expired';
         }
         return $issue->status;
     }
@@ -207,10 +215,13 @@ class ledger {
             'status' => 'active',
             'timeissued' => $now,
             'timeexpires' => self::expiry($template, $now),
+            'graceuntil' => self::grace_end($template, $now),
+            'credits' => $template->ceucredits,
             'timerevoked' => 0,
             'filehash' => null,
             'statusindex' => null,
             'pin' => null,
+            'legalhold' => 0,
         ];
         $issue->payload = self::payload($issue, $template, $claims, design_store::of_template($template)->hash);
         $issue->id = $DB->insert_record(self::TABLE, $issue);
@@ -237,6 +248,18 @@ class ledger {
     }
 
     /**
+     * When the grace period after the expiry ends.
+     *
+     * @param \stdClass $template
+     * @param int $issued
+     * @return int 0 if there is none
+     */
+    public static function grace_end(\stdClass $template, int $issued): int {
+        $expires = self::expiry($template, $issued);
+        return $expires && $template->gracedays > 0 ? $expires + $template->gracedays * DAYSECS : 0;
+    }
+
+    /**
      * The frozen data of a credential.
      *
      * @param \stdClass $issue
@@ -251,10 +274,11 @@ class ledger {
         // The order must not show which digest belongs to which detail.
         sort($digests, SORT_STRING);
         return canonical_json::encode([
-            'format' => 2,
+            'format' => 3,
             'code' => $issue->code,
             'issued' => (int) $issue->timeissued,
             'expires' => (int) $issue->timeexpires,
+            'graceuntil' => (int) ($issue->graceuntil ?? 0),
             'issuer' => ['name' => $SITE->fullname, 'url' => $CFG->wwwroot],
             'template' => [
                 'id' => (int) $template->id,

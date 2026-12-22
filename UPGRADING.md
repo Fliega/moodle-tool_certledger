@@ -2,6 +2,20 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.7.0
+
+- New table `tool_certledger_notices`. New columns `gracedays`, `renewaldays` and `resetcourses` (templates), `graceuntil`,
+  `credits`, `legalhold`, `holdnote` and `eraseonrelease` (credentials). Credits of older credentials are copied from their payload.
+- No template has a grace period or renewal after the upgrade. Messages about the expiry start with the next run of the new task
+  `process_lifecycle`, also for credentials issued before. Nobody is told of an expiry more than 30 days ago. To send nothing
+  before the expiry, empty *Messages before expiry* in the settings.
+- The payload has `format` 3 with `graceuntil`. Older credentials stay as they are and have no grace period.
+- `ledger::status()` can return `grace`. The record has to contain `graceuntil`.
+- `ledger::has_valid()` is false as soon as a credential can be renewed, although it is still valid.
+- `ledger::erase()` does nothing at first if the credential is under legal hold. It is erased after the release.
+- New actions in the ledger: `held`, `released` and `coursesreset` (with the course ids, `actorid` 0).
+- Themes that override `my`, `ledger`, `result` or `templates` should add the new parts.
+
 ## 0.6.0
 
 - New tables `tool_certledger_stages`, `tool_certledger_requests`, `tool_certledger_signoffs` and `tool_certledger_external`. No

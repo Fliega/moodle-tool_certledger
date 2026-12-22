@@ -35,7 +35,9 @@ class template_manager {
     public const TABLE = 'tool_certledger_templates';
 
     /** @var string[] What a user can edit */
-    private const FIELDS = ['name', 'description', 'ceucredits', 'validitydays'];
+    private const FIELDS = [
+        'name', 'description', 'ceucredits', 'validitydays', 'gracedays', 'renewaldays', 'resetcourses',
+    ];
 
     /**
      * Saves a template. Credentials already issued keep the version they were issued with.
@@ -129,14 +131,15 @@ class template_manager {
     /**
      * Names of the templates in use, for a menu.
      *
+     * @param bool $archived With archived ones
      * @return string[] By id
      */
-    public static function menu(): array {
+    public static function menu(bool $archived = false): array {
         global $DB;
         $options = ['context' => \core\context\system::instance()];
         return array_map(
             fn(string $name): string => format_string($name, true, $options),
-            $DB->get_records_menu(self::TABLE, ['archived' => 0], 'name, id', 'id, name')
+            $DB->get_records_menu(self::TABLE, $archived ? null : ['archived' => 0], 'name, id', 'id, name')
         );
     }
 }

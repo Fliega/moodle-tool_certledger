@@ -37,6 +37,8 @@
                 "verifyurl": "#",
                 "documenturl": "#",
                 "printurl": "#",
+                "held": true,
+                "holdurl": "#",
                 "revokeurl": "#"
             }
         ],
@@ -66,7 +68,10 @@
                 </td>
                 <td>{{issued}}</td>
                 <td>{{expires}}</td>
-                <td><span class="badge {{status.class}}">{{status.label}}</span></td>
+                <td>
+                    <span class="badge {{status.class}}">{{status.label}}</span>
+                    {{#held}}<span class="badge bg-secondary text-dark">{{#str}} legalhold, tool_certledger {{/str}}</span>{{/held}}
+                </td>
                 <td>
                     <a class="btn btn-sm btn-secondary" href="{{verifyurl}}">{{#str}} check, tool_certledger {{/str}}</a>
                     {{#documenturl}}
@@ -78,6 +83,12 @@
                     {{#approvalurl}}
                     <a class="btn btn-sm btn-secondary" href="{{approvalurl}}">{{#str}} approval, tool_certledger {{/str}}</a>
                     {{/approvalurl}}
+                    {{#holdurl}}
+                    <a class="btn btn-sm btn-secondary" href="{{holdurl}}">
+                        {{#held}}{{#str}} releasehold, tool_certledger {{/str}}{{/held}}
+                        {{^held}}{{#str}} sethold, tool_certledger {{/str}}{{/held}}
+                    </a>
+                    {{/holdurl}}
                     {{#revokeurl}}
                     <a class="btn btn-sm btn-secondary" href="{{revokeurl}}">{{#str}} revoke, tool_certledger {{/str}}</a>
                     {{/revokeurl}}

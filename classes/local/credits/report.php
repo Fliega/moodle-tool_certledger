@@ -1,0 +1,109 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_certledger\local\credits;
+
+use tool_certledger\local\ledger;
+use tool_certledger\local\verifier;
+
+/**
+ * List of the credentials issued in a year, for regulators and professional bodies.
+ *
+ * @package    tool_certledger
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class report {
+    /** @var string Dates that every program can read and sort */
+    private const DATE = '%Y-%m-%d';
+
+    /**
+     * Headings of the columns.
+     *
+     * @return string[]
+     */
+    public static function columns(): array {
+        return [
+            'recipient' => get_string('recipient', 'tool_certledger'),
+            'idnumber' => get_string('idnumber'),
+            'credential' => get_string('credential', 'tool_certledger'),
+            'credits' => get_string('ceucredits', 'tool_certledger'),
+            'issued' => get_string('issuedon', 'tool_certledger'),
+            'expires' => get_string('expireson', 'tool_certledger'),
+            'status' => get_string('status'),
+            'revoked' => get_string('revokedon', 'tool_certledger'),
+            'code' => get_string('code', 'tool_certledger'),
+        ];
+    }
+
+    /**
+     * The credentials, one at a time. Revoked and erased ones are part of it, as the list has to be complete.
+     *
+     * @param credit_year $year
+     * @param int $templateid 0 for all
+     * @return \Generator
+     */
+    public static function rows(credit_year $year, int $templateid = 0): \Generator {
+        global $DB;
+        $sql = "SELECT i.*, u.idnumber
+                  FROM {tool_certledger_issues} i
+             LEFT JOIN {user} u ON u.id = i.userid
+                 WHERE i.timeissued >= :start AND i.timeissued < :end" . ($templateid ? ' AND i.templateid = :templateid' : '') . "
+              ORDER BY i.timeissued, i.id";
+        $params = ['start' => $year->start(), 'end' => $year->end()] + ($templateid ? ['templateid' => $templateid] : []);
+        $issues = $DB->get_recordset_sql($sql, $params);
+        foreach ($issues as $issue) {
+            yield self::row($issue);
+        }
+        $issues->close();
+    }
+
+    /**
+     * One credential, with name and credits as they were on the day of issue.
+     *
+     * @param \stdClass $issue
+     * @return string[]
+     */
+    private static function row(\stdClass $issue): array {
+        $payload = json_decode($issue->payload);
+        $status = verifier::is_intact($issue) ? ledger::status($issue) : 'damaged';
+        $claims = verifier::claims((int) $issue->id);
+        return [
+            'recipient' => $claims['recipientname'] ?? get_string('erased', 'tool_certledger'),
+            'idnumber' => (string) $issue->idnumber,
+            'credential' => format_string($payload->template->name ?? '', true, ['escape' => false]),
+            'credits' => $payload->template->credits ?? '',
+            'issued' => self::date((int) $issue->timeissued),
+            'expires' => self::date((int) $issue->timeexpires),
+            'status' => get_string("status:{$status}", 'tool_certledger'),
+            'revoked' => self::date((int) $issue->timerevoked),
+            'code' => $issue->code,
+        ];
+    }
+
+    /**
+     * A date in the time zone of the site, so that the list does not depend on who makes it.
+     *
+     * @param int $time
+     * @return string Empty for 0
+     */
+    private static function date(int $time): string {
+        return $time ? userdate($time, self::DATE, \core_date::get_server_timezone(), false) : '';
+    }
+}

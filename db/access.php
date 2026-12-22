@@ -46,6 +46,12 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [],
     ],
+    'tool/certledger:legalhold' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
     'tool/certledger:managetemplates' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',

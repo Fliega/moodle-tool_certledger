@@ -60,6 +60,9 @@ final class verifier_test extends \advanced_testcase {
             'code' => ['code', '00000000000000000000000000000000'],
             'status' => ['status', 'revoked'],
             'document' => ['filehash', 'abc'],
+            'grace period' => ['graceuntil', 4000000000],
+            'credits' => ['credits', 500],
+            'legal hold' => ['legalhold', 1],
         ];
     }
 

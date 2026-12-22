@@ -100,6 +100,28 @@ final class ledger_test extends \advanced_testcase {
     }
 
     /**
+     * The grace period is frozen like the expiry, and renewal follows the template.
+     */
+    public function test_grace_and_renewal(): void {
+        $clock = $this->mock_clock_with_frozen();
+        $templateid = $this->generator->create_template(['validitydays' => 100, 'gracedays' => 10, 'renewaldays' => 20]);
+        $issue = $this->generator->create_credential(['templateid' => $templateid]);
+        $this->assertSame($clock->time() + 110 * DAYSECS, json_decode($issue->payload)->graceuntil);
+        $clock->bump(80 * DAYSECS - 1);
+        $this->assertTrue(ledger::has_valid($templateid, (int) $issue->userid));
+        $clock->bump(1);
+        $this->assertFalse(ledger::has_valid($templateid, (int) $issue->userid));
+        ledger::issue($templateid, (int) $issue->userid);
+        $this->assertTrue(ledger::has_valid($templateid, (int) $issue->userid));
+
+        $clock->bump(20 * DAYSECS);
+        $this->assertSame('grace', ledger::status($issue));
+        $clock->bump(10 * DAYSECS);
+        $this->assertSame('expired', ledger::status($issue));
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
      * Nothing can be issued from an archived template, and nothing is left behind.
      */
     public function test_issue_archived(): void {

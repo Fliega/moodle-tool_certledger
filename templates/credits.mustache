@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/credits
+
+    Credits of learners in a year.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "years": [
+            {
+                "value": 2026,
+                "label": "2026",
+                "selected": true
+            }
+        ],
+        "templates": [
+            {
+                "value": 0,
+                "label": "All templates",
+                "selected": true
+            }
+        ],
+        "hasusers": true,
+        "users": [
+            {
+                "name": "Ada Lovelace",
+                "amount": 2,
+                "credits": "3"
+            }
+        ],
+        "paging": "",
+        "download": ""
+    }
+}}
+<p>{{#str}} creditsintro, tool_certledger {{/str}}</p>
+<form method="get" action="{{actionurl}}" class="d-flex flex-wrap align-items-end mb-3">
+    <div class="me-2 mb-2">
+        <label for="certledger-year">{{#str}} year {{/str}}</label>
+        <select class="form-select custom-select" id="certledger-year" name="year">
+            {{#years}}
+            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/years}}
+        </select>
+    </div>
+    <div class="me-2 mb-2">
+        <label for="certledger-template">{{#str}} template, tool_certledger {{/str}}</label>
+        <select class="form-select custom-select" id="certledger-template" name="templateid">
+            {{#templates}}
+            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/templates}}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-secondary mb-2">{{#str}} show {{/str}}</button>
+</form>
+{{#hasusers}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} recipient, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} credentialcount, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} ceucredits, tool_certledger {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#users}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td>{{amount}}</td>
+                <td>{{credits}}</td>
+            </tr>
+            {{/users}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/hasusers}}
+{{^hasusers}}
+<p>{{#str}} nocredits, tool_certledger {{/str}}</p>
+{{/hasusers}}
+<p>{{#str}} exporthint, tool_certledger {{/str}}</p>
+{{{download}}}

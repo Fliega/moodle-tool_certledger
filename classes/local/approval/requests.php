@@ -139,7 +139,8 @@ class requests {
     }
 
     /**
-     * Deletes the personal details of a request. If it was waiting, it ends.
+     * Deletes the personal details of a request. If it was waiting, it ends. If its credential is under legal hold, the details
+     * are deleted together with those of the credential.
      *
      * @param int $requestid
      */
@@ -147,7 +148,8 @@ class requests {
         global $DB;
         chain::exclusive(function () use ($requestid, $DB): void {
             $request = $DB->get_record(self::TABLE, ['id' => $requestid], '*', MUST_EXIST);
-            if ($request->claims === null) {
+            $held = $request->issueid && $DB->record_exists(ledger::TABLE, ['id' => $request->issueid, 'legalhold' => 1]);
+            if ($request->claims === null || $held) {
                 return;
             }
             if ($request->status === 'pending') {

@@ -28,6 +28,7 @@ use core_privacy\local\request\writer;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
 use tool_certledger\local\ledger;
+use tool_certledger\local\lifecycle\notices;
 use tool_certledger\local\pin;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
@@ -55,7 +56,9 @@ class provider implements
             'tool_certledger_issues' => [
                 'userid', 'code', 'status', 'payload', 'timeissued', 'timeexpires', 'timerevoked',
                 'revocationreason', 'revocationnote', 'filehash', 'statusindex', 'pin', 'pinfailures', 'pinpauseduntil',
+                'graceuntil', 'credits', 'legalhold', 'holdnote', 'eraseonrelease',
             ],
+            'tool_certledger_notices' => ['kind', 'timecreated'],
             'tool_certledger_claims' => ['name', 'disclosure'],
             'tool_certledger_log' => ['actorid', 'action', 'timecreated'],
             'tool_certledger_requests' => [
@@ -140,6 +143,7 @@ class provider implements
         $root = get_string('pluginname', 'tool_certledger');
 
         foreach ($DB->get_records(ledger::TABLE, ['userid' => $userid], 'id') as $issue) {
+            $notices = $DB->get_records(notices::TABLE, ['issueid' => $issue->id], 'id');
             $data = (object) [
                 'code' => $issue->code,
                 'status' => ledger::status($issue),
@@ -147,6 +151,15 @@ class provider implements
                 'details' => verifier::claims((int) $issue->id),
                 'timeissued' => transform::datetime($issue->timeissued),
                 'timeexpires' => $issue->timeexpires ? transform::datetime($issue->timeexpires) : null,
+                'graceuntil' => $issue->graceuntil ? transform::datetime($issue->graceuntil) : null,
+                'credits' => $issue->credits,
+                'legalhold' => transform::yesno($issue->legalhold),
+                'holdnote' => $issue->holdnote,
+                'eraseonrelease' => transform::yesno($issue->eraseonrelease),
+                'notices' => array_values(array_map(fn(\stdClass $notice): array => [
+                    'kind' => $notice->kind,
+                    'timecreated' => transform::datetime($notice->timecreated),
+                ], $notices)),
                 'timerevoked' => $issue->timerevoked ? transform::datetime($issue->timerevoked) : null,
                 'revocationreason' => $issue->revocationreason,
                 'revocationnote' => $issue->revocationnote,
@@ -277,7 +290,8 @@ class provider implements
     /**
      * Erases credentials and requests, and deletes external credentials.
      *
-     * Entries of the chain stay, they contain no more than the id of the person who acted.
+     * Entries of the chain stay, they contain no more than the id of the person who acted. What is under legal hold is erased
+     * after the release.
      *
      * @param string $select
      * @param array $params

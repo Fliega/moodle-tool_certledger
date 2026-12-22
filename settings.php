@@ -68,6 +68,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:reviewexternal'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_credits',
+    new lang_string('credits', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/credits.php'),
+    'tool/certledger:viewledger'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_keys',
     new lang_string('keys', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/keys.php'),
@@ -98,6 +104,24 @@ if ($hassiteconfig) {
         new lang_string('linkedin', 'tool_certledger'),
         new lang_string('linkedin_desc', 'tool_certledger'),
         1
+    ));
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/expirynotices',
+        new lang_string('expirynotices', 'tool_certledger'),
+        new lang_string('expirynotices_desc', 'tool_certledger'),
+        '60, 30, 7',
+        '/^\s*(\d{1,4}(\s*,\s*\d{1,4})*)?\s*$/'
+    ));
+    $months = [];
+    foreach (range(1, 12) as $month) {
+        $months[$month] = userdate(gmmktime(12, 0, 0, $month, 15, 2026), '%B', 0);
+    }
+    $settings->add(new admin_setting_configselect(
+        'tool_certledger/yearstart',
+        new lang_string('yearstart', 'tool_certledger'),
+        new lang_string('yearstart_desc', 'tool_certledger'),
+        1,
+        $months
     ));
     $settings->add(new admin_setting_configselect(
         'tool_certledger/renderer',

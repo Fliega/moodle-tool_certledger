@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+- Messages to holders 60, 30 and 7 days before a credential expires (can be changed), when it expires, and at the end of a grace
+  period.
+- A template can have a grace period, in which a credential is shown as *In grace period* instead of *Expired*.
+- Renewal: a template can allow a new credential some days before the old one expires. If switched on, the learner's results in the
+  courses are deleted at that time, so that the courses can be completed again.
+- *Credits by year* for staff, with a list of all credentials of a year to download for regulators. Learners see their own credits
+  under *My credentials*. The year can start in any month.
+- Legal hold: the data of a credential are not erased until the hold has ended.
+- New capability `legalhold`.
+
 ## 0.6.0
 
 - Approval in stages: a template can name roles that have to approve, one after the other, before a credential is issued. This

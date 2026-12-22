@@ -22,6 +22,12 @@
     Example context (json):
     {
         "hascredentials": true,
+        "years": [
+            {
+                "label": "2026",
+                "credits": "1.5"
+            }
+        ],
         "pinurl": "#",
         "credentialurl": "#",
         "sesskey": "abc",
@@ -37,6 +43,7 @@
                 "description": "Knows how to use an extinguisher.",
                 "issued": "22 December 2026",
                 "expires": "Never",
+                "graceuntil": null,
                 "credits": "1.5",
                 "reason": null,
                 "verifyurl": "https://example.com/verify",
@@ -94,6 +101,10 @@
             <dd class="col-sm-8">{{issued}}</dd>
             <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{expires}}</dd>
+            {{#graceuntil}}
+            <dt class="col-sm-4">{{#str}} graceuntil, tool_certledger {{/str}}</dt>
+            <dd class="col-sm-8">{{graceuntil}}</dd>
+            {{/graceuntil}}
             {{#credits}}
             <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
             <dd class="col-sm-8">{{credits}}</dd>
@@ -179,6 +190,14 @@
 {{^hascredentials}}
 <p>{{#str}} nocredentials, tool_certledger {{/str}}</p>
 {{/hascredentials}}
+{{#years.0}}
+<h2 class="h4">{{#str}} creditsbyyear, tool_certledger {{/str}}</h2>
+<ul class="list-unstyled" id="certledger-years">
+    {{#years}}
+    <li>{{label}}: {{credits}}</li>
+    {{/years}}
+</ul>
+{{/years.0}}
 {{#requests.0}}
 <h2 class="h4">{{#str}} myrequests, tool_certledger {{/str}}</h2>
 <ul class="list-unstyled" id="certledger-requests">

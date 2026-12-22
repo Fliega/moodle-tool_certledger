@@ -25,9 +25,12 @@ It needs no other services.
 - **Signed PDF files** (PAdES) with a certificate of your organisation and a time stamp, if you set them up.
 - **Check of PDF files:** anyone can upload a file and see whether it is the one that was issued.
 - **Print files** with bleed and crop marks.
-- **Public check:** anyone with the code sees whether a credential is valid, expired or revoked. No login needed.
+- **Public check:** anyone with the code sees whether a credential is valid, in its grace period, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
 - **Name on request:** the public page can ask for a PIN before it shows the name.
+- **Expiry and renewal:** messages before the expiry, grace period, and courses that are reset so that they can be completed again.
+- **Credits by year** for each learner, and a list of all credentials of a year for regulators.
+- **Legal hold** for credentials whose data must not be erased.
 - **Revocation** with a public reason and an internal note.
 - **Tamper-evident ledger:** every action contains the hash of the one before it.
 - **Erasure:** names are stored apart from the ledger. They can be deleted, and the credential can still be checked.
@@ -39,7 +42,7 @@ credential to a user. The page that opens is the public one; its address can be 
 
 **Automatically:** choose the courses in the template. Whoever completes all of them gets the credential the next time cron
 runs. People who had already completed all of them before the courses were chosen get nothing; use a file for them. After a
-revocation or expiry, all courses have to be completed again for a new credential.
+revocation or expiry, all courses have to be completed again for a new credential. See *Expiry and renewal*.
 
 **From a file:** *Issue from a file* takes a CSV file whose first line names the columns. One of them has to be `username`,
 `email` or `idnumber`. The columns `proctoringreference` and `proctoringhash` are optional. A preview shows which rows cannot be used before anything is issued. A file has at most 5000 people.
@@ -68,6 +71,56 @@ about, and people with these roles have to approve it in this order. The last ap
 - Each decision is in the ledger with the user id of the approver. The internal note is not, so that it can be erased.
 
 After a refusal, courses have to be completed again before another request is made automatically.
+
+## Expiry and renewal
+
+Holders get a message 60, 30 and 7 days before a credential expires, and when it has expired. The days can be changed in the
+settings. The messages are sent once a day by the task *Messages on expiry, and renewal of credentials*. The status itself does not
+depend on cron.
+
+Under *Expiry and renewal*, a template has three more fields:
+
+- **Grace period:** for some days after the expiry, the credential is shown as *In grace period*. Like the expiry, this is fixed on
+  the day of issue. Signed files contain only the expiry.
+- **Renewal before expiry:** from then on, a new credential can be issued in any of the usual ways while the old one is still valid.
+  The new one is valid from its day of issue; the old one stays as it is.
+- **Reset courses for renewal:** off by default, because it **deletes data of the learner** when renewal begins.
+
+Moodle lets a learner complete a course only once. With the reset, the learner can do so again:
+
+| Deleted, for this learner only | Kept |
+| --- | --- |
+| Attempts, submissions and answers in activities that count towards completion or have a grade | Contributions to forums, glossaries, databases, wikis, workshops and chats |
+| All grades in the course (the grade history stays) | Enrolment and groups |
+| Completion of the activities and of the course | Exceptions such as more time in a quiz |
+
+- This uses the way in which each activity deletes data for privacy requests. Activities without that keep their data.
+- A post in a forum counts again at once if completion depends on the number of posts. The same goes for conditions such as a date
+  that has passed. Do not let the completion of the course depend on these alone.
+- It also affects other templates with the same courses. If a course was already reset since a credential was issued, it is not
+  reset again for that one.
+- Nothing is deleted while a new credential waits for approval, or while any credential of the learner is under legal hold.
+- Learners get a message in advance only if one of the messages before the expiry is sent earlier than renewal begins.
+
+## Credits by year
+
+*Credits by year* adds up the credits of all learners. They count in the year of issue, also after the expiry, but not after a
+revocation. Learners see their own credits under *My credentials*. If your professional body has another year, choose its first month in
+the settings. Credentials from other issuers do not count, as they have no credits.
+
+The download has one line for each credential issued in the year, including expired, revoked and erased ones: name on the day of
+issue, ID number, credential, credits, dates, status and code. Records that do not match the ledger are marked. Each download is in the
+logs of Moodle. The formats are those of the site, such as CSV and Excel.
+
+## Legal hold
+
+If data must be kept, for example because of a dispute, choose *Place legal hold* in the list of credentials. Until it ends:
+
+- privacy requests do not erase the credential, its PDF file and the approval behind it. This is made up for when the hold ends;
+- no course of this person is reset for a renewal.
+
+It does not stop other parts of Moodle from deleting data, such as the deletion of a course or a privacy request that also covers
+quiz attempts. A credential under legal hold can be revoked. Beginning and end are in the ledger; the internal note is not.
 
 ## Credentials from other issuers
 
@@ -206,7 +259,8 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 | `tool/certledger:managetemplates` | Manager | Create, change and archive templates |
 | `tool/certledger:issue` | Manager | Issue credentials |
 | `tool/certledger:revoke` | Manager | Revoke credentials (also needs `viewledger`) |
-| `tool/certledger:viewledger` | Manager | See all credentials |
+| `tool/certledger:viewledger` | Manager | See all credentials and credits, download the list of a year |
+| `tool/certledger:legalhold` | Manager | Place credentials under legal hold and end it (also needs `viewledger`) |
 | `tool/certledger:approve` | Teacher, non-editing teacher, manager | Approve credentials, if the template names a role of the person |
 | `tool/certledger:addexternal` | Every user | Add own credentials from other issuers |
 | `tool/certledger:reviewexternal` | Manager | See and review credentials from other issuers |
@@ -217,7 +271,7 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 The plugin stores the name and user id of each recipient, the PDF file with the name, and who issued, revoked or erased a
 credential. It also stores requests with the decisions and notes of approvers, references to proctoring sessions, and the details and
 files of external credentials. Erasure deletes name, user id, PIN and PDF file of the recipient, the notes and references, and all
-external credentials. Signed files that the recipient has downloaded are
+external credentials. Under legal hold, this waits until the hold has ended. Signed files that the recipient has downloaded are
 out of reach. The log keeps the user ids of the staff who acted, because its entries cannot change.
 
 The verification page shows the name of the recipient to anyone who has the code. This can be turned off or tied to a PIN in the

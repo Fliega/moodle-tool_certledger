@@ -11,6 +11,9 @@
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="ceucredits" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Continuing education credits"/>
         <FIELD NAME="validitydays" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: never expires"/>
+        <FIELD NAME="gracedays" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Grace period after the expiry"/>
+        <FIELD NAME="renewaldays" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How long before the expiry a new credential can be issued"/>
+        <FIELD NAME="resetcourses" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Delete the results in the courses when renewal begins"/>
         <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Goes up with every change"/>
         <FIELD NAME="designid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: default design"/>
         <FIELD NAME="archived" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -67,6 +70,11 @@
         <FIELD NAME="pin" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Encrypted; shows the name on the public page"/>
         <FIELD NAME="pinfailures" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Wrong attempts in a row"/>
         <FIELD NAME="pinpauseduntil" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="graceuntil" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: no grace period"/>
+        <FIELD NAME="credits" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="As in the payload, to add them up"/>
+        <FIELD NAME="legalhold" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1: must not be erased"/>
+        <FIELD NAME="holdnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Internal note on the legal hold"/>
+        <FIELD NAME="eraseonrelease" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1: erasure was asked for during the legal hold"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -76,6 +84,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="timeissued" UNIQUE="false" FIELDS="timeissued"/>
+        <INDEX NAME="timeexpires" UNIQUE="false" FIELDS="timeexpires"/>
         <INDEX NAME="filehash" UNIQUE="false" FIELDS="filehash"/>
         <INDEX NAME="statusindex" UNIQUE="false" FIELDS="statusindex"/>
       </INDEXES>
@@ -91,6 +100,21 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="issueid" TYPE="foreign" FIELDS="issueid" REFTABLE="tool_certledger_issues" REFFIELDS="id"/>
       </KEYS>
+    </TABLE>
+    <TABLE NAME="tool_certledger_notices" COMMENT="What was already done around the expiry of a credential">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="expiry with the number of days, grace, expired, renewal or reset"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="issueid" TYPE="foreign" FIELDS="issueid" REFTABLE="tool_certledger_issues" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="issuekind" UNIQUE="true" FIELDS="issueid, kind"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="tool_certledger_log" COMMENT="Hash chain of all actions; entries are never changed">
       <FIELDS>

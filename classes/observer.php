@@ -60,13 +60,10 @@ class observer {
             $document->set_custom_data(['issueid' => (int) $event->objectid]);
             \core\task\manager::queue_adhoc_task($document);
         }
-        $task = new notify_recipient();
-        $task->set_userid((int) $event->relateduserid);
-        $task->set_custom_data([
-            'issueid' => (int) $event->objectid,
-            'action' => $event instanceof event\credential_issued ? 'issued' : 'revoked',
-        ]);
-        \core\task\manager::queue_adhoc_task($task);
+        notify_recipient::queue(
+            (object) ['id' => $event->objectid, 'userid' => $event->relateduserid],
+            $event instanceof event\credential_issued ? 'issued' : 'revoked'
+        );
     }
 
     /**

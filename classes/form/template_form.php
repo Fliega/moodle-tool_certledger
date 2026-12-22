@@ -67,7 +67,24 @@ class template_form extends \moodleform {
         $mform->addHelpButton('courses', 'courses', 'tool_certledger');
 
         $this->add_stages();
+        $this->add_lifecycle();
         $this->add_action_buttons();
+    }
+
+    /**
+     * Fields for expiry and renewal. They are folded away, as most templates do not need them.
+     */
+    private function add_lifecycle(): void {
+        $mform = $this->_form;
+        $mform->addElement('header', 'lifecycle', get_string('lifecycle', 'tool_certledger'));
+        foreach (['gracedays', 'renewaldays'] as $field) {
+            $mform->addElement('text', $field, get_string($field, 'tool_certledger'), ['size' => 6]);
+            $mform->setType($field, PARAM_INT);
+            $mform->setDefault($field, 0);
+            $mform->addHelpButton($field, $field, 'tool_certledger');
+        }
+        $mform->addElement('advcheckbox', 'resetcourses', get_string('resetcourses', 'tool_certledger'));
+        $mform->addHelpButton('resetcourses', 'resetcourses', 'tool_certledger');
     }
 
     /**
@@ -106,6 +123,29 @@ class template_form extends \moodleform {
         }
         if (!array_filter($data['stages'] ?? []) && !empty($data['id']) && requests::count_waiting((int) $data['id'])) {
             $errors['stages[0]'] = get_string('error:stagesneeded', 'tool_certledger');
+        }
+        return $errors + self::check_lifecycle($data);
+    }
+
+    /**
+     * Checks the fields for expiry and renewal.
+     *
+     * @param array $data
+     * @return string[] Errors by field
+     */
+    private static function check_lifecycle(array $data): array {
+        $errors = [];
+        if ($data['gracedays'] !== min(3650, max(0, $data['gracedays']))) {
+            $errors['gracedays'] = get_string('error:gracedays', 'tool_certledger');
+        } else if ($data['gracedays'] && !$data['validitydays']) {
+            $errors['gracedays'] = get_string('error:neverexpires', 'tool_certledger');
+        }
+        if ($data['renewaldays'] < 0 || ($data['renewaldays'] && $data['renewaldays'] >= $data['validitydays'])) {
+            $errors['renewaldays'] = get_string('error:renewaldays', 'tool_certledger');
+        }
+        if ($data['resetcourses'] && (!$data['validitydays'] || empty($data['courses']))) {
+            $problem = $data['validitydays'] ? 'error:nocourses' : 'error:neverexpires';
+            $errors['resetcourses'] = get_string($problem, 'tool_certledger');
         }
         return $errors;
     }

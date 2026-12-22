@@ -24,6 +24,7 @@ use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\document;
+use tool_certledger\local\lifecycle\hold;
 use tool_certledger\local\vault;
 use tool_certledger\local\verifier;
 
@@ -117,6 +118,27 @@ final class provider_test extends provider_testcase {
         $this->assertFalse($DB->record_exists_select(requests::SIGNOFFS, 'note IS NOT NULL'));
         $this->assertNull(vault::file((int) $external->id));
         $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
+     * Under legal hold, data are exported but not erased until the release.
+     */
+    public function test_legal_hold(): void {
+        [, $user, $issue] = $this->create_data();
+        hold::set($issue->id, 'Case 17');
+        $context = \core\context\system::instance();
+        $userlist = new approved_userlist($context, 'tool_certledger', [$user->id]);
+        provider::delete_data_for_users($userlist);
+        $this->assertNotSame([], verifier::claims($issue->id));
+
+        $root = get_string('pluginname', 'tool_certledger');
+        $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
+        $data = writer::with_context($context)->get_data([$root, get_string('ledger', 'tool_certledger'), $issue->id]);
+        $this->assertSame('Case 17', $data->holdnote);
+
+        hold::release($issue->id);
+        $this->assertSame([], verifier::claims($issue->id));
+        $this->assertEmpty(provider::get_contexts_for_userid((int) $user->id)->get_contextids());
     }
 
     /**

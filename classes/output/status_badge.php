@@ -30,6 +30,7 @@ class status_badge {
     /** @var string[] Classes that work in Bootstrap 4 (Moodle 4.5) and 5 */
     private const CLASSES = [
         'active' => 'bg-success text-white',
+        'grace' => 'bg-warning text-dark',
         'expired' => 'bg-warning text-dark',
         'revoked' => 'bg-danger text-white',
         'pending' => 'bg-secondary text-dark',
