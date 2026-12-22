@@ -7,7 +7,7 @@
 A Moodle admin tool that issues credentials, lets anyone check them, and notices when a record was changed behind its back.
 It needs no other services.
 
-**Early version (alpha):** PDF files are not signed yet.
+**Early version (alpha):** for testing only.
 
 ## What it does
 
@@ -19,6 +19,8 @@ It needs no other services.
 - **Frozen records:** a credential keeps the template and its design as they were on the day of issue.
 - **PDF files** in A4, Letter or card size (CR80), designed in the browser, with a QR code that leads to the public check. The
   SHA-256 of each file is in the ledger.
+- **Signed PDF files** (PAdES) with a certificate of your organisation and a time stamp, if you set them up.
+- **Check of PDF files:** anyone can upload a file and see whether it is the one that was issued.
 - **Print files** with bleed and crop marks.
 - **Public check:** anyone with the code sees whether a credential is valid, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
@@ -67,6 +69,44 @@ Chromium (or Google Chrome) or WeasyPrint together with the fonts, and choose th
 - Chromium runs with its sandbox, which some containers do not allow. Then use WeasyPrint.
 - If the program fails, no file is made and cron tries again. The plugin does not switch to TCPDF, because a file is final.
 - Print files made this way have crop marks, but no TrimBox and BleedBox.
+
+## Signature of PDF files
+
+With a certificate, programs such as Adobe Acrobat show who issued a PDF file and warn about changes. Choose the way under *Settings*;
+*Signing keys* shows the state of the certificate and has a button to test it. Files made from then on are signed.
+
+- **.p12 file:** key, certificate and the certificates of the authorities above in one file, RSA or elliptic curve. Keep it outside of
+  the web folder. Its password is stored encrypted. OpenSSL 3 cannot open some old files; export them again with AES.
+- **Program:** for a key in an HSM or a cloud service. The program gets data on its input and writes the signature to its output:
+  SHA-256 with RSA (PKCS #1 v1.5) or with ECDSA (DER). It gets no arguments and has 30 seconds. For example:
+
+  ```
+  #!/bin/sh
+  exec pkcs11-tool --module /usr/lib/hsm.so --pin env:HSM_PIN --id 01 --sign --mechanism SHA256-RSA-PKCS
+  ```
+
+- **Time stamp:** a service as in RFC 3161 confirms when a file was signed, so the signature can still be checked after the
+  certificate has expired. The service gets only a hash.
+
+The signature follows PAdES, level B-B, or B-T with a time stamp. It certifies the document, which means that no changes are allowed. If
+key, certificate or time stamp do not work, no file is made and cron tries again. Renew the certificate in time.
+
+Whether Acrobat trusts the certificate depends on who issued it; only certificates from the *Adobe Approved Trust List* are trusted
+everywhere. Previews and print files are not signed.
+
+## Checking a PDF file
+
+`/admin/tool/certledger/scan.php` compares a file (up to 20 MB) with the ledger. It is open to everyone if public verification is on.
+Files are not stored.
+
+| Result | Meaning |
+| --- | --- |
+| Exactly the file that was issued | Its SHA-256 is in the ledger. The page also shows whether the credential is still valid |
+| Not the file that was issued | It starts with an issued file, but something was added |
+| Not issued here, or changed | There is no such file in the ledger. This includes scans, printouts and files saved again |
+
+For signatures, the page shows whether the signed part was changed, and whether this site has used the certificate. It does not check
+whether other certificates, or the authority of a time stamp, deserve trust. It cannot check RSA-PSS or signatures with SHA-1.
 
 ## Signed files
 
@@ -141,6 +181,8 @@ out of reach. The log keeps the user ids of the staff who acted, because its ent
 
 The verification page shows the name of the recipient to anyone who has the code. This can be turned off or tied to a PIN in the
 settings, and public verification can be turned off.
+
+The authority for time stamps, if there is one, gets a hash of the signature. PDF files that someone checks are not stored.
 
 The LinkedIn button sends name, dates and code of a credential to LinkedIn, but only when the learner opens it. It can be turned
 off in the settings.

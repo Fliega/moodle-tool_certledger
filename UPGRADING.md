@@ -2,6 +2,14 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.5.0
+
+- No changes to the database. PDF files are not signed until this is chosen in the settings. Files that exist already do not change.
+- New action `certificate` in the ledger, with `issueid` 0 and the SHA-256 of a certificate when it is used for the first time. The
+  entry `document` can have `certificate` and `timestamp`.
+- The template `verify` uses the new template `result`. Themes that override `verify` should do the same.
+- `verify_page` gets the details from the new class `credential_result`.
+
 ## 0.4.0
 
 - New table `tool_certledger_keys`, new columns `statusindex`, `pin`, `pinfailures` and `pinpauseduntil` (credentials).

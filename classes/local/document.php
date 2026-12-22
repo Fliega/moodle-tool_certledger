@@ -19,6 +19,9 @@ declare(strict_types=1);
 namespace tool_certledger\local;
 
 use tool_certledger\event\document_created;
+use tool_certledger\local\pades\pdf_signer;
+use tool_certledger\local\pades\signed_pdf;
+use tool_certledger\local\pades\site_certificates;
 use tool_certledger\local\pdf\layout;
 use tool_certledger\local\pdf\renderer;
 
@@ -69,10 +72,10 @@ class document {
         global $DB;
         $issue = self::usable($issueid);
         if (!$issue->filehash) {
-            // This can take seconds, so the ledger is not locked in the meantime.
+            // Drawing, signing and the time stamp can take seconds, so the ledger is not locked in the meantime.
             $payload = json_decode($issue->payload);
             $record = design_store::of_payload($payload);
-            $pdf = self::render($record, $payload, self::recipient($issue), false);
+            $pdf = pdf_signer::apply(self::render($record, $payload, self::recipient($issue), false));
             self::store($issueid, $pdf, $record->hash);
             $issue = $DB->get_record(ledger::TABLE, ['id' => $issueid], '*', MUST_EXIST);
         }
@@ -174,17 +177,17 @@ class document {
      * Stores the file and adds it to the chain, unless another process was faster or the credential was erased or revoked.
      *
      * @param int $issueid
-     * @param string $pdf
+     * @param signed_pdf $pdf
      * @param string $designhash
      */
-    private static function store(int $issueid, string $pdf, string $designhash): void {
+    private static function store(int $issueid, signed_pdf $pdf, string $designhash): void {
         $created = chain::exclusive(function () use ($issueid, $pdf, $designhash): ?\stdClass {
             global $DB;
             $issue = self::usable($issueid);
             if ($issue->filehash) {
                 return null;
             }
-            $issue->filehash = hash('sha256', $pdf);
+            $issue->filehash = hash('sha256', $pdf->content);
             get_file_storage()->create_file_from_string([
                 'contextid' => \core\context\system::instance()->id,
                 'component' => 'tool_certledger',
@@ -192,10 +195,14 @@ class document {
                 'itemid' => $issueid,
                 'filepath' => '/',
                 'filename' => 'credential.pdf',
-            ], $pdf);
+            ], $pdf->content);
             $DB->update_record(ledger::TABLE, (object) ['id' => $issueid, 'filehash' => $issue->filehash]);
             // Entries stay after erasure, so this one must not name the recipient who happened to open the file first.
-            chain::append($issueid, 'document', ['sha256' => $issue->filehash, 'design' => $designhash], 0);
+            if ($pdf->certificate) {
+                site_certificates::record($pdf->certificate);
+            }
+            $details = ['sha256' => $issue->filehash, 'design' => $designhash] + $pdf->details();
+            chain::append($issueid, 'document', $details, 0);
             return $issue;
         });
         if ($created) {

@@ -35,6 +35,15 @@ if ($action === 'replace' && confirm_sesskey()) {
     \tool_certledger\local\signing\key_store::replace();
     redirect($url, get_string('keyscreated', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
+if ($action === 'testpdf' && confirm_sesskey()) {
+    try {
+        \tool_certledger\local\pades\pdf_signer::test();
+    } catch (\tool_certledger\local\pades\signature_exception $e) {
+        $message = get_string('pdfproblem', 'tool_certledger') . ' ' . s($e->debuginfo);
+        redirect($url, $message, null, \core\output\notification::NOTIFY_ERROR);
+    }
+    redirect($url, get_string('testsignaturedone', 'tool_certledger'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
 if ($action === 'withdraw') {
     $id = required_param('id', PARAM_INT);
     if (optional_param('confirm', false, PARAM_BOOL) && confirm_sesskey()) {

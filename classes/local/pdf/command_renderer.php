@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_certledger\local\pdf;
 
+use tool_certledger\local\program;
+
 /**
  * Makes the PDF with a program on the server.
  *
@@ -62,43 +64,17 @@ abstract class command_renderer extends renderer {
         $source = "{$directory}/page.html";
         $target = "{$directory}/page.pdf";
         file_put_contents($source, html_page::build($layout));
-        $this->run([$path, ...$this->arguments($directory, $source, $target)], $directory);
+        try {
+            $command = [$path, ...$this->arguments($directory, $source, $target)];
+            $output = program::run($command, $directory, static::TIMEOUT);
+        } catch (\RuntimeException $e) {
+            throw new \moodle_exception('error:renderer', 'tool_certledger', '', null, $e->getMessage());
+        }
         $pdf = is_file($target) ? (string) file_get_contents($target) : '';
         if (!str_starts_with($pdf, '%PDF-')) {
-            $output = (string) file_get_contents("{$directory}/output.txt", false, null, 0, 2000);
+            $output = substr($output, 0, 2000);
             throw new \moodle_exception('error:renderer', 'tool_certledger', '', null, "No PDF: {$output}");
         }
         return $pdf;
-    }
-
-    /**
-     * Runs the program without a shell and waits for its end.
-     *
-     * @param string[] $command
-     * @param string $directory
-     * @throws \moodle_exception
-     */
-    private function run(array $command, string $directory): void {
-        $log = ['file', "{$directory}/output.txt", 'a'];
-        // The web server often has no home directory, but the programs want to write to it.
-        $environment = ['HOME' => $directory, 'TMPDIR' => $directory] + getenv();
-        $process = proc_open($command, [['file', '/dev/null', 'r'], $log, $log], $pipes, $directory, $environment);
-        if (!$process) {
-            throw new \moodle_exception('error:renderer', 'tool_certledger', '', null, 'Cannot be started');
-        }
-        $end = microtime(true) + static::TIMEOUT;
-        while (($status = proc_get_status($process))['running']) {
-            if (microtime(true) > $end) {
-                proc_terminate($process, 9);
-                proc_close($process);
-                throw new \moodle_exception('error:renderer', 'tool_certledger', '', null, 'Timeout');
-            }
-            usleep(20000);
-        }
-        proc_close($process);
-        if ($status['exitcode'] !== 0) {
-            $output = (string) file_get_contents("{$directory}/output.txt", false, null, 0, 2000);
-            throw new \moodle_exception('error:renderer', 'tool_certledger', '', null, "Status {$status['exitcode']}: {$output}");
-        }
     }
 }

@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/scan
+
+    Check of a PDF file.
+
+    Example context (json):
+    {
+        "intro": true,
+        "verifyurl": "#",
+        "actionurl": "#",
+        "maxsize": "20 MB",
+        "problem": null,
+        "scan": {
+            "verdict": "The file is unchanged.",
+            "class": "alert-success",
+            "active": false,
+            "hassignatures": true,
+            "signatures": [
+                {
+                    "label": "Valid",
+                    "class": "bg-success text-white",
+                    "text": "The signed part was not changed.",
+                    "added": false,
+                    "owner": "This site has signed with this certificate.",
+                    "name": "Example Academy",
+                    "issuer": "Example CA",
+                    "timestamp": "22 December 2026, 10:00 AM, Example TSA",
+                    "badtimestamp": false
+                }
+            ],
+            "result": null
+        }
+    }
+}}
+{{#scan}}
+<section id="certledger-scan" class="mb-4" aria-label="{{#str}} scanresult, tool_certledger {{/str}}">
+    <div class="alert {{class}}" role="status">{{verdict}}</div>
+    {{#active}}<div class="alert alert-warning">{{#str}} scanactive, tool_certledger {{/str}}</div>{{/active}}
+    {{#result}}
+    {{> tool_certledger/result}}
+    {{/result}}
+    <h2 class="h4 mt-4">{{#str}} signatures, tool_certledger {{/str}}</h2>
+    {{^hassignatures}}<p>{{#str}} nosignature, tool_certledger {{/str}}</p>{{/hassignatures}}
+    {{#signatures}}
+    <div class="card mb-2">
+        <div class="card-body">
+            <p><span class="badge {{class}}">{{label}}</span> {{text}}</p>
+            {{#added}}<p>{{#str}} signatureadded, tool_certledger {{/str}}</p>{{/added}}
+            {{#name}}
+            <p>{{owner}}</p>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">{{#str}} certificateof, tool_certledger {{/str}}</dt>
+                <dd class="col-sm-8 text-break">{{name}}</dd>
+                <dt class="col-sm-4">{{#str}} certificateissuer, tool_certledger {{/str}}</dt>
+                <dd class="col-sm-8 text-break">{{issuer}}</dd>
+                {{#timestamp}}
+                <dt class="col-sm-4">{{#str}} timestamp, tool_certledger {{/str}}</dt>
+                <dd class="col-sm-8 text-break">{{timestamp}}</dd>
+                {{/timestamp}}
+            </dl>
+            {{/name}}
+            {{#badtimestamp}}<p class="mb-0">{{#str}} badtimestamp, tool_certledger {{/str}}</p>{{/badtimestamp}}
+        </div>
+    </div>
+    {{/signatures}}
+</section>
+{{/scan}}
+{{#intro}}<p>{{#str}} scanintro, tool_certledger {{/str}}</p>{{/intro}}
+<form method="post" action="{{actionurl}}" enctype="multipart/form-data">
+    {{#problem}}<div class="alert alert-danger" role="alert">{{problem}}</div>{{/problem}}
+    <label for="certledger-pdf">{{#str}} pdffile, tool_certledger {{/str}}</label>
+    <div class="d-flex flex-wrap">
+        <input type="file" class="form-control w-auto flex-grow-1 me-2 mb-2" id="certledger-pdf" name="pdf"
+            accept=".pdf,application/pdf" aria-describedby="certledger-pdfhint" required>
+        <button type="submit" class="btn btn-primary mb-2">{{#str}} check, tool_certledger {{/str}}</button>
+    </div>
+    <p id="certledger-pdfhint">{{#str}} scanhint, tool_certledger, {{maxsize}} {{/str}}</p>
+</form>
+<p class="mt-4"><a href="{{verifyurl}}">{{#str}} verifyinstead, tool_certledger {{/str}}</a></p>

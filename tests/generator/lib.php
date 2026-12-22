@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+use tool_certledger\local\pades\der;
+
 /**
  * Test data generator of the credential ledger.
  *
@@ -31,6 +33,9 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class tool_certledger_generator extends component_generator_base {
+    /** @var array Certificate and key of the authority; the same for all tests, as making keys takes long */
+    private static array $authority = [];
+
     /**
      * Creates a template.
      *
@@ -57,5 +62,95 @@ class tool_certledger_generator extends component_generator_base {
             (int) ($record['templateid'] ?? $this->create_template()),
             (int) ($record['userid'] ?? $this->datagenerator->create_user()->id)
         );
+    }
+
+    /**
+     * Creates a key with a certificate from an authority made for this test.
+     *
+     * @param string $name
+     * @param array $options type (OPENSSL_KEYTYPE constant), usage (extended key usage), days
+     * @return string Content of a .p12 file with the password "secret"
+     */
+    public function create_p12(string $name = 'Example Academy', array $options = []): string {
+        $options += ['type' => OPENSSL_KEYTYPE_RSA, 'usage' => 'emailProtection', 'days' => 365];
+        $config = make_request_directory() . '/openssl.cnf';
+        file_put_contents($config, "[req]\ndistinguished_name = dn\n[dn]\n[ca]\nbasicConstraints = critical,CA:true\n"
+            . "subjectKeyIdentifier = hash\n[leaf]\nbasicConstraints = CA:false\nkeyUsage = critical,digitalSignature\n"
+            . "subjectKeyIdentifier = hash\nextendedKeyUsage = critical,{$options['usage']}\n");
+        $settings = ['config' => $config, 'digest_alg' => 'sha256', 'private_key_bits' => 2048, 'curve_name' => 'prime256v1'];
+
+        if (!self::$authority) {
+            $cakey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA] + $settings);
+            $request = openssl_csr_new(['commonName' => 'Example CA'], $cakey, $settings);
+            $ca = openssl_csr_sign($request, null, $cakey, 3650, ['x509_extensions' => 'ca'] + $settings, 1);
+            self::$authority = [$ca, $cakey];
+        }
+        [$ca, $cakey] = self::$authority;
+
+        $key = openssl_pkey_new(['private_key_type' => $options['type']] + $settings);
+        $request = openssl_csr_new(['commonName' => $name], $key, $settings);
+        $extensions = ['x509_extensions' => 'leaf'] + $settings;
+        $certificate = openssl_csr_sign($request, $ca, $cakey, $options['days'], $extensions, random_int(2, PHP_INT_MAX));
+        openssl_pkcs12_export($certificate, $p12, $key, 'secret', ['extracerts' => [$ca]]);
+        return $p12;
+    }
+
+    /**
+     * Signs PDF files from now on.
+     *
+     * @param string|null $p12 Null for a new one
+     */
+    public function sign_documents(?string $p12 = null): void {
+        $path = make_request_directory() . '/key.p12';
+        file_put_contents($path, $p12 ?? $this->create_p12());
+        set_config('pdfsigner', 'p12', 'tool_certledger');
+        set_config('p12file', $path, 'tool_certledger');
+        set_config('p12password', \core\encryption::encrypt('secret'), 'tool_certledger');
+    }
+
+    /**
+     * Sets up an authority for time stamps that answers without a network.
+     *
+     * @param callable|null $change Gets the fields of the time stamp and returns others, to make a wrong one
+     * @param string $usage What its certificate is for
+     */
+    public function use_time_stamps(?callable $change = null, string $usage = 'timeStamping'): void {
+        $p12 = $this->create_p12('Example TSA', ['usage' => $usage]);
+        $signer = \tool_certledger\local\pades\p12_signer::from_content($p12, 'secret');
+        $handler = function (\Psr\Http\Message\RequestInterface $request) use ($signer, $change) {
+            $response = $this->time_stamp_response((string) $request->getBody(), $signer, $change);
+            return \GuzzleHttp\Promise\Create::promiseFor(new \GuzzleHttp\Psr7\Response(200, [], $response));
+        };
+        \core\di::set(\core\http_client::class, new \core\http_client(['mock' => $handler]));
+        // An address, so that no name has to be looked up.
+        set_config('tsaurl', 'http://192.0.2.1/tsa', 'tool_certledger');
+    }
+
+    /**
+     * Answers a request for a time stamp.
+     *
+     * @param string $request
+     * @param \tool_certledger\local\pades\signer $signer
+     * @param callable|null $change
+     * @return string
+     */
+    private function time_stamp_response(
+        string $request,
+        \tool_certledger\local\pades\signer $signer,
+        ?callable $change,
+    ): string {
+        $request = \tool_certledger\local\pades\der_node::parse($request);
+        $fields = [
+            'version' => der::integer("\1"),
+            'policy' => der::oid('1.2.3.4'),
+            'imprint' => $request->child(1)->raw,
+            'serial' => der::integer("\5"),
+            'time' => der::element(der::TIME, gmdate('YmdHis\Z', \core\di::get(\core\clock::class)->time())),
+            'nonce' => $request->child(2)->raw,
+        ];
+        $info = der::sequence(...array_values($change ? $change($fields) : $fields));
+        $type = \tool_certledger\local\pades\time_stamp::TST_INFO;
+        $token = \tool_certledger\local\pades\cms::make($signer, hash('sha256', $info, true), null, $type, $info);
+        return der::sequence(der::sequence(der::integer("\0")), $token);
     }
 }

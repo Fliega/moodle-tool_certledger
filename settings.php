@@ -103,6 +103,73 @@ if ($hassiteconfig) {
         ));
         $settings->hide_if("tool_certledger/{$renderer}path", 'tool_certledger/renderer', 'neq', $renderer);
     }
+
+    $settings->add(new admin_setting_heading(
+        'tool_certledger/pdfsignature',
+        new lang_string('pdfsignature', 'tool_certledger'),
+        new lang_string('pdfsignature_desc', 'tool_certledger')
+    ));
+    $settings->add(new admin_setting_configselect(
+        'tool_certledger/pdfsigner',
+        new lang_string('pdfsigner', 'tool_certledger'),
+        new lang_string('pdfsigner_desc', 'tool_certledger'),
+        '',
+        [
+            '' => new lang_string('pdfsigner:none', 'tool_certledger'),
+            'p12' => new lang_string('pdfsigner:p12', 'tool_certledger'),
+            'command' => new lang_string('pdfsigner:command', 'tool_certledger'),
+        ]
+    ));
+    $settings->add(new admin_setting_configfile(
+        'tool_certledger/p12file',
+        new lang_string('p12file', 'tool_certledger'),
+        new lang_string('p12file_desc', 'tool_certledger'),
+        ''
+    ));
+    $settings->hide_if('tool_certledger/p12file', 'tool_certledger/pdfsigner', 'neq', 'p12');
+    $settings->add(new admin_setting_encryptedpassword(
+        'tool_certledger/p12password',
+        get_string('p12password', 'tool_certledger'),
+        get_string('p12password_desc', 'tool_certledger')
+    ));
+    $settings->hide_if('tool_certledger/p12password', 'tool_certledger/pdfsigner', 'neq', 'p12');
+    $settings->add(new admin_setting_configexecutable(
+        'tool_certledger/signcommand',
+        new lang_string('signcommand', 'tool_certledger'),
+        new lang_string('signcommand_desc', 'tool_certledger'),
+        ''
+    ));
+    $settings->hide_if('tool_certledger/signcommand', 'tool_certledger/pdfsigner', 'neq', 'command');
+    $settings->add(new admin_setting_configfile(
+        'tool_certledger/signcertificates',
+        new lang_string('signcertificates', 'tool_certledger'),
+        new lang_string('signcertificates_desc', 'tool_certledger'),
+        ''
+    ));
+    $settings->hide_if('tool_certledger/signcertificates', 'tool_certledger/pdfsigner', 'neq', 'command');
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/tsaurl',
+        new lang_string('tsaurl', 'tool_certledger'),
+        new lang_string('tsaurl_desc', 'tool_certledger'),
+        '',
+        PARAM_URL,
+        50
+    ));
+    $settings->hide_if('tool_certledger/tsaurl', 'tool_certledger/pdfsigner', 'eq', '');
+    $settings->add(new admin_setting_configtext(
+        'tool_certledger/tsauser',
+        new lang_string('tsauser', 'tool_certledger'),
+        new lang_string('tsauser_desc', 'tool_certledger'),
+        '',
+        PARAM_RAW_TRIMMED
+    ));
+    $settings->hide_if('tool_certledger/tsauser', 'tool_certledger/pdfsigner', 'eq', '');
+    $settings->add(new admin_setting_encryptedpassword(
+        'tool_certledger/tsapassword',
+        get_string('tsapassword', 'tool_certledger'),
+        ''
+    ));
+    $settings->hide_if('tool_certledger/tsapassword', 'tool_certledger/pdfsigner', 'eq', '');
     $ADMIN->add('tool_certledger', $settings);
     $settings = null;
 }

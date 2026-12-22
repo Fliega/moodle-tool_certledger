@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- PDF files can be signed with a certificate (PAdES), from a .p12 file or with a program that uses an HSM or a cloud service, and
+  with a time stamp (RFC 3161). It works with all three ways to make PDF files.
+- Public page to check a PDF file: whether it is the one that was issued, whether something was added, and what its signatures are
+  worth.
+- *Signing keys* shows the certificate, warns 30 days before it expires, and has a button to test key, certificate and time stamp.
+- The ledger records the certificate and the time stamp of each file.
+
 ## 0.4.0
 
 - Signed files that learners download from *My credentials*: Open Badge 3.0 as JSON (Ed25519, `eddsa-jcs-2022`) and as JWT

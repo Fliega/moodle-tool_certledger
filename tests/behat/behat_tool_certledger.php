@@ -55,4 +55,54 @@ class behat_tool_certledger extends behat_base {
         $issue = $DB->get_record('tool_certledger_issues', ['userid' => $userid], '*', MUST_EXIST);
         $this->execute('behat_forms::i_set_the_field_to', [$field, \tool_certledger\local\pin::get($issue)]);
     }
+
+    /**
+     * Signs PDF files with a new certificate.
+     *
+     * @Given PDF files are signed
+     */
+    public function pdf_files_are_signed(): void {
+        testing_util::get_data_generator()->get_plugin_generator('tool_certledger')->sign_documents();
+    }
+
+    /**
+     * Chooses the PDF file of the only credential of a user, as if it had been dropped on the field.
+     *
+     * @When I choose the PDF file of :username
+     * @When I choose the PDF file of :username with :text added
+     * @param string $username
+     * @param string $text
+     */
+    public function i_choose_the_pdf_file_of(string $username, string $text = ''): void {
+        global $DB;
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $issueid = $DB->get_field('tool_certledger_issues', 'id', ['userid' => $userid], MUST_EXIST);
+        $content = \tool_certledger\local\document::get_or_create((int) $issueid)->get_content() . $text;
+        $this->choose_file($content);
+    }
+
+    /**
+     * Chooses a file with something else in it.
+     *
+     * @When I choose a file that is not a PDF file
+     */
+    public function i_choose_a_file_that_is_not_a_pdf_file(): void {
+        $this->choose_file('text');
+    }
+
+    /**
+     * Puts a file into the field.
+     *
+     * @param string $content
+     */
+    private function choose_file(string $content): void {
+        $this->execute_script("(function() {
+            const bytes = Uint8Array.from(atob('" . base64_encode($content) . "'), c => c.charCodeAt(0));
+            const files = new DataTransfer();
+            files.items.add(new File([bytes], 'credential.pdf', {type: 'application/pdf'}));
+            const input = document.querySelector('input[type=file][name=pdf]');
+            input.files = files.files;
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+        })();");
+    }
 }

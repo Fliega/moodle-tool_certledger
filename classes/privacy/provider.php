@@ -69,6 +69,9 @@ class provider implements
             'code' => 'privacy:metadata:linkedin:code',
             'credential' => 'privacy:metadata:linkedin:credential',
         ], 'privacy:metadata:linkedin');
+        $collection->add_external_location_link('timestamp', [
+            'hash' => 'privacy:metadata:timestamp:hash',
+        ], 'privacy:metadata:timestamp');
         return $collection;
     }
 

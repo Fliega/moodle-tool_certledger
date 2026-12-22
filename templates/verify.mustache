@@ -22,9 +22,12 @@
     Example context (json):
     {
         "actionurl": "#",
+        "scanurl": "#",
         "code": "0123456789abcdef0123456789abcdef",
         "notfound": false,
         "result": {
+            "actionurl": "#",
+            "code": "0123456789abcdef0123456789abcdef",
             "damaged": false,
             "status": {
                 "label": "Valid",
@@ -56,53 +59,6 @@
 <div class="alert alert-warning" role="status">{{#str}} notfound, tool_certledger {{/str}}</div>
 {{/notfound}}
 {{#result}}
-<section class="card" id="certledger-result" aria-label="{{#str}} result, tool_certledger {{/str}}">
-    <div class="card-body">
-        <p><span class="badge {{status.class}}">{{status.label}}</span></p>
-        {{#damaged}}
-        <p>{{#str}} damaged, tool_certledger {{/str}}</p>
-        {{/damaged}}
-        {{^damaged}}
-        <h2 class="h4">{{name}}</h2>
-        {{#description}}<p>{{description}}</p>{{/description}}
-        <dl class="row mb-0">
-            {{#recipient}}
-            <dt class="col-sm-4">{{#str}} recipient, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{recipient}}</dd>
-            {{/recipient}}
-            <dt class="col-sm-4">{{#str}} issuer, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{issuer}}</dd>
-            <dt class="col-sm-4">{{#str}} issuedon, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{issued}}</dd>
-            <dt class="col-sm-4">{{#str}} expireson, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{expires}}</dd>
-            {{#credits}}
-            <dt class="col-sm-4">{{#str}} ceucredits, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{credits}}</dd>
-            {{/credits}}
-            {{#revokedon}}
-            <dt class="col-sm-4">{{#str}} revokedon, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{revokedon}}</dd>
-            {{/revokedon}}
-            {{#reason}}
-            <dt class="col-sm-4">{{#str}} reason, tool_certledger {{/str}}</dt>
-            <dd class="col-sm-8">{{reason}}</dd>
-            {{/reason}}
-        </dl>
-        {{#askpin}}
-        <form method="post" action="{{actionurl}}" class="mt-3">
-            <input type="hidden" name="code" value="{{code}}">
-            {{#pinproblem}}<div class="alert alert-warning" role="alert">{{pinproblem}}</div>{{/pinproblem}}
-            <label for="certledger-pin">{{#str}} pin, tool_certledger {{/str}}</label>
-            <div class="d-flex flex-wrap">
-                <input type="text" class="form-control w-auto me-2 mb-2" id="certledger-pin" name="pin" size="8" maxlength="20"
-                    inputmode="numeric" autocomplete="off" aria-describedby="certledger-pinhint" required>
-                <button type="submit" class="btn btn-secondary mb-2">{{#str}} showrecipient, tool_certledger {{/str}}</button>
-            </div>
-            <p class="mb-0" id="certledger-pinhint">{{#str}} pinhint, tool_certledger {{/str}}</p>
-        </form>
-        {{/askpin}}
-        {{/damaged}}
-    </div>
-</section>
+{{> tool_certledger/result}}
 {{/result}}
+<p class="mt-4"><a href="{{scanurl}}">{{#str}} scaninstead, tool_certledger {{/str}}</a></p>

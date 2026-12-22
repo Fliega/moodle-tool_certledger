@@ -19,8 +19,6 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
-use tool_certledger\local\ledger;
-use tool_certledger\local\pin;
 use tool_certledger\local\verifier;
 
 /**
@@ -55,64 +53,11 @@ class verify_page implements \core\output\renderable, \core\output\templatable {
     public function export_for_template(renderer_base $output): array {
         $issue = verifier::find($this->code);
         return [
+            'scanurl' => (new \moodle_url('/admin/tool/certledger/scan.php'))->out(false),
             'actionurl' => (new \moodle_url('/admin/tool/certledger/verify.php'))->out(false),
             'code' => $this->code,
             'notfound' => $this->code !== '' && !$issue,
-            'result' => $issue ? $this->result($issue) : null,
+            'result' => $issue ? credential_result::export($issue, $this->pin) : null,
         ];
-    }
-
-    /**
-     * Details of a credential. A record that was changed shows no details, as none of them can be trusted.
-     *
-     * @param \stdClass $issue
-     * @return array
-     */
-    private function result(\stdClass $issue): array {
-        if (!verifier::is_intact($issue)) {
-            return ['damaged' => true, 'status' => status_badge::export('damaged')];
-        }
-        $payload = json_decode($issue->payload);
-        $date = get_string('strftimedate', 'langconfig');
-        $revoked = $issue->status === 'revoked';
-        return $this->recipient($issue) + [
-            'damaged' => false,
-            'status' => status_badge::export(ledger::status($issue)),
-            'name' => format_string($payload->template->name, true, ['escape' => false]),
-            'description' => $payload->template->description,
-            'issuer' => format_string($payload->issuer->name, true, ['escape' => false]),
-            'issued' => userdate($issue->timeissued, $date),
-            'expires' => $issue->timeexpires ? userdate($issue->timeexpires, $date) : get_string('never'),
-            'credits' => (float) $payload->template->credits > 0
-                ? format_float((float) $payload->template->credits, 2, true, true) : null,
-            'revokedon' => $revoked ? userdate($issue->timerevoked, $date) : null,
-            'reason' => $revoked ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,
-        ];
-    }
-
-    /**
-     * The name of the recipient, or the way to see it.
-     *
-     * @param \stdClass $issue
-     * @return array
-     */
-    private function recipient(\stdClass $issue): array {
-        $name = verifier::claims((int) $issue->id)['recipientname'] ?? null;
-        $hidden = ['recipient' => null, 'askpin' => false, 'pinproblem' => null];
-        if (!get_config('tool_certledger', 'showname')) {
-            return $hidden;
-        }
-        $shown = ['recipient' => $name ?? get_string('erased', 'tool_certledger')] + $hidden;
-        if ($name === null || !pin::is_enabled()) {
-            return $shown;
-        }
-        $check = $this->pin === null ? null : pin::check((int) $issue->id, $this->pin);
-        if ($check === 'ok') {
-            return $shown;
-        }
-        return [
-            'askpin' => true,
-            'pinproblem' => $check ? get_string("pin{$check}", 'tool_certledger', pin::PAUSE / MINSECS) : null,
-        ] + $hidden;
     }
 }

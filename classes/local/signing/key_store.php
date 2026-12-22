@@ -157,7 +157,10 @@ class key_store {
         global $DB;
         $expected = [];
         foreach ($DB->get_records(chain::TABLE, ['issueid' => 0], 'seq', 'id, action, details') as $entry) {
-            $expected[json_decode($entry->details)->kid] = self::STATUS[$entry->action] ?? '';
+            // Certificates for PDF files are there as well.
+            if ($status = self::STATUS[$entry->action] ?? null) {
+                $expected[json_decode($entry->details)->kid] = $status;
+            }
         }
         $problems = [];
         foreach ($DB->get_records(self::TABLE, null, 'id') as $record) {

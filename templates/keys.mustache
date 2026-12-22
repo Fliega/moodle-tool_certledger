@@ -40,7 +40,17 @@
                 },
                 "canwithdraw": true
             }
-        ]
+        ],
+        "pdf": {
+            "signed": true,
+            "name": "Example Academy",
+            "issuer": "Example CA",
+            "validuntil": "22 December 2027",
+            "timestamps": "https://tsa.example.com",
+            "problem": null,
+            "expiring": false,
+            "settingsurl": "#"
+        }
     }
 }}
 <p>{{#str}} keysintro, tool_certledger {{/str}}</p>
@@ -101,3 +111,31 @@
     </table>
 </div>
 {{/haskeys}}
+{{#pdf}}
+<h3 class="mt-4">{{#str}} pdfsignature, tool_certledger {{/str}}</h3>
+{{^signed}}{{^problem}}<p>{{#str}} pdfunsigned, tool_certledger {{/str}}</p>{{/problem}}{{/signed}}
+{{#problem}}
+<div class="alert alert-danger">{{#str}} pdfproblem, tool_certledger {{/str}} {{problem}}</div>
+{{/problem}}
+{{#signed}}
+{{#expiring}}<div class="alert alert-warning">{{#str}} certificateexpiring, tool_certledger {{/str}}</div>{{/expiring}}
+<section id="certledger-certificate" aria-label="{{#str}} pdfsignature, tool_certledger {{/str}}">
+<dl class="row">
+    <dt class="col-sm-4">{{#str}} certificateof, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{name}}</dd>
+    <dt class="col-sm-4">{{#str}} certificateissuer, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{issuer}}</dd>
+    <dt class="col-sm-4">{{#str}} certificateuntil, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8">{{validuntil}}</dd>
+    <dt class="col-sm-4">{{#str}} tsaurl, tool_certledger {{/str}}</dt>
+    <dd class="col-sm-8 text-break">{{timestamps}}{{^timestamps}}{{#str}} none {{/str}}{{/timestamps}}</dd>
+</dl>
+</section>
+<form method="post" action="{{actionurl}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="testpdf">
+    <button type="submit" class="btn btn-secondary">{{#str}} testsignature, tool_certledger {{/str}}</button>
+</form>
+{{/signed}}
+{{#settingsurl}}<p><a href="{{settingsurl}}">{{#str}} settings, tool_certledger {{/str}}</a></p>{{/settingsurl}}
+{{/pdf}}
