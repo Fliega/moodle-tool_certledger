@@ -61,7 +61,17 @@ class pdf_signer {
         if (!$signer) {
             throw new signature_exception('PDF files are not signed');
         }
-        cms::make($signer, hash('sha256', '', true), time_stamp::is_enabled() ? time_stamp::request(...) : null);
+        cms::make($signer, hash('sha256', '', true), time_stamp::is_enabled() ? self::stamper() : null);
+    }
+
+    /**
+     * What gets the time stamp. Written as "time_stamp::request(...)" inside of the call, a refused time stamp breaks
+     * later calls of hash() on PHP 8.1 when the string buffer of OPcache is full.
+     *
+     * @return callable
+     */
+    private static function stamper(): callable {
+        return fn(string $signature): string => time_stamp::request($signature);
     }
 
     /**
@@ -88,7 +98,7 @@ class pdf_signer {
         $update = str_replace($range, '/ByteRange [' . str_pad($numbers, self::RANGE_LENGTH) . ']', $update);
 
         $digest = hash('sha256', $pdf . substr($update, 0, $start) . substr($update, $end), true);
-        $signature = bin2hex(cms::make($signer, $digest, $stamp ? time_stamp::request(...) : null));
+        $signature = bin2hex(cms::make($signer, $digest, $stamp ? self::stamper() : null));
         if (strlen($signature) > 2 * $length) {
             throw new signature_exception('The signature is too long');
         }

@@ -84,6 +84,7 @@ final class ledger_test extends \advanced_testcase {
      * Nobody gets a second credential while the first is valid.
      */
     public function test_issue_again(): void {
+        $this->preventResetByRollback();
         $clock = $this->mock_clock_with_frozen();
         $templateid = $this->generator->create_template(['validitydays' => 1]);
         $first = $this->generator->create_credential(['templateid' => $templateid]);
@@ -126,6 +127,7 @@ final class ledger_test extends \advanced_testcase {
      */
     public function test_issue_archived(): void {
         global $DB;
+        $this->preventResetByRollback();
         $templateid = $this->generator->create_template();
         template_manager::set_archived($templateid, true);
         try {

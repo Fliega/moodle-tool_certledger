@@ -53,6 +53,7 @@ final class csv_importer_test extends \advanced_testcase {
      */
     public function test_import(): void {
         global $DB, $PAGE;
+        $this->preventResetByRollback();
         $reader = $this->load("Name,Username\nAda,ada\nBob,bob\nNobody,nobody\nAda again,ADA\nCas,cas\n");
         $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
         $templateid = $generator->create_template();

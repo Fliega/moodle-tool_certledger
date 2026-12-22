@@ -93,7 +93,12 @@ class Studio {
      * Listens to everything the person can do.
      */
     listen() {
-        this.root.addEventListener('input', e => this.onInput(e.target));
+        // Lists use "change", because not every browser and tool sends "input" for them.
+        ['input', 'change'].forEach(type => this.root.addEventListener(type, e => {
+            if (e.target.matches('select') === (type === 'change')) {
+                this.onInput(e.target);
+            }
+        }));
         this.root.addEventListener('click', e => this.onClick(e.target.closest('button')));
         this.root.addEventListener('keydown', e => {
             // Enter would send the form.
