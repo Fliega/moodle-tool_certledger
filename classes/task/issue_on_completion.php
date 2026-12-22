@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\task;
 
 use tool_certledger\local\completion_rule;
+use tool_certledger\local\tenant\quota_exception;
 
 /**
  * Issues a credential after a course was completed.
@@ -29,12 +30,25 @@ use tool_certledger\local\completion_rule;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class issue_on_completion extends \core\task\adhoc_task {
+    /** @var int Seconds until the next attempt if the quota of the tenant is used up */
+    public const QUOTA_DELAY = HOURSECS;
+
     /**
      * Issues the credential if all courses are completed.
      */
     public function execute(): void {
         $data = $this->get_custom_data();
-        $outcome = completion_rule::apply((int) $data->templateid, (int) $data->userid);
+        try {
+            $outcome = completion_rule::apply((int) $data->templateid, (int) $data->userid);
+        } catch (quota_exception) {
+            // Moodle gives up on a task that fails too often, but the learner has earned the credential.
+            $task = new self();
+            $task->set_custom_data($data);
+            $task->set_next_run_time(\core\di::get(\core\clock::class)->time() + self::QUOTA_DELAY);
+            \core\task\manager::queue_adhoc_task($task);
+            mtrace('The quota of the tenant is used up. Trying again later');
+            return;
+        }
         mtrace(match (true) {
             (bool) $outcome?->issue => "Issued credential {$outcome->issue->id}",
             (bool) $outcome?->request => "Request {$outcome->request->id} waits for approval",

@@ -56,7 +56,11 @@ if (approvers::can_sign($request, $progress, (int) $USER->id)) {
     }
     if ($data = $form->get_data()) {
         $decision = empty($data->approve) ? 'rejected' : 'approved';
-        $issue = requests::sign($id, (int) $data->version, (int) $data->stage, $decision, $data->note);
+        try {
+            $issue = requests::sign($id, (int) $data->version, (int) $data->stage, $decision, $data->note);
+        } catch (\tool_certledger\local\tenant\quota_exception $e) {
+            redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+        }
         $message = get_string($issue ? 'issued' : "request:{$decision}", 'tool_certledger');
         redirect($listurl, $message, null, \core\output\notification::NOTIFY_SUCCESS);
     }

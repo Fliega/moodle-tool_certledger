@@ -52,6 +52,36 @@ class tool_certledger_generator extends component_generator_base {
     }
 
     /**
+     * Creates a tenant.
+     *
+     * @param array $record Fields of the tenant; with a quota it is limited to so many credentials
+     * @return int Id
+     */
+    public function create_tenant(array $record = []): int {
+        $id = \tool_certledger\local\tenant\tenants::save((object) ($record + ['name' => 'Example Academy']));
+        if (isset($record['quota'])) {
+            \tool_certledger\local\tenant\quota::change($id, true, (int) $record['quota'], 'Invoice 17');
+        }
+        return $id;
+    }
+
+    /**
+     * Gives a tenant a logo.
+     *
+     * @param int $tenantid
+     */
+    public function create_logo(int $tenantid): void {
+        get_file_storage()->create_file_from_pathname([
+            'contextid' => \core\context\system::instance()->id,
+            'component' => 'tool_certledger',
+            'filearea' => \tool_certledger\local\tenant\tenants::FILEAREA,
+            'itemid' => $tenantid,
+            'filepath' => '/',
+            'filename' => 'logo.png',
+        ], __DIR__ . '/../fixtures/certificate.png');
+    }
+
+    /**
      * Issues a credential; creates template and user if they are not given.
      *
      * @param array $record

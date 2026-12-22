@@ -1,0 +1,84 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_certledger/tenants
+
+    List of tenants.
+
+    Example context (json):
+    {
+        "hastenants": true,
+        "tenants": [
+            {
+                "name": "Example Academy",
+                "domain": "certificates.example.com",
+                "brand": {
+                    "logourl": "https://example.com/logo.png",
+                    "color": "#0f6cbf"
+                },
+                "issued": 12,
+                "limited": true,
+                "balance": 88,
+                "usedup": false,
+                "editurl": "#",
+                "quotaurl": "#"
+            }
+        ],
+        "newurl": "#"
+    }
+}}
+<p>{{#str}} tenantsintro, tool_certledger {{/str}}</p>
+<p><a class="btn btn-primary" href="{{newurl}}">{{#str}} newtenant, tool_certledger {{/str}}</a></p>
+{{#hastenants}}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} name {{/str}}</th>
+                <th scope="col">{{#str}} domain, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} credentialcount, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} quotaleft, tool_certledger {{/str}}</th>
+                <th scope="col">{{#str}} actions {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#tenants}}
+            <tr>
+                <th scope="row">
+                    {{#brand}}{{#logourl}}<img class="certledger-logo d-block mb-1" src="{{logourl}}" alt="">{{/logourl}}{{/brand}}
+                    {{name}}
+                </th>
+                <td class="text-break">{{domain}}</td>
+                <td>{{issued}}</td>
+                <td>
+                    {{#limited}}{{balance}}{{/limited}}
+                    {{^limited}}{{#str}} unlimited {{/str}}{{/limited}}
+                    {{#usedup}}<span class="badge bg-warning text-dark">{{#str}} quotausedup, tool_certledger {{/str}}</span>{{/usedup}}
+                </td>
+                <td>
+                    <a class="btn btn-sm btn-secondary" href="{{editurl}}">{{#str}} edit {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                    <a class="btn btn-sm btn-secondary" href="{{quotaurl}}">{{#str}} quota, tool_certledger {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                </td>
+            </tr>
+            {{/tenants}}
+        </tbody>
+    </table>
+</div>
+{{/hastenants}}
+{{^hastenants}}
+<p>{{#str}} notenants, tool_certledger {{/str}}</p>
+{{/hastenants}}

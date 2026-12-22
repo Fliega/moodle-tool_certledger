@@ -22,6 +22,7 @@ use tool_certledger\local\approval\requests;
 use tool_certledger\local\chain;
 use tool_certledger\local\completion_rule;
 use tool_certledger\local\ledger;
+use tool_certledger\local\tenant\quota;
 use tool_certledger\local\verifier;
 use tool_certledger\task\issue_on_completion;
 use tool_certledger\task\notify_recipient;
@@ -123,6 +124,25 @@ final class renewal_test extends \advanced_testcase {
         $this->assertSame(2, $DB->count_records(ledger::TABLE, ['userid' => $issue->userid]));
         // The new one is not due, and the old one no longer matters.
         $this->assertSame(0, renewal::queue());
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
+     * If the quota of the tenant is used up, a completed course is not reset but waits for the quota.
+     */
+    public function test_quota(): void {
+        global $DB;
+        $tenantid = $this->generator->create_tenant(['quota' => 1]);
+        [$issue, $course, $clock] = $this->create_renewable(['tenantid' => $tenantid]);
+        $completion = ['userid' => $issue->userid, 'course' => $course->id];
+        $clock->bump(80 * DAYSECS);
+        $DB->set_field('course_completions', 'timecompleted', $clock->time(), $completion);
+        $this->assertSame('quota', renewal::run((int) $issue->id));
+        $this->assertTrue($DB->record_exists('course_completions', $completion));
+        $this->assertSame(1, renewal::queue());
+
+        quota::change($tenantid, true, 1);
+        $this->assertSame('renewed', renewal::run((int) $issue->id));
         $this->assertSame([], verifier::check_ledger());
     }
 

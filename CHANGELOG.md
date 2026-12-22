@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- Tenants: a template can issue credentials in the name of another organisation, with its own name and website.
+- Logo and colour of the tenant on the verification page.
+- Links to credentials and QR codes can use a domain of the tenant that redirects to the site. It is checked before it is used.
+- Prepaid credentials: a tenant can be limited to a number of credentials. Changes and deductions are in the ledger.
+- *Credits by year* can be limited to one issuer, and the download names the issuer.
+- New capability `managetenants`.
+
 ## 0.7.0
 
 - Messages to holders 60, 30 and 7 days before a credential expires (can be changed), when it expires, and at the end of a grace

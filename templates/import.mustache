@@ -22,6 +22,7 @@
     Example context (json):
     {
         "summary": "Credentials to be issued from \"Fire safety\": 12. Nothing has been issued yet.",
+        "quotawarning": "The issuer has only 5 prepaid credentials left.",
         "hasproblems": true,
         "problemsummary": "Rows that are left out: 1",
         "problems": [
@@ -40,6 +41,7 @@
     }
 }}
 <p id="certledger-summary">{{summary}}</p>
+{{#quotawarning}}<div class="alert alert-warning">{{quotawarning}}</div>{{/quotawarning}}
 {{#hasproblems}}
 <h3 class="h5">{{problemsummary}}</h3>
 <div class="table-responsive">

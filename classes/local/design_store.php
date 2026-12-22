@@ -140,6 +140,17 @@ class design_store {
     }
 
     /**
+     * Whether a file really is a PNG or JPEG image, whatever its name says.
+     *
+     * @param \stored_file $file
+     * @return bool
+     */
+    public static function is_image(\stored_file $file): bool {
+        $info = getimagesizefromstring($file->get_content());
+        return in_array($info[2] ?? null, [IMAGETYPE_PNG, IMAGETYPE_JPEG], true);
+    }
+
+    /**
      * SHA-256 of images.
      *
      * @param \stored_file[] $images

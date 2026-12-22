@@ -33,12 +33,13 @@ class report_exported extends \core\event\base {
      * @param int $year
      * @param int $templateid 0 for all
      * @param string $format
+     * @param int|null $tenantid 0 for the site itself, null for all
      * @return self
      */
-    public static function create_from_filter(int $year, int $templateid, string $format): self {
+    public static function create_from_filter(int $year, int $templateid, string $format, ?int $tenantid = null): self {
         return self::create([
             'context' => \core\context\system::instance(),
-            'other' => ['year' => $year, 'templateid' => $templateid, 'format' => $format],
+            'other' => ['year' => $year, 'templateid' => $templateid, 'format' => $format, 'tenantid' => $tenantid],
         ]);
     }
 

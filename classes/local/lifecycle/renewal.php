@@ -24,6 +24,7 @@ use tool_certledger\local\chain;
 use tool_certledger\local\completion_rule;
 use tool_certledger\local\ledger;
 use tool_certledger\local\template_manager;
+use tool_certledger\local\tenant\quota_exception;
 use tool_certledger\task\notify_recipient;
 use tool_certledger\task\renew_credential;
 
@@ -75,7 +76,7 @@ class renewal {
      * Renews a credential if the courses were completed again in the meantime, otherwise opens the way to complete them again.
      *
      * @param int $issueid
-     * @return string For the log: outdated, renewed, waiting, begun, held or reset
+     * @return string For the log: outdated, renewed, quota, waiting, begun, held or reset
      */
     public static function run(int $issueid): string {
         global $DB;
@@ -84,7 +85,13 @@ class renewal {
         }
         $issue = $DB->get_record(ledger::TABLE, ['id' => $issueid], '*', MUST_EXIST);
         $template = $DB->get_record(template_manager::TABLE, ['id' => $issue->templateid], '*', MUST_EXIST);
-        if (completion_rule::apply((int) $template->id, (int) $issue->userid)) {
+        try {
+            $renewed = completion_rule::apply((int) $template->id, (int) $issue->userid);
+        } catch (quota_exception) {
+            // The next daily run tries it again. The courses must not be reset, as they are completed already.
+            return 'quota';
+        }
+        if ($renewed) {
             return 'renewed';
         }
         if (requests::is_waiting((int) $template->id, (int) $issue->userid)) {

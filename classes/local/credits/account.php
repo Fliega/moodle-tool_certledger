@@ -55,11 +55,12 @@ class account {
      *
      * @param credit_year $year
      * @param int $templateid 0 for all
+     * @param int|null $tenantid 0 for the site itself, null for all
      * @return int
      */
-    public static function count_users(credit_year $year, int $templateid = 0): int {
+    public static function count_users(credit_year $year, int $templateid = 0, ?int $tenantid = null): int {
         global $DB;
-        [$select, $params] = self::filter($year, $templateid);
+        [$select, $params] = self::filter($year, $templateid, $tenantid);
         return $DB->count_records_select(ledger::TABLE, $select, $params, 'COUNT(DISTINCT userid)');
     }
 
@@ -70,11 +71,12 @@ class account {
      * @param int $templateid 0 for all
      * @param int $from
      * @param int $limit
+     * @param int|null $tenantid 0 for the site itself, null for all
      * @return \stdClass[] Name fields of the user, credits and amount (number of credentials)
      */
-    public static function users(credit_year $year, int $templateid, int $from, int $limit): array {
+    public static function users(credit_year $year, int $templateid, int $from, int $limit, ?int $tenantid = null): array {
         global $DB;
-        [$select, $params] = self::filter($year, $templateid);
+        [$select, $params] = self::filter($year, $templateid, $tenantid);
         $names = \core_user\fields::for_name()->get_sql('u')->selects;
         $sql = "SELECT u.id{$names}, a.credits, a.amount
                   FROM (SELECT userid, SUM(credits) AS credits, COUNT(id) AS amount
@@ -107,14 +109,19 @@ class account {
      *
      * @param credit_year $year
      * @param int $templateid
+     * @param int|null $tenantid
      * @return array
      */
-    private static function filter(credit_year $year, int $templateid): array {
+    private static function filter(credit_year $year, int $templateid, ?int $tenantid): array {
         $select = self::COUNTS . ' AND timeissued >= :start AND timeissued < :end';
         $params = ['start' => $year->start(), 'end' => $year->end()];
         if ($templateid) {
             $select .= ' AND templateid = :templateid';
             $params['templateid'] = $templateid;
+        }
+        if ($tenantid !== null) {
+            $select .= ' AND tenantid = :tenantid';
+            $params['tenantid'] = $tenantid;
         }
         return [$select, $params];
     }

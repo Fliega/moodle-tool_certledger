@@ -81,7 +81,7 @@ class layout {
         $this->title = self::plain($payload->template->name);
         $this->issuer = self::plain($payload->issuer->name);
         $this->margin = $print ? self::MARGIN : 0;
-        $this->url = sharing::verify_url($payload)->out(false);
+        $this->url = sharing::public_url($payload->code, $payload->issuer->tenant ?? 0)->out(false);
         $this->values = self::values($payload, $recipient);
         foreach ($design->data['images'] as ['name' => $name, 'sha256' => $hash]) {
             $content = isset($images[$name]) ? $images[$name]->get_content() : '';

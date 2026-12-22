@@ -36,7 +36,7 @@ class template_manager {
 
     /** @var string[] What a user can edit */
     private const FIELDS = [
-        'name', 'description', 'ceucredits', 'validitydays', 'gracedays', 'renewaldays', 'resetcourses',
+        'name', 'description', 'ceucredits', 'validitydays', 'gracedays', 'renewaldays', 'resetcourses', 'tenantid',
     ];
 
     /**

@@ -25,6 +25,7 @@
 
 use tool_certledger\local\approval\stages;
 use tool_certledger\local\csv_importer;
+use tool_certledger\local\tenant\quota;
 use tool_certledger\output\import_result;
 
 require_once(__DIR__ . '/../../../config.php');
@@ -70,7 +71,7 @@ if ($iid) {
             $templateid = (int) $data->templateid;
             $rows = (new csv_importer($reader, $templateid))->check();
             $approval = (bool) stages::roles($templateid);
-            $result = new import_result($rows, $menu[$templateid], $iid, $templateid, $approval);
+            $result = new import_result($rows, $menu[$templateid], $iid, $templateid, $approval, quota::left($templateid));
         }
     } catch (\moodle_exception $e) {
         $error = $e->getMessage();

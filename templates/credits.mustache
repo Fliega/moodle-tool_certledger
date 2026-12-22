@@ -66,6 +66,16 @@
             {{/templates}}
         </select>
     </div>
+    {{#hastenants}}
+    <div class="me-2 mb-2">
+        <label for="certledger-tenant">{{#str}} issuer, tool_certledger {{/str}}</label>
+        <select class="form-select custom-select" id="certledger-tenant" name="tenantid">
+            {{#tenants}}
+            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/tenants}}
+        </select>
+    </div>
+    {{/hastenants}}
     <button type="submit" class="btn btn-secondary mb-2">{{#str}} show {{/str}}</button>
 </form>
 {{#hasusers}}

@@ -22,6 +22,7 @@ use core\output\renderer_base;
 use tool_certledger\local\credits\account;
 use tool_certledger\local\credits\credit_year;
 use tool_certledger\local\template_manager;
+use tool_certledger\local\tenant\tenants;
 
 /**
  * Credits of all learners in a year.
@@ -41,6 +42,7 @@ class credits_page implements \core\output\renderable, \core\output\templatable 
      * @param int $year Calendar year in which the year starts
      * @param int $templateid 0 for all
      * @param int $page Page of the list, from 0
+     * @param int|null $tenantid 0 for the site itself, null for all
      */
     public function __construct(
         /** @var int */
@@ -49,6 +51,8 @@ class credits_page implements \core\output\renderable, \core\output\templatable 
         private readonly int $templateid,
         /** @var int */
         private readonly int $page,
+        /** @var int|null */
+        private readonly ?int $tenantid = null,
     ) {
     }
 
@@ -61,14 +65,18 @@ class credits_page implements \core\output\renderable, \core\output\templatable 
     public function export_for_template(renderer_base $output): array {
         $year = new credit_year($this->year);
         $page = max(0, $this->page);
-        $users = account::users($year, $this->templateid, $page * self::PER_PAGE, self::PER_PAGE);
+        $users = account::users($year, $this->templateid, $page * self::PER_PAGE, self::PER_PAGE, $this->tenantid);
         $url = new \moodle_url('/admin/tool/certledger/credits.php');
-        $filter = ['year' => $this->year, 'templateid' => $this->templateid];
+        $filter = ['year' => $this->year, 'templateid' => $this->templateid, 'tenantid' => $this->tenantid ?? -1];
+        $tenants = tenants::menu();
+        $issuers = [-1 => get_string('allissuers', 'tool_certledger'), 0 => get_string('siteitself', 'tool_certledger')] + $tenants;
         $templates = [0 => get_string('alltemplates', 'tool_certledger')] + template_manager::menu(true);
         return [
             'actionurl' => $url->out(false),
             'years' => self::options(account::years(), $this->year),
             'templates' => self::options($templates, $this->templateid),
+            'hastenants' => (bool) $tenants,
+            'tenants' => self::options($issuers, $this->tenantid ?? -1),
             'users' => array_values(array_map(fn(\stdClass $user): array => [
                 'name' => fullname($user, true),
                 'amount' => (int) $user->amount,
@@ -76,7 +84,7 @@ class credits_page implements \core\output\renderable, \core\output\templatable 
             ], $users)),
             'hasusers' => (bool) $users,
             'paging' => $output->render(new \core\output\paging_bar(
-                account::count_users($year, $this->templateid),
+                account::count_users($year, $this->templateid, $this->tenantid),
                 $page,
                 self::PER_PAGE,
                 new \moodle_url($url, $filter)

@@ -18,6 +18,9 @@ declare(strict_types=1);
 
 namespace tool_certledger\local;
 
+use tool_certledger\local\tenant\domain;
+use tool_certledger\local\tenant\tenants;
+
 /**
  * Addresses with which people show their credentials to others.
  *
@@ -28,13 +31,27 @@ namespace tool_certledger\local;
  */
 class sharing {
     /**
-     * The public page of a credential.
+     * The public page of a credential at the address of the site. Signed files use it as the identity of the credential, so it
+     * does not depend on the tenant.
      *
      * @param \stdClass $issue
      * @return \moodle_url
      */
     public static function verify_url(\stdClass $issue): \moodle_url {
         return new \moodle_url('/admin/tool/certledger/verify.php', ['code' => $issue->code]);
+    }
+
+    /**
+     * The public page of a credential as people see it: at the domain of the tenant, if there is one.
+     *
+     * @param string $code
+     * @param int $tenantid 0 for the site itself
+     * @return \moodle_url
+     */
+    public static function public_url(string $code, int $tenantid): \moodle_url {
+        $url = self::verify_url((object) ['code' => $code]);
+        $domain = tenants::domain($tenantid);
+        return $domain === '' ? $url : domain::url($domain, $url);
     }
 
     /**
@@ -53,7 +70,7 @@ class sharing {
             'issueYear' => $issued['year'],
             'issueMonth' => $issued['mon'],
             'certId' => $issue->code,
-            'certUrl' => self::verify_url($issue)->out(false),
+            'certUrl' => self::public_url($issue->code, (int) $issue->tenantid)->out(false),
         ];
         if ($issue->timeexpires) {
             $expires = usergetdate((int) $issue->timeexpires);

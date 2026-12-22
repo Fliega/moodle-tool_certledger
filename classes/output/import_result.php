@@ -40,6 +40,7 @@ class import_result implements \core\output\renderable, \core\output\templatable
      * @param int $iid Id of the file to confirm, 0 if the credentials were issued
      * @param int $templateid
      * @param bool $approval Whether the credentials need approval
+     * @param int|null $left What is left of the quota before the file is confirmed, null if there is no limit
      */
     public function __construct(
         /** @var array */
@@ -52,6 +53,8 @@ class import_result implements \core\output\renderable, \core\output\templatable
         private readonly int $templateid = 0,
         /** @var bool */
         private readonly bool $approval = false,
+        /** @var int|null */
+        private readonly ?int $left = null,
     ) {
     }
 
@@ -70,6 +73,8 @@ class import_result implements \core\output\renderable, \core\output\templatable
                 'tool_certledger',
                 ['count' => $count, 'template' => $this->template]
             ),
+            'quotawarning' => $this->left !== null && $count > $this->left
+                ? get_string('importquota', 'tool_certledger', $this->left) : null,
             'hasproblems' => (bool) $problems,
             'problemsummary' => get_string('importproblems', 'tool_certledger', count($problems)),
             'problems' => array_slice($problems, 0, self::MAX_PROBLEMS),

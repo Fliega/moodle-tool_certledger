@@ -63,6 +63,7 @@ final class verifier_test extends \advanced_testcase {
             'grace period' => ['graceuntil', 4000000000],
             'credits' => ['credits', 500],
             'legal hold' => ['legalhold', 1],
+            'tenant' => ['tenantid', 7],
         ];
     }
 

@@ -152,7 +152,7 @@ class my_page implements \core\output\renderable, \core\output\templatable {
             'credits' => (float) $payload->template->credits > 0
                 ? format_float((float) $payload->template->credits, 2, true, true) : null,
             'reason' => $status === 'revoked' ? get_string('reason:' . $issue->revocationreason, 'tool_certledger') : null,
-            'verifyurl' => $public ? sharing::verify_url($issue)->out(false) : null,
+            'verifyurl' => $public ? sharing::public_url($issue->code, (int) $issue->tenantid)->out(false) : null,
             'documenturl' => document::url($issue),
             'share' => $share,
             'pin' => $public && pin::is_enabled() ? pin::get($issue) : null,

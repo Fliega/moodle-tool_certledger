@@ -32,9 +32,12 @@ require_once($CFG->libdir . '/adminlib.php');
 
 $year = optional_param('year', 0, PARAM_INT);
 $templateid = optional_param('templateid', 0, PARAM_INT);
+$tenantid = optional_param('tenantid', -1, PARAM_INT);
 $dataformat = optional_param('dataformat', '', PARAM_ALPHA);
 
 admin_externalpage_setup('tool_certledger_credits');
+
+$tenantid = $tenantid < 0 ? null : $tenantid;
 
 $years = account::years();
 $year = isset($years[$year]) ? $year : array_key_first($years);
@@ -42,13 +45,13 @@ $year = isset($years[$year]) ? $year : array_key_first($years);
 if ($dataformat !== '') {
     core_php_time_limit::raise();
     \core\session\manager::write_close();
-    \tool_certledger\event\report_exported::create_from_filter($year, $templateid, $dataformat)->trigger();
-    $rows = report::rows(new credit_year($year), $templateid);
+    \tool_certledger\event\report_exported::create_from_filter($year, $templateid, $dataformat, $tenantid)->trigger();
+    $rows = report::rows(new credit_year($year), $templateid, $tenantid);
     \core\dataformat::download_data("credentials-{$year}", $dataformat, report::columns(), $rows);
     exit;
 }
 
-$page = new \tool_certledger\output\credits_page($year, $templateid, optional_param('page', 0, PARAM_INT));
+$page = new \tool_certledger\output\credits_page($year, $templateid, optional_param('page', 0, PARAM_INT), $tenantid);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('credits', 'tool_certledger'));

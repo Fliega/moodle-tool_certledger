@@ -24,6 +24,10 @@
         "actionurl": "#",
         "code": "0123456789abcdef0123456789abcdef",
         "damaged": false,
+        "brand": {
+            "logourl": "https://example.com/logo.png",
+            "color": "#0f6cbf"
+        },
         "status": {
             "label": "Valid",
             "class": "bg-success text-white"
@@ -42,8 +46,10 @@
         "reason": null
     }
 }}
-<section class="card" id="certledger-result" aria-label="{{#str}} result, tool_certledger {{/str}}">
+<section class="card" id="certledger-result" aria-label="{{#str}} result, tool_certledger {{/str}}"
+    {{#brand}}{{#color}}style="border-top: .5rem solid {{color}}"{{/color}}{{/brand}}>
     <div class="card-body">
+        {{#brand}}{{#logourl}}<p><img class="certledger-logo" src="{{logourl}}" alt=""></p>{{/logourl}}{{/brand}}
         <p><span class="badge {{status.class}}">{{status.label}}</span></p>
         {{#damaged}}
         <p>{{#str}} damaged, tool_certledger {{/str}}</p>

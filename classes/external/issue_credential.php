@@ -110,7 +110,7 @@ class issue_credential extends external_api {
             'requestid' => (int) ($outcome->request->id ?? 0),
             'id' => (int) ($issue->id ?? 0),
             'code' => $issue->code ?? '',
-            'verifyurl' => $issue ? sharing::verify_url($issue)->out(false) : '',
+            'verifyurl' => $issue ? sharing::public_url($issue->code, (int) $issue->tenantid)->out(false) : '',
             'timeissued' => (int) ($issue->timeissued ?? 0),
             'timeexpires' => (int) ($issue->timeexpires ?? 0),
         ];

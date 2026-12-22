@@ -43,6 +43,7 @@ class report {
             'recipient' => get_string('recipient', 'tool_certledger'),
             'idnumber' => get_string('idnumber'),
             'credential' => get_string('credential', 'tool_certledger'),
+            'issuer' => get_string('issuer', 'tool_certledger'),
             'credits' => get_string('ceucredits', 'tool_certledger'),
             'issued' => get_string('issuedon', 'tool_certledger'),
             'expires' => get_string('expireson', 'tool_certledger'),
@@ -57,16 +58,20 @@ class report {
      *
      * @param credit_year $year
      * @param int $templateid 0 for all
+     * @param int|null $tenantid 0 for the site itself, null for all
      * @return \Generator
      */
-    public static function rows(credit_year $year, int $templateid = 0): \Generator {
+    public static function rows(credit_year $year, int $templateid = 0, ?int $tenantid = null): \Generator {
         global $DB;
+        $filter = $templateid ? ' AND i.templateid = :templateid' : '';
+        $filter .= $tenantid === null ? '' : ' AND i.tenantid = :tenantid';
         $sql = "SELECT i.*, u.idnumber
                   FROM {tool_certledger_issues} i
              LEFT JOIN {user} u ON u.id = i.userid
-                 WHERE i.timeissued >= :start AND i.timeissued < :end" . ($templateid ? ' AND i.templateid = :templateid' : '') . "
+                 WHERE i.timeissued >= :start AND i.timeissued < :end {$filter}
               ORDER BY i.timeissued, i.id";
-        $params = ['start' => $year->start(), 'end' => $year->end()] + ($templateid ? ['templateid' => $templateid] : []);
+        $params = ['start' => $year->start(), 'end' => $year->end()] + ($templateid ? ['templateid' => $templateid] : [])
+            + ($tenantid === null ? [] : ['tenantid' => $tenantid]);
         $issues = $DB->get_recordset_sql($sql, $params);
         foreach ($issues as $issue) {
             yield self::row($issue);
@@ -88,6 +93,7 @@ class report {
             'recipient' => $claims['recipientname'] ?? get_string('erased', 'tool_certledger'),
             'idnumber' => (string) $issue->idnumber,
             'credential' => format_string($payload->template->name ?? '', true, ['escape' => false]),
+            'issuer' => format_string($payload->issuer->name ?? '', true, ['escape' => false]),
             'credits' => $payload->template->credits ?? '',
             'issued' => self::date((int) $issue->timeissued),
             'expires' => self::date((int) $issue->timeexpires),

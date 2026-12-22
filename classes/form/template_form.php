@@ -20,6 +20,7 @@ namespace tool_certledger\form;
 
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\approval\stages;
+use tool_certledger\local\tenant\tenants;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -50,6 +51,12 @@ class template_form extends \moodleform {
         $mform->addElement('textarea', 'description', get_string('description'), ['rows' => 4, 'cols' => 50]);
         $mform->setType('description', PARAM_TEXT);
         $mform->addHelpButton('description', 'description', 'tool_certledger');
+
+        if ($tenants = tenants::menu()) {
+            $options = [0 => get_string('siteitself', 'tool_certledger')] + $tenants;
+            $mform->addElement('select', 'tenantid', get_string('issuer', 'tool_certledger'), $options);
+            $mform->addHelpButton('tenantid', 'tenantid', 'tool_certledger');
+        }
 
         $mform->addElement('text', 'validitydays', get_string('validitydays', 'tool_certledger'), ['size' => 6]);
         $mform->setType('validitydays', PARAM_INT);

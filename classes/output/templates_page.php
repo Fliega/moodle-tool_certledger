@@ -21,6 +21,7 @@ namespace tool_certledger\output;
 use core\output\renderer_base;
 use tool_certledger\local\approval\stages;
 use tool_certledger\local\template_manager;
+use tool_certledger\local\tenant\tenants;
 
 /**
  * The list of credential templates.
@@ -42,10 +43,12 @@ class templates_page implements \core\output\renderable, \core\output\templatabl
         $rows = [];
         $courses = self::courses();
         $stages = self::stages();
+        $tenants = $DB->get_records_menu(tenants::TABLE, null, '', 'id, name');
         foreach ($DB->get_records(template_manager::TABLE, null, 'archived, name, id') as $template) {
             $rows[] = [
                 'id' => (int) $template->id,
                 'name' => format_string($template->name, true, ['escape' => false]),
+                'tenant' => format_string($tenants[$template->tenantid] ?? '', true, ['escape' => false]),
                 'version' => (int) $template->version,
                 'credits' => format_float((float) $template->ceucredits, 2, true, true),
                 'validity' => $template->validitydays

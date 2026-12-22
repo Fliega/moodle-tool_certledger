@@ -24,7 +24,7 @@
  */
 
 /**
- * Serves the images of designs to the studio, and the files of external credentials to holders and reviewers.
+ * Serves the images of designs to the studio, the files of external credentials to holders and reviewers, and the logos of tenants.
  *
  * Documents are only available on document.php.
  *
@@ -39,6 +39,9 @@
  */
 function tool_certledger_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
     global $DB, $USER;
+    if ($context instanceof \core\context\system && $filearea === \tool_certledger\local\tenant\tenants::FILEAREA) {
+        return tool_certledger_send_logo($args, $forcedownload, $options);
+    }
     $external = $filearea === \tool_certledger\local\vault::FILEAREA;
     if (
         !$context instanceof \core\context\system
@@ -58,6 +61,25 @@ function tool_certledger_pluginfile($course, $cm, $context, $filearea, $args, $f
     }
     // Files from learners are never shown inside the site.
     send_stored_file($file, $external ? 0 : DAYSECS, 0, $external || $forcedownload, $options);
+}
+
+/**
+ * Serves the logo of a tenant. It is as public as the verification page.
+ *
+ * @param array $args Id of the tenant, hash of the file and its name
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool False if there is no such file
+ */
+function tool_certledger_send_logo(array $args, bool $forcedownload, array $options): bool {
+    if (!get_config('tool_certledger', 'publicverify')) {
+        require_login(null, false);
+    }
+    $file = \tool_certledger\local\tenant\tenants::public_logo((int) $args[0], (string) ($args[1] ?? ''));
+    if (!$file) {
+        return false;
+    }
+    send_stored_file($file, WEEKSECS, 0, $forcedownload, $options);
 }
 
 /**

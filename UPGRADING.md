@@ -2,6 +2,20 @@
 
 Notes for developers and site administrators moving between versions of CertLedger.
 
+## 0.8.0
+
+- New table `tool_certledger_tenants` and new column `tenantid` in `tool_certledger_templates` and `tool_certledger_issues`. After the
+  upgrade it is 0 everywhere, which means the site itself. Nothing changes until someone adds a tenant.
+- The payload has `format` 4 with `issuer.tenant`. Older credentials stay as they are and belong to the site.
+- `ledger::issue()`, `ledger::add()` and `requests::sign()` can throw `tenant\quota_exception` (`error:quota`). So can the web service
+  `tool_certledger_issue_credential`.
+- `ledger::payload()` needs `tenantid` in the template.
+- `sharing::public_url()` returns the address for people, at the domain of the tenant. `sharing::verify_url()` stays the identity of
+  a credential in signed files. The web service returns the first one in `verifyurl`.
+- New action `quota` in the ledger, with `issueid` 0. The entry `issued` has `charged` if it was deducted from a quota.
+- The download of *Credits by year* has the new column *Issuer* after *Credential*.
+- Themes that override `credits`, `import`, `result` or `templates` should add the new parts.
+
 ## 0.7.0
 
 - New table `tool_certledger_notices`. New columns `gracedays`, `renewaldays` and `resetcourses` (templates), `graceuntil`,

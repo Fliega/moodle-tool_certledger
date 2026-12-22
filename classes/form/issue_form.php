@@ -21,6 +21,7 @@ namespace tool_certledger\form;
 use tool_certledger\local\issuing;
 use tool_certledger\local\proctoring;
 use tool_certledger\local\template_manager;
+use tool_certledger\local\tenant\quota;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -79,6 +80,9 @@ class issue_form extends \moodleform {
             $errors['userid'] = get_string('error:user', 'tool_certledger');
         } else if ($obstacle = issuing::obstacle((int) $data['templateid'], (int) $user->id)) {
             $errors['userid'] = get_string($obstacle, 'tool_certledger');
+        }
+        if (quota::left((int) $data['templateid']) === 0) {
+            $errors['templateid'] = get_string('error:quota', 'tool_certledger');
         }
         try {
             proctoring::details($data['proctoringreference'], $data['proctoringhash']);

@@ -74,6 +74,12 @@ $ADMIN->add('tool_certledger', new admin_externalpage(
     'tool/certledger:viewledger'
 ));
 $ADMIN->add('tool_certledger', new admin_externalpage(
+    'tool_certledger_tenants',
+    new lang_string('tenants', 'tool_certledger'),
+    new moodle_url('/admin/tool/certledger/tenants.php'),
+    'tool/certledger:managetenants'
+));
+$ADMIN->add('tool_certledger', new admin_externalpage(
     'tool_certledger_keys',
     new lang_string('keys', 'tool_certledger'),
     new moodle_url('/admin/tool/certledger/keys.php'),

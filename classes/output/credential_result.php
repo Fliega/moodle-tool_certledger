@@ -20,6 +20,7 @@ namespace tool_certledger\output;
 
 use tool_certledger\local\ledger;
 use tool_certledger\local\pin;
+use tool_certledger\local\tenant\tenants;
 use tool_certledger\local\verifier;
 
 /**
@@ -50,6 +51,7 @@ class credential_result {
             'actionurl' => (new \moodle_url('/admin/tool/certledger/verify.php'))->out(false),
             'code' => $issue->code,
             'damaged' => false,
+            'brand' => tenants::brand((int) $issue->tenantid),
             'status' => status_badge::export($status),
             'name' => format_string($payload->template->name, true, ['escape' => false]),
             'description' => $payload->template->description,

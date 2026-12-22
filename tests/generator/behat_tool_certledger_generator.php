@@ -42,6 +42,11 @@ class behat_tool_certledger_generator extends behat_generator_base {
                 'datagenerator' => 'template',
                 'required' => ['name'],
             ],
+            'tenants' => [
+                'singular' => 'tenant',
+                'datagenerator' => 'tenant',
+                'required' => ['name'],
+            ],
             'approval stages' => [
                 'singular' => 'approval stage',
                 'datagenerator' => 'stage',

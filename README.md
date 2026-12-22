@@ -24,6 +24,8 @@ It needs no other services.
   SHA-256 of each file is in the ledger.
 - **Signed PDF files** (PAdES) with a certificate of your organisation and a time stamp, if you set them up.
 - **Check of PDF files:** anyone can upload a file and see whether it is the one that was issued.
+- **Tenants:** issue credentials in the name of other organisations, with their own name, logo, colour and domain, and with a
+  number of prepaid credentials.
 - **Print files** with bleed and crop marks.
 - **Public check:** anyone with the code sees whether a credential is valid, in its grace period, expired or revoked. No login needed.
 - **Signed files:** Open Badges 3.0 and SD-JWT for wallets and verifiers, with published keys and lists of revoked credentials.
@@ -121,6 +123,52 @@ If data must be kept, for example because of a dispute, choose *Place legal hold
 
 It does not stop other parts of Moodle from deleting data, such as the deletion of a course or a privacy request that also covers
 quiz attempts. A credential under legal hold can be revoked. Beginning and end are in the ledger; the internal note is not.
+
+## Tenants
+
+A tenant is an organisation in whose name the site issues credentials. Add it under *Tenants* and choose it as *Issuer* in a template.
+By default, only administrators can manage tenants.
+
+- **Name and website** are part of the credential, its PDF file and its signed files. Credentials already issued keep them.
+- **Logo and colour** are shown on the verification page. For PDF files, add the logo to the design of the template.
+- *Credits by year* and its download can be limited to one issuer.
+
+Tenants do not separate access: staff with the capabilities of the plugin see the credentials of all tenants. Signed files are signed
+with the keys of the site for all tenants.
+
+### Domain
+
+Links to credentials, including the QR code in PDF files, can use a domain of the tenant. Moodle answers at one address only, so the
+domain has to redirect to it. For example with nginx, together with a certificate for the domain:
+
+```
+server {
+    listen 443 ssl;
+    server_name certificates.example.com;
+    return 301 https://moodle.example.com$request_uri;
+}
+```
+
+If Moodle is in a subfolder, add the folder before `$request_uri`. The address in the browser changes to that of the site. When you
+save the tenant, the site opens `/admin/tool/certledger/issuer.php` at the domain and accepts it only if that leads back to the site.
+
+PDF files never change. If the redirect stops working, the QR codes in them stop working too, and whoever owns the domain decides
+where they lead. Keep the domain for as long as the credentials matter.
+
+### Quota
+
+Under *Quota*, a tenant can be limited to prepaid credentials. Each credential issued uses up one, in the same step in which it is
+issued. This includes renewals. A revocation does not give it back. If none are left:
+
+| Way to issue | What happens |
+| --- | --- |
+| By hand, by web service | There is a message, and nothing is issued |
+| From a file | The preview warns; rows without quota are left out and listed |
+| Completed courses | The credential waits. This is tried again every hour, and once a day for renewals |
+| Last approval | There is a message, and the request keeps waiting |
+
+Changes of the quota and each deduction are in the ledger, and the check of the ledger compares them with the balance. The quota
+limits only templates of the tenant: whoever can manage templates can also choose another issuer.
 
 ## Credentials from other issuers
 
@@ -264,6 +312,7 @@ cut off the end of the ledger or write all of it again; only the hash shows that
 | `tool/certledger:approve` | Teacher, non-editing teacher, manager | Approve credentials, if the template names a role of the person |
 | `tool/certledger:addexternal` | Every user | Add own credentials from other issuers |
 | `tool/certledger:reviewexternal` | Manager | See and review credentials from other issuers |
+| `tool/certledger:managetenants` | Nobody (administrators only) | Create and change tenants and their quota |
 | `tool/certledger:managekeys` | Nobody (administrators only) | Create, replace and withdraw signing keys |
 
 ## Privacy

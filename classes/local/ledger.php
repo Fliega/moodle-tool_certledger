@@ -22,6 +22,8 @@ use tool_certledger\event\credential_issued;
 use tool_certledger\event\credential_revoked;
 use tool_certledger\local\approval\stages;
 use tool_certledger\local\lifecycle\notices;
+use tool_certledger\local\tenant\quota;
+use tool_certledger\local\tenant\tenants;
 
 /**
  * Issues and revokes credentials.
@@ -193,16 +195,18 @@ class ledger {
     }
 
     /**
-     * Writes the credential, its claims and the first entry in the chain.
+     * Writes the credential, its claims and the first entry in the chain, and deducts it from the quota of the tenant.
      *
      * @param \stdClass $template
      * @param \stdClass $user
      * @param array $origin
      * @param string[] $details
      * @return \stdClass
+     * @throws tenant\quota_exception If the quota is used up
      */
     private static function record(\stdClass $template, \stdClass $user, array $origin, array $details): \stdClass {
         global $DB;
+        $origin += quota::charge((int) $template->tenantid);
         $now = \core\di::get(\core\clock::class)->time();
         $claims = [claim::create('recipientname', fullname($user, true)), claim::create('recipientid', (string) $user->id)];
         foreach ($details as $name => $value) {
@@ -210,6 +214,7 @@ class ledger {
         }
         $issue = (object) [
             'templateid' => $template->id,
+            'tenantid' => $template->tenantid,
             'userid' => $user->id,
             'code' => bin2hex(random_bytes(16)),
             'status' => 'active',
@@ -269,17 +274,16 @@ class ledger {
      * @return string
      */
     public static function payload(\stdClass $issue, \stdClass $template, array $claims, string $design): string {
-        global $CFG, $SITE;
         $digests = array_map(fn(claim $claim): string => $claim->digest(), $claims);
         // The order must not show which digest belongs to which detail.
         sort($digests, SORT_STRING);
         return canonical_json::encode([
-            'format' => 3,
+            'format' => 4,
             'code' => $issue->code,
             'issued' => (int) $issue->timeissued,
             'expires' => (int) $issue->timeexpires,
             'graceuntil' => (int) ($issue->graceuntil ?? 0),
-            'issuer' => ['name' => $SITE->fullname, 'url' => $CFG->wwwroot],
+            'issuer' => tenants::issuer((int) $template->tenantid),
             'template' => [
                 'id' => (int) $template->id,
                 'version' => (int) $template->version,

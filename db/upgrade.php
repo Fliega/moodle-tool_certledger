@@ -245,5 +245,39 @@ function xmldb_tool_certledger_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122206, 'tool', 'certledger');
     }
 
+    if ($oldversion < 2026122207) {
+        $table = new xmldb_table('tool_certledger_tenants');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL);
+        $table->add_field('url', XMLDB_TYPE_CHAR, '255');
+        $table->add_field('domain', XMLDB_TYPE_CHAR, '253');
+        $table->add_field('color', XMLDB_TYPE_CHAR, '7');
+        $table->add_field('limited', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('balance', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Everything so far was issued by the site itself.
+        foreach (['tool_certledger_templates' => 'designid', 'tool_certledger_issues' => 'eraseonrelease'] as $name => $previous) {
+            $table = new xmldb_table($name);
+            $field = new xmldb_field('tenantid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', $previous);
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+                $dbman->add_key($table, new xmldb_key(
+                    'tenantid',
+                    XMLDB_KEY_FOREIGN,
+                    ['tenantid'],
+                    'tool_certledger_tenants',
+                    ['id']
+                ));
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026122207, 'tool', 'certledger');
+    }
+
     return true;
 }

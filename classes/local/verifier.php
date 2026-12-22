@@ -20,6 +20,7 @@ namespace tool_certledger\local;
 
 use tool_certledger\local\approval\audit;
 use tool_certledger\local\signing\key_store;
+use tool_certledger\local\tenant\quota;
 
 /**
  * Checks credentials against the hash chain.
@@ -99,7 +100,7 @@ class verifier {
      */
     public static function check_ledger(): array {
         global $DB;
-        $problems = [...self::check_chain(), ...key_store::check(), ...audit::check(), ...vault::check()];
+        $problems = [...self::check_chain(), ...key_store::check(), ...audit::check(), ...vault::check(), ...quota::check()];
 
         $issues = $DB->get_recordset(ledger::TABLE, null, 'id');
         foreach ($issues as $issue) {
@@ -164,6 +165,7 @@ class verifier {
             && $payload['expires'] === (int) $issue->timeexpires
             && ($payload['graceuntil'] ?? 0) === (int) $issue->graceuntil
             && $payload['template']['credits'] === number_format((float) $issue->credits, 2, '.', '')
+            && ($payload['issuer']['tenant'] ?? 0) === (int) $issue->tenantid
             && $payload['template']['id'] === (int) $issue->templateid;
     }
 

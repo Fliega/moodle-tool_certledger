@@ -26,6 +26,7 @@
             {
                 "id": 1,
                 "name": "Fire safety",
+                "tenant": "Example Academy",
                 "version": 2,
                 "credits": "1.5",
                 "courses": [
@@ -72,6 +73,7 @@
                 <th scope="row">
                     {{name}}
                     {{#archived}}<span class="badge bg-warning text-dark">{{#str}} archived, tool_certledger {{/str}}</span>{{/archived}}
+                    {{#tenant}}<div class="fw-normal font-weight-normal">{{tenant}}</div>{{/tenant}}
                 </th>
                 <td>{{version}}</td>
                 <td>

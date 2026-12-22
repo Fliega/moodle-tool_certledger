@@ -84,8 +84,7 @@ class design_form extends \moodleform {
         $errors = parent::validation($data, $files);
         $images = design_store::draft_images((int) $data['images']);
         foreach ($images as $name => $image) {
-            $info = getimagesizefromstring($image->get_content());
-            if (!in_array($info[2] ?? null, [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
+            if (!design_store::is_image($image)) {
                 $errors['images'] = get_string('error:image', 'tool_certledger', $name);
                 return $errors;
             }

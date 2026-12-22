@@ -113,8 +113,8 @@ final class account_test extends \advanced_testcase {
         $rows = iterator_to_array(report::rows(new credit_year(2026)), false);
         $this->assertSame(array_keys(report::columns()), array_keys($rows[0]));
         $this->assertSame(
-            ['Ada Lovelace', 'N-1', 'Fire safety', '1.50', '2026-06-01', '2026-07-01'],
-            array_slice(array_values($rows[0]), 0, 6)
+            ['Ada Lovelace', 'N-1', 'Fire safety', 'PHPUnit test site', '1.50', '2026-06-01', '2026-07-01'],
+            array_slice(array_values($rows[0]), 0, 7)
         );
         $states = array_map(fn(string $status): string => get_string("status:{$status}", 'tool_certledger'), [
             'active', 'revoked', 'active', 'damaged',
