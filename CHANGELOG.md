@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Security: the page that checks PDF files no longer reads signatures larger than 256 KB, because a crafted file could use up the memory
+  of the server. Such signatures are shown as not checkable.
+- The capability `managetemplates` is now marked with the risk of data loss, because templates can delete the results of learners when a
+  renewal begins.
+
 ## 1.0.0
 
 - Alerts when someone issues or revokes unusually many credentials, when a quota runs low, when a certificate expires, and when the

@@ -39,6 +39,9 @@ class signature {
     /** @var int No more signatures than this are checked in one file */
     private const LIMIT = 10;
 
+    /** @var int Bytes. Signatures with certificates and revocation lists are far smaller; the file can come from anyone */
+    private const MAX_LENGTH = 256 * 1024;
+
     /**
      * Constructor.
      *
@@ -105,6 +108,9 @@ class signature {
         $hex = substr($text, 1, -1);
         if (!str_starts_with($text, '<') || !str_ends_with($text, '>') || !ctype_xdigit($hex) || strlen($hex) % 2) {
             return new self(self::BROKEN, $complete);
+        }
+        if (strlen($hex) > 2 * self::MAX_LENGTH) {
+            return new self(self::UNKNOWN, $complete);
         }
         try {
             $data = new signed_data(hex2bin($hex));
