@@ -182,6 +182,40 @@ final class pdf_signer_test extends \advanced_testcase {
     }
 
     /**
+     * Space for the signature, and what is expected.
+     *
+     * @return array
+     */
+    public static function length_provider(): array {
+        return [
+            'large' => [250 * 1024, signature::VALID],
+            'too large' => [257 * 1024, signature::UNKNOWN],
+        ];
+    }
+
+    /**
+     * Very large signatures are not read, because the file can come from anyone.
+     *
+     * @dataProvider length_provider
+     * @param int $length Bytes
+     * @param string $state
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('length_provider')]
+    public function test_length(int $length, string $state): void {
+        $this->generator->sign_documents($this->generator->create_p12('Example Academy'));
+        [$before, $after] = ['%PDF-1.7 /ByteRange [', '%%EOF'];
+        $start = strlen($before) + 42;
+        $end = $start + 2 * $length + 2;
+        $before .= str_pad("0 {$start} {$end} " . strlen($after), 40) . '] ';
+        $signature = bin2hex(cms::make(signer::selected(), hash('sha256', $before . $after, true), null));
+        $content = $before . '<' . str_pad($signature, 2 * $length, '0') . '>' . $after;
+
+        $signatures = signature::read_all($content);
+        $this->assertSame([$state], array_column($signatures, 'state'));
+        $this->assertTrue($signatures[0]->complete);
+    }
+
+    /**
      * With a time stamp.
      */
     public function test_time_stamp(): void {

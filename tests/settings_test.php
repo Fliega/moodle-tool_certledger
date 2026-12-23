@@ -47,4 +47,12 @@ final class settings_test extends \advanced_testcase {
         $this->assertNull($root->locate('tool_certledger_settings'));
         admin_get_root(true, false);
     }
+
+    /**
+     * Whoever assigns the capability for templates is warned that results of learners can be deleted.
+     */
+    public function test_template_risks(): void {
+        $risks = (int) get_capability_info('tool/certledger:managetemplates')->riskbitmask;
+        $this->assertSame(RISK_CONFIG | RISK_DATALOSS, $risks);
+    }
 }

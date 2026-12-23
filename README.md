@@ -420,7 +420,8 @@ Files are not stored.
 | Not issued here, or changed | There is no such file in the ledger. This includes scans, printouts and files saved again |
 
 For signatures, the page shows whether the signed part was changed, and whether this site has used the certificate. It does not check
-whether other certificates, or the authority of a time stamp, deserve trust. It cannot check RSA-PSS or signatures with SHA-1.
+whether other certificates, or the authority of a time stamp, deserve trust. It cannot check RSA-PSS, signatures with SHA-1, or
+signatures larger than 256 KB.
 
 ## Signed files
 
