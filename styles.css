@@ -50,6 +50,13 @@
     cursor: nwse-resize;
 }
 
+/* A larger area to grab, the visible square stays small. */
+.certledger-canvas .certledger-handle::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
 .certledger-logo {
     max-width: 100%;
     max-height: 80px;
@@ -68,6 +75,11 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* A column with much content keeps a readable width; its table scrolls sideways on small screens. */
+.certledger-wide {
+    min-width: 13rem;
 }
 
 .certledger-plain {

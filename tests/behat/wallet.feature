@@ -17,6 +17,7 @@ Feature: Wallets and smartcards
     And I am on the "tool_certledger > My credentials" page logged in as "ada"
     When I click on "Add to a wallet" "link" in the ".card" "css_element"
     Then "Add to Apple Wallet" "button" should be visible
+    And the "Add to Apple Wallet" button should download a file with "pass.json"
     And "Add to Google Wallet" "button" should be visible
     And the page should meet accessibility standards
     And I press "Show the code"

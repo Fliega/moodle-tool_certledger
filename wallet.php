@@ -30,6 +30,7 @@ use tool_certledger\local\wallet\google_pass;
 use tool_certledger\local\wallet\wallets;
 
 require_once(__DIR__ . '/../../../config.php');
+require_once($CFG->libdir . '/filelib.php');
 
 $id = required_param('id', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);

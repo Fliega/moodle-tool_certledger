@@ -50,26 +50,26 @@
 }}
 <p>{{#str}} creditsintro, tool_certledger {{/str}}</p>
 <form method="get" action="{{actionurl}}" class="d-flex flex-wrap align-items-end mb-3">
-    <div class="me-2 mb-2">
+    <div class="me-2 mb-2 mw-100">
         <label for="certledger-year">{{#str}} year {{/str}}</label>
-        <select class="form-select form-control" id="certledger-year" name="year">
+        <select class="form-select form-control mw-100" id="certledger-year" name="year">
             {{#years}}
             <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
             {{/years}}
         </select>
     </div>
-    <div class="me-2 mb-2">
+    <div class="me-2 mb-2 mw-100">
         <label for="certledger-template">{{#str}} template, tool_certledger {{/str}}</label>
-        <select class="form-select form-control" id="certledger-template" name="templateid">
+        <select class="form-select form-control mw-100" id="certledger-template" name="templateid">
             {{#templates}}
             <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
             {{/templates}}
         </select>
     </div>
     {{#hastenants}}
-    <div class="me-2 mb-2">
+    <div class="me-2 mb-2 mw-100">
         <label for="certledger-tenant">{{#str}} issuer, tool_certledger {{/str}}</label>
-        <select class="form-select form-control" id="certledger-tenant" name="tenantid">
+        <select class="form-select form-control mw-100" id="certledger-tenant" name="tenantid">
             {{#tenants}}
             <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
             {{/tenants}}

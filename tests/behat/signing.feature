@@ -32,8 +32,10 @@ Feature: Signed files and PIN
     And I follow "My credentials"
     And I click on "Signed files for wallets and verifiers" "text"
     And "Download Open Badge (JSON)" "button" should be visible
+    And the "Download Open Badge (JSON)" button should download a file with "credentialStatus"
     And I set the field "Full name" to "1"
     And "Download SD-JWT" "button" should be visible
+    And the "Download SD-JWT" button should download a file with "~"
     And the page should meet accessibility standards
 
   Scenario: The name appears only with the PIN
