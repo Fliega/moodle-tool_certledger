@@ -18,6 +18,8 @@
 
 require_once(__DIR__ . '/../../../../../lib/behat/behat_base.php');
 
+use Behat\Mink\Exception\ExpectationException;
+
 /**
  * Page names of the credential ledger for Behat.
  *
@@ -125,6 +127,32 @@ class behat_tool_certledger extends behat_base {
      */
     public function i_choose_a_file_that_is_not_a_pdf_file(): void {
         $this->choose_file('text');
+    }
+
+    /**
+     * Requests what a button would, because the browser of the test does not show what it has downloaded.
+     *
+     * @Then the :button button should download a file with :text
+     * @param string $button
+     * @param string $text Part of the file
+     * @throws ExpectationException
+     */
+    public function the_button_should_download_a_file_with(string $button, string $text): void {
+        $label = json_encode($button);
+        $url = $this->evaluate_script("(function() {
+            const button = [...document.querySelectorAll('form button')].find(b => b.textContent.trim() === {$label});
+            const data = new URLSearchParams(new FormData(button.form));
+            if (button.name) {
+                data.append(button.name, button.value);
+            }
+            return button.form.getAttribute('action') + '?' + data;
+        })()");
+        $session = $this->getSession()->getCookie('MoodleSession');
+        $content = download_file_content($url, ['Cookie' => "MoodleSession={$session}"]);
+        if (!str_contains((string) $content, $text)) {
+            $message = "The button \"{$button}\" does not download a file with \"{$text}\"";
+            throw new ExpectationException($message, $this->getSession());
+        }
     }
 
     /**

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- Signed files (Open Badge, SD-JWT) and passes for Apple Wallet can be downloaded again. The pages ended with an error before.
+- Long names of templates and addresses no longer make the pages *Credits by year* and *Signing keys* wider than the screen. The same goes for
+  the hidden texts for screen readers in tables on small screens, and columns with much content keep a readable width there.
+- The handle that changes the size of an element in a design is easier to grab.
+
 ## 1.0.1
 
 - Security: the page that checks PDF files no longer reads signatures larger than 256 KB, because a crafted file could use up the memory

@@ -41,7 +41,7 @@
 <p>{{#str}} connectionsintro, tool_certledger {{/str}}</p>
 <p><a class="btn btn-primary" href="{{newurl}}">{{#str}} newconnection, tool_certledger {{/str}}</a></p>
 {{#hasconnections}}
-<div class="table-responsive">
+<div class="table-responsive position-relative">
     <table class="table table-hover align-middle">
         <thead>
             <tr>
@@ -58,7 +58,7 @@
             <tr>
                 <th scope="row">{{name}}</th>
                 <td>{{way}}</td>
-                <td class="text-break">{{url}}</td>
+                <td class="certledger-wide text-break">{{url}}</td>
                 <td>{{issuer}}</td>
                 <td>
                     {{^enabled}}<div>{{#str}} connectionoff, tool_certledger {{/str}}</div>{{/enabled}}
