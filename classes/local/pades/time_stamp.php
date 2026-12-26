@@ -73,11 +73,11 @@ class time_stamp {
             $response = der_node::parse($response);
             $status = $response->child(0, der::SEQUENCE)->child(0, der::INTEGER)->content;
             if ($status !== "\0" && $status !== "\1") {
-                throw new signature_exception('The time stamp was refused with status ' . bin2hex($status));
+                throw new signature_exception(get_string('problem:stamprefused', 'tool_certledger', bin2hex($status)));
             }
             $token = $response->child(1, der::SEQUENCE)->raw;
             if (!self::read($token, $signature)) {
-                throw new signature_exception('The time stamp is not valid');
+                throw new signature_exception(get_string('problem:stampinvalid', 'tool_certledger'));
             }
             foreach (der_node::parse((new signed_data($token))->content)->children() as $field) {
                 if ($field->raw === $nonce) {
@@ -85,9 +85,9 @@ class time_stamp {
                 }
             }
         } catch (\UnexpectedValueException $e) {
-            throw new signature_exception('The time stamp cannot be read: ' . $e->getMessage());
+            throw new signature_exception(get_string('problem:stampunreadable', 'tool_certledger', $e->getMessage()));
         }
-        throw new signature_exception('The time stamp belongs to another request');
+        throw new signature_exception(get_string('problem:stampother', 'tool_certledger'));
     }
 
     /**
@@ -138,7 +138,7 @@ class time_stamp {
             $response = \core\di::get(\core\http_client::class)->post(get_config('tool_certledger', 'tsaurl'), $options);
             return (string) $response->getBody();
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-            throw new signature_exception('No time stamp: ' . $e->getMessage());
+            throw new signature_exception(get_string('problem:nostamp', 'tool_certledger', $e->getMessage()));
         }
     }
 

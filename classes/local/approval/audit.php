@@ -60,19 +60,19 @@ class audit {
                 default => self::decision_matches($entry, $details),
             };
             if (!$matches) {
-                $problems[] = "Request {$details['request']}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:request', 'tool_certledger', $details['request']);
             }
         }
         $entries->close();
 
         if ($DB->count_records(requests::TABLE) !== $count['requested']) {
-            $problems[] = 'Requests: not as many records as in the chain';
+            $problems[] = get_string('ledgerproblem:requests', 'tool_certledger');
         }
         if ($DB->count_records_select(requests::TABLE, 'claims IS NULL') !== $count['requesterased']) {
-            $problems[] = 'Requests: not as many erased as in the chain';
+            $problems[] = get_string('ledgerproblem:requestserased', 'tool_certledger');
         }
         if ($DB->count_records(requests::SIGNOFFS) !== $count['approved'] + $count['rejected']) {
-            $problems[] = 'Decisions on requests: not as many records as in the chain';
+            $problems[] = get_string('ledgerproblem:decisions', 'tool_certledger');
         }
         return $problems;
     }
@@ -135,7 +135,7 @@ class audit {
                 default => false,
             };
             if (!$expected) {
-                $problems[] = "Request {$request->id}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:request', 'tool_certledger', $request->id);
             }
         }
         $requests->close();
@@ -156,7 +156,7 @@ class audit {
             $id = json_decode($entry->details, true)['request'];
             $expected = ['id' => $id, 'issueid' => $entry->issueid, 'status' => 'approved'];
             if (!$DB->record_exists(requests::TABLE, $expected)) {
-                $problems[] = "Request {$id}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:request', 'tool_certledger', $id);
             }
         }
         $entries->close();

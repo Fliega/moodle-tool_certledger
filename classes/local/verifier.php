@@ -112,9 +112,9 @@ class verifier {
         $issues = $DB->get_recordset(ledger::TABLE, null, 'id');
         foreach ($issues as $issue) {
             if (!self::is_intact($issue)) {
-                $problems[] = "Credential {$issue->id}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:credential', 'tool_certledger', $issue->id);
             } else if (!document::is_intact($issue)) {
-                $problems[] = "Credential {$issue->id}: document changed or missing";
+                $problems[] = get_string('ledgerproblem:document', 'tool_certledger', $issue->id);
             }
         }
         $issues->close();
@@ -124,7 +124,7 @@ class verifier {
              LEFT JOIN {tool_certledger_issues} i ON i.id = l.issueid
                  WHERE i.id IS NULL AND l.issueid > 0";
         foreach ($DB->get_fieldset_sql($sql) as $issueid) {
-            $problems[] = "Credential {$issueid}: deleted from the database";
+            $problems[] = get_string('ledgerproblem:credentialgone', 'tool_certledger', $issueid);
         }
         return $problems;
     }
@@ -143,11 +143,11 @@ class verifier {
         foreach ($entries as $entry) {
             $seq++;
             if ((int) $entry->seq !== $seq || $entry->previoushash !== $previous) {
-                $problems[] = "Entry {$entry->seq}: does not follow the entry before it";
+                $problems[] = get_string('ledgerproblem:entryorder', 'tool_certledger', $entry->seq);
                 $seq = (int) $entry->seq;
             }
             if (chain::hash($entry) !== $entry->entryhash) {
-                $problems[] = "Entry {$entry->seq}: changed";
+                $problems[] = get_string('ledgerproblem:entry', 'tool_certledger', $entry->seq);
             }
             $previous = $entry->entryhash;
         }

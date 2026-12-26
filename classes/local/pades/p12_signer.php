@@ -41,7 +41,7 @@ class p12_signer extends signer {
     public static function from_content(string $content, string $password): self {
         if (!openssl_pkcs12_read($content, $parts, $password) || empty($parts['pkey'])) {
             // Old files use ciphers that OpenSSL 3 has turned off; its message says so.
-            throw new signature_exception('The .p12 file cannot be opened: ' . openssl_error_string());
+            throw new signature_exception(get_string('problem:p12', 'tool_certledger', openssl_error_string()));
         }
         $chain = certificate::from_pem(implode("\n", $parts['extracerts'] ?? []));
         $signer = new self(certificate::from_pem($parts['cert'])[0], $chain);

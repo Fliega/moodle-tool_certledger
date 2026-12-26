@@ -148,7 +148,7 @@ class google_pass {
     private static function account(): \stdClass {
         $account = json_decode(settings_file::read('googlekeyfile'));
         if (!is_string($account->client_email ?? null) || !is_string($account->private_key ?? null)) {
-            throw new wallet_exception('This is not the key of a service account (JSON)');
+            throw new wallet_exception(get_string('problem:serviceaccount', 'tool_certledger'));
         }
         return $account;
     }
@@ -164,7 +164,7 @@ class google_pass {
     private static function sign(array $claims, \stdClass $account): string {
         $key = openssl_pkey_get_private($account->private_key);
         if (!$key) {
-            throw new wallet_exception('The key of the service account cannot be read: ' . openssl_error_string());
+            throw new wallet_exception(get_string('problem:serviceaccountkey', 'tool_certledger', openssl_error_string()));
         }
         return JWT::encode($claims, $key, 'RS256', $account->private_key_id ?? null);
     }

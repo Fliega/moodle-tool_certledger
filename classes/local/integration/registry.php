@@ -106,7 +106,7 @@ class registry {
         }
         $path = (string) get_config('tool_certledger', 'exportcommand');
         if (!is_file($path) || !is_executable($path)) {
-            throw new delivery_exception("Not executable: {$path}");
+            throw new delivery_exception(get_string('problem:notexecutable', 'tool_certledger', $path));
         }
         try {
             program::run([$path, (string) $connection->id, $name], make_request_directory(), self::TIMEOUT, $content);

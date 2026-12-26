@@ -95,10 +95,12 @@ class anchors {
         $anchors = $DB->get_recordset_sql($sql);
         foreach ($anchors as $anchor) {
             if (!self::is_valid($anchor)) {
-                $problems[] = "Time stamp for entry {$anchor->seq}: not valid";
+                $problems[] = get_string('ledgerproblem:stamp', 'tool_certledger', $anchor->seq);
             } else if ($anchor->currenthash !== $anchor->entryhash) {
-                $problems[] = "Entry {$anchor->seq}: changed or deleted after its time stamp of "
-                    . gmdate('Y-m-d H:i:s', (int) $anchor->timestamped) . ' UTC';
+                $problems[] = get_string('ledgerproblem:stamped', 'tool_certledger', [
+                    'entry' => $anchor->seq,
+                    'time' => gmdate('Y-m-d H:i:s', (int) $anchor->timestamped) . ' UTC',
+                ]);
             }
         }
         $anchors->close();

@@ -74,7 +74,7 @@ class apple_certificate {
         $password = $password === '' ? '' : \core\encryption::decrypt($password);
         if (!openssl_pkcs12_read(settings_file::read('applep12file'), $parts, $password) || empty($parts['pkey'])) {
             // Files exported by a Mac often use ciphers that OpenSSL 3 has turned off; its message says so.
-            throw new wallet_exception('The .p12 file cannot be opened: ' . openssl_error_string());
+            throw new wallet_exception(get_string('problem:p12', 'tool_certledger', openssl_error_string()));
         }
         try {
             $certificate = certificate::from_pem($parts['cert'])[0];
@@ -88,10 +88,10 @@ class apple_certificate {
         $passtype = $certificate->subject('UID');
         $team = $certificate->subject('OU');
         if (!str_starts_with($passtype, 'pass.') || $team === '') {
-            throw new wallet_exception('This is not a certificate for a Pass Type ID');
+            throw new wallet_exception(get_string('problem:passtype', 'tool_certledger'));
         }
         if (!$chain) {
-            throw new wallet_exception('The intermediate certificate of Apple (WWDR) is missing');
+            throw new wallet_exception(get_string('problem:wwdr', 'tool_certledger'));
         }
         return new self($certificate, $parts['pkey'], $chain, $passtype, $team);
     }
@@ -105,7 +105,7 @@ class apple_certificate {
      */
     public function sign(string $data): string {
         if (!$this->certificate->is_valid_at(\core\di::get(\core\clock::class)->time())) {
-            throw new wallet_exception('The certificate has expired or is not valid yet');
+            throw new wallet_exception(get_string('problem:certificatedate', 'tool_certledger'));
         }
         $directory = make_request_directory();
         file_put_contents("{$directory}/data", $data);

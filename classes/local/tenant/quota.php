@@ -160,11 +160,11 @@ class quota {
         $tenants = $DB->get_records(tenants::TABLE, null, 'id', 'id, limited, balance');
         foreach ($tenants as $id => $tenant) {
             if ((int) $tenant->limited !== ($limited[$id] ?? 0) || (int) $tenant->balance !== ($balance[$id] ?? 0)) {
-                $problems[] = "Tenant {$id}: quota does not match the chain";
+                $problems[] = get_string('ledgerproblem:quota', 'tool_certledger', $id);
             }
         }
         foreach (array_keys(array_diff_key($balance, $tenants)) as $id) {
-            $problems[] = "Tenant {$id}: deleted from the database";
+            $problems[] = get_string('ledgerproblem:tenantgone', 'tool_certledger', $id);
         }
         return $problems;
     }

@@ -88,11 +88,11 @@ abstract class signer {
      */
     public function sign(string $data): string {
         if (!$this->certificate->is_valid_at(\core\di::get(\core\clock::class)->time())) {
-            throw new signature_exception('The certificate has expired or is not valid yet');
+            throw new signature_exception(get_string('problem:certificatedate', 'tool_certledger'));
         }
         $signature = $this->make_signature($data);
         if (openssl_verify($data, $signature, $this->certificate->pem(), OPENSSL_ALGO_SHA256) !== 1) {
-            throw new signature_exception('The signature does not match the certificate');
+            throw new signature_exception(get_string('problem:signaturemismatch', 'tool_certledger'));
         }
         return $signature;
     }
@@ -107,7 +107,7 @@ abstract class signer {
     protected static function read_file(string $setting): string {
         $path = (string) get_config('tool_certledger', $setting);
         if (!is_file($path) || !is_readable($path)) {
-            throw new signature_exception("Cannot be read: {$path}");
+            throw new signature_exception(get_string('problem:notreadable', 'tool_certledger', $path));
         }
         return (string) file_get_contents($path);
     }

@@ -165,12 +165,12 @@ class key_store {
         $problems = [];
         foreach ($DB->get_records(self::TABLE, null, 'id') as $record) {
             if (self::from_record($record)->id() !== $record->kid || $record->status !== ($expected[$record->kid] ?? null)) {
-                $problems[] = "Key {$record->kid}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:key', 'tool_certledger', $record->kid);
             }
             unset($expected[$record->kid]);
         }
         foreach (array_keys($expected) as $kid) {
-            $problems[] = "Key {$kid}: deleted from the database";
+            $problems[] = get_string('ledgerproblem:keygone', 'tool_certledger', $kid);
         }
         return $problems;
     }

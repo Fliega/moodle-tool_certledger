@@ -179,7 +179,7 @@ class outbox {
         global $DB;
         $issue = $DB->get_record(ledger::TABLE, ['id' => $delivery->issueid]);
         if (!$issue) {
-            throw new delivery_exception('The credential was deleted from the database');
+            throw new delivery_exception(get_string('problem:credentialgone', 'tool_certledger'));
         }
         $body = message::make($connection, $issue, $delivery->action, (int) $delivery->timecreated);
         $id = "msg_{$connection->id}_{$delivery->id}";

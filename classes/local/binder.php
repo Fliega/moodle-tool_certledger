@@ -81,7 +81,7 @@ class binder {
         if ($this->documents && $count > self::MAX_DOCUMENTS) {
             throw new \moodle_exception('error:bindersize', 'tool_certledger', '', self::MAX_DOCUMENTS);
         }
-        $problems = verifier::check_ledger();
+        $problems = site_language::run(fn(): array => verifier::check_ledger());
         $head = chain::head();
         site_language::run(function () use ($count, $problems, $head): void {
             $rows = report::period($this->start, $this->end, $this->templateid, $this->tenantid);
