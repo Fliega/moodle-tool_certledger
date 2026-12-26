@@ -46,7 +46,7 @@ class hold_form extends \moodleform {
             return;
         }
         $mform->addElement('textarea', 'note', get_string('note', 'tool_certledger'), ['rows' => 3, 'cols' => 50]);
-        $mform->setType('note', PARAM_TEXT);
+        $mform->setType('note', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('note', 'note', 'tool_certledger');
         $this->add_action_buttons(true, get_string('sethold', 'tool_certledger'));
     }

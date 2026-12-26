@@ -296,7 +296,7 @@ class vault {
             'reference' => (string) $record->reference,
             'issued' => (int) $record->timeissued,
             'expires' => (int) $record->timeexpires,
-            'file' => $file ? hash('sha256', $file->get_content()) : '',
+            'file' => $file ? document::content_hash($file) : '',
         ]);
     }
 }

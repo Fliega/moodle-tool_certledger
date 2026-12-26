@@ -49,7 +49,7 @@ class revoke_form extends \moodleform {
         $mform->addHelpButton('reason', 'reason', 'tool_certledger');
 
         $mform->addElement('textarea', 'note', get_string('note', 'tool_certledger'), ['rows' => 3, 'cols' => 50]);
-        $mform->setType('note', PARAM_TEXT);
+        $mform->setType('note', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('note', 'note', 'tool_certledger');
 
         $this->add_action_buttons(true, get_string('revokecredential', 'tool_certledger'));

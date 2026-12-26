@@ -130,6 +130,21 @@ final class document_test extends \advanced_testcase {
     }
 
     /**
+     * A file that is gone from the disk is a finding, and does not stop the check of the ledger.
+     */
+    public function test_missing_on_disk(): void {
+        global $CFG;
+        $issue = $this->generator->create_credential();
+        $hash = document::get_or_create((int) $issue->id)->get_contenthash();
+        unlink("{$CFG->dataroot}/filedir/" . substr($hash, 0, 2) . '/' . substr($hash, 2, 2) . "/{$hash}");
+        $problems = verifier::check_ledger();
+        $this->assertCount(1, $problems);
+        $this->assertStringContainsString('document changed or missing', $problems[0]);
+        $this->expectExceptionMessage(get_string('error:documentchanged', 'tool_certledger'));
+        document::get_or_create((int) $issue->id);
+    }
+
+    /**
      * A credential keeps the design of the day of issue, with its images.
      */
     public function test_design_frozen(): void {

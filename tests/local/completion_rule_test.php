@@ -106,8 +106,6 @@ final class completion_rule_test extends \advanced_testcase {
      * Grades are frozen when the credential is issued or requested, and are no part of the public payload.
      */
     public function test_grades(): void {
-        global $CFG;
-        require_once($CFG->libdir . '/grade/grade_item.php');
         $user = $this->getDataGenerator()->create_user();
         [$first, $second] = [
             $this->getDataGenerator()->create_course(['fullname' => 'Fire safety 1']),

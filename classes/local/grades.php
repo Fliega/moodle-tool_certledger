@@ -39,6 +39,7 @@ class grades {
      */
     public static function details(int $templateid, int $userid): array {
         global $CFG, $DB;
+        require_once($CFG->libdir . '/gradelib.php');
         require_once($CFG->dirroot . '/grade/querylib.php');
         $grades = [];
         foreach (completion_rule::courses($templateid) as $courseid) {

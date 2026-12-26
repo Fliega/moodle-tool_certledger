@@ -90,11 +90,29 @@ depend on it.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.2 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None |
 
-Optional programs and accounts: Chromium or WeasyPrint for PDF files in Chinese, Japanese or Korean, a signing
-certificate, a time stamp authority, and accounts for Apple Wallet and Google Wallet.
+Optional programs and accounts: Chromium or WeasyPrint for PDF files in Chinese, Japanese, Korean or
+Indian scripts, a signing certificate, a time stamp authority, and accounts for Apple Wallet and Google Wallet.
+
+## Quality
+
+Version 1.0.4, 26 December 2026:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 360 tests with 2,469 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
+| Browser tests | 25 scenarios with 526 steps in Chrome, Moodle 5.3 |
+| Load | 300 learners, 450 credentials and PDF files, a CSV file with 302 rows, 20 requests at the same time |
+| Outages | Webhook receiver with error 503 and without an answer, time stamp service without an answer, ended session |
+| Tampering | Changed expiry, status, recipient and entry of the ledger, and a deleted file: all found |
+| Pages | Main pages at 390, 768, 1366 and 1920 pixels, light and dark |
+| Update | Credentials, public addresses and files of the last version are unchanged after the update |
+
+Not tested: real accounts at Apple Wallet, Google Wallet, LinkedIn or a payment provider, a real print service, a commercial
+time stamp authority, and other browsers than Chrome. These figures do not replace a trial on your own site. The
+[test plan](docs/TEST_PLAN.md) has all cases, the test data and the measured times.
 
 ## Installation
 

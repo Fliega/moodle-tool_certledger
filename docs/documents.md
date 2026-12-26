@@ -17,8 +17,9 @@ same page with 3 mm bleed and crop marks. It is in RGB, is not stored, and its h
 
 ## PDF renderers
 
-TCPDF, which is part of Moodle, needs no setup. Its fonts do not contain Chinese, Japanese or Korean. For these, install
-Chromium (or Google Chrome) or WeasyPrint together with the fonts, and choose the program in the settings.
+TCPDF, which is part of Moodle, needs no setup. Its fonts do not contain Chinese, Japanese or Korean, the scripts
+of India such as Tamil, or emoji. Names in these show as boxes. For them, install Chromium (or Google Chrome) or
+WeasyPrint together with the fonts, and choose the program in the settings.
 
 - The program runs on the web server and on the server that runs cron. It gets one file that contains everything.
 - Chromium runs with its sandbox, which some containers do not allow. Then use WeasyPrint.

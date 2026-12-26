@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4 (2026-12-26)
+
+- Texts with a less-than sign are stored in full. In the notes on revocations, legal holds, approvals and print orders, in the message
+  to the holder of an external credential and in the description of a template, everything after a `<` was lost without a warning:
+  "Score <50 %" became "Score". Texts that were cut before cannot be recovered. Please look through your descriptions and notes.
+- Credentials for completing a course are issued as well when the web service is used or the task runs on its own. Both ended with an
+  error if the course had not been opened by another part of Moodle in the same run.
+- If the file of a credential or of an external certificate is missing on the server, the check of the ledger reports it and goes on.
+  Until now the check stopped with an error, so that later problems stayed unknown.
+- The lists on the page *Credits by year* show names such as "Laboratory A & B" as they are.
+- Credentials, codes, files and the ledger do not change with this version.
+
 ## 1.0.3
 
 - Messages about signatures, wallets, connections and the check of the ledger come from the language file and can be translated.

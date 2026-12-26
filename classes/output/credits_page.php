@@ -109,7 +109,8 @@ class credits_page implements \core\output\renderable, \core\output\templatable 
         return array_map(
             fn(int $value, string $label): array => ['value' => $value, 'label' => $label, 'selected' => $value === $selected],
             array_keys($labels),
-            array_map('strval', $labels)
+            // The names are escaped already, and the template does it again.
+            array_map(fn(string $label): string => html_entity_decode($label, ENT_QUOTES), $labels)
         );
     }
 }
