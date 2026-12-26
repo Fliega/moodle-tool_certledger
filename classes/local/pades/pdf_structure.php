@@ -49,17 +49,17 @@ class pdf_structure {
         private readonly string $pdf,
     ) {
         if (!preg_match('/startxref\s+(\d+)\s+%%EOF\s*$/D', substr($pdf, -64), $match)) {
-            throw new signature_exception('The PDF file is incomplete');
+            throw new signature_exception(get_string('problem:pdfincomplete', 'tool_certledger'));
         }
         $this->table = (int) $match[1];
         $table = substr($pdf, $this->table);
         $end = strpos($table, 'trailer');
         if (!str_starts_with($table, 'xref') || $end === false) {
-            throw new signature_exception('The PDF file has no plain table of objects');
+            throw new signature_exception(get_string('problem:pdftable', 'tool_certledger'));
         }
         $this->trailer = substr($table, $end);
         if (preg_match('/\/(Prev|Encrypt)\b/', $this->trailer)) {
-            throw new signature_exception('The PDF file is encrypted or was saved more than once');
+            throw new signature_exception(get_string('problem:pdfencrypted', 'tool_certledger'));
         }
         $number = 0;
         preg_match_all('/^(\d+) (\d+)(?: ([nf]))?\s*$/m', substr($table, 0, $end), $lines, PREG_SET_ORDER);
@@ -108,7 +108,7 @@ class pdf_structure {
             }
             $number = self::number($node, '/Kids\s*\[\s*(\d+)\s+0\s+R');
         }
-        throw new signature_exception('The PDF file has no page');
+        throw new signature_exception(get_string('problem:pdfnopage', 'tool_certledger'));
     }
 
     /**
@@ -123,7 +123,7 @@ class pdf_structure {
         $end = strpos($this->pdf, 'endobj', $offset);
         $object = $end === false ? '' : substr($this->pdf, $offset, $end - $offset);
         if (!preg_match("/^\s*{$number}\s+0\s+obj\s*(<<.*>>)\s*$/sD", $object, $match)) {
-            throw new signature_exception("Object {$number} cannot be read");
+            throw new signature_exception(get_string('problem:pdfobject', 'tool_certledger', $number));
         }
         return $match[1];
     }
@@ -149,7 +149,7 @@ class pdf_structure {
      */
     private static function number(string $text, string $pattern): int {
         if (!preg_match('~' . $pattern . '~', $text, $match)) {
-            throw new signature_exception("Not found in the PDF file: {$pattern}");
+            throw new signature_exception(get_string('problem:pdfmissing', 'tool_certledger', $pattern));
         }
         return (int) $match[1];
     }

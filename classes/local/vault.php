@@ -270,13 +270,13 @@ class vault {
             $found = $record->status === 'pending' ? null
                 : ['external' . $record->status, (int) $record->reviewerid, (int) $record->timereviewed, $digest];
             if ($found !== ($expected[$record->id] ?? null) || !self::is_intact($record)) {
-                $problems[] = "External credential {$record->id}: does not match the chain";
+                $problems[] = get_string('ledgerproblem:external', 'tool_certledger', $record->id);
             }
             unset($expected[$record->id]);
         }
         $records->close();
         foreach (array_keys($expected) as $id) {
-            $problems[] = "External credential {$id}: deleted from the database";
+            $problems[] = get_string('ledgerproblem:externalgone', 'tool_certledger', $id);
         }
         return $problems;
     }

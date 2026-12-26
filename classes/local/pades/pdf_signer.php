@@ -59,7 +59,7 @@ class pdf_signer {
     public static function test(): void {
         $signer = signer::selected();
         if (!$signer) {
-            throw new signature_exception('PDF files are not signed');
+            throw new signature_exception(get_string('problem:pdfnotsigned', 'tool_certledger'));
         }
         cms::make($signer, hash('sha256', '', true), time_stamp::is_enabled() ? self::stamper() : null);
     }
@@ -100,14 +100,14 @@ class pdf_signer {
         $digest = hash('sha256', $pdf . substr($update, 0, $start) . substr($update, $end), true);
         $signature = bin2hex(cms::make($signer, $digest, $stamp ? self::stamper() : null));
         if (strlen($signature) > 2 * $length) {
-            throw new signature_exception('The signature is too long');
+            throw new signature_exception(get_string('problem:signaturelong', 'tool_certledger'));
         }
         $content = $pdf . substr_replace($update, $signature, $start + 1, strlen($signature));
 
         // A file is made only once, so it must not leave with a signature that others would reject.
         $check = signature::read_all($content)[0] ?? null;
         if (!$check?->is_valid() || !$check->complete || ($stamp && !$check->timestamp)) {
-            throw new signature_exception('The signature could not be confirmed');
+            throw new signature_exception(get_string('problem:signatureunconfirmed', 'tool_certledger'));
         }
         return new signed_pdf($content, $signer->certificate, $check->timestamp);
     }
@@ -128,7 +128,7 @@ class pdf_signer {
 
         $catalog = $structure->dictionary($root);
         if (preg_match('/\/(AcroForm|Perms)\b/', $catalog)) {
-            throw new signature_exception('The PDF file has a form or a signature');
+            throw new signature_exception(get_string('problem:pdfform', 'tool_certledger'));
         }
         $version = str_contains($catalog, '/Version') ? '' : '/Version /1.7 ';
         // Nothing may be changed after this signature (P 1).
@@ -186,7 +186,7 @@ class pdf_signer {
         }
         $result = preg_replace('/\/Annots\s*\[/', "/Annots [{$field} ", $page, 1, $count);
         if (!$count) {
-            throw new signature_exception('The annotations of the page cannot be read');
+            throw new signature_exception(get_string('problem:pdfannotations', 'tool_certledger'));
         }
         return $result;
     }

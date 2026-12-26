@@ -47,7 +47,7 @@ class settings_file {
     public static function read(string $setting): string {
         $path = (string) get_config('tool_certledger', $setting);
         if (!is_file($path) || !is_readable($path)) {
-            throw new wallet_exception("Cannot be read: {$path}");
+            throw new wallet_exception(get_string('problem:notreadable', 'tool_certledger', $path));
         }
         return (string) file_get_contents($path);
     }

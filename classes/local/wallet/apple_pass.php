@@ -183,7 +183,7 @@ class apple_pass {
             $done = $done && $zip->addFromString($name, $content);
         }
         if (!$done || !$zip->close()) {
-            throw new wallet_exception('The ZIP file cannot be written');
+            throw new wallet_exception(get_string('problem:zip', 'tool_certledger'));
         }
         return (string) file_get_contents($path);
     }

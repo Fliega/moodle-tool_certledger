@@ -43,7 +43,7 @@ class command_signer extends signer {
     protected static function from_settings(): self {
         $certificates = certificate::from_pem(self::read_file('signcertificates'));
         if (!$certificates) {
-            throw new signature_exception('There is no certificate in the file');
+            throw new signature_exception(get_string('problem:nocertificate', 'tool_certledger'));
         }
         return new self(array_shift($certificates), $certificates);
     }
@@ -58,7 +58,7 @@ class command_signer extends signer {
     protected function make_signature(string $data): string {
         $path = (string) get_config('tool_certledger', 'signcommand');
         if (!is_file($path) || !is_executable($path)) {
-            throw new signature_exception("Not executable: {$path}");
+            throw new signature_exception(get_string('problem:notexecutable', 'tool_certledger', $path));
         }
         try {
             return program::run([$path], make_request_directory(), self::TIMEOUT, $data);

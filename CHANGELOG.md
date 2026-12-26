@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Messages about signatures, wallets, connections and the check of the ledger come from the language file and can be translated.
+
 ## 1.0.2
 
 - Signed files (Open Badge, SD-JWT) and passes for Apple Wallet can be downloaded again. The pages ended with an error before.
