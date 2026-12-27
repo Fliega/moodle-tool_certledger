@@ -50,7 +50,7 @@ class template_form extends \moodleform {
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255);
 
         $mform->addElement('textarea', 'description', get_string('description'), ['rows' => 4, 'cols' => 50]);
-        $mform->setType('description', PARAM_TEXT);
+        $mform->setType('description', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('description', 'description', 'tool_certledger');
 
         if ($tenants = tenants::menu()) {

@@ -99,6 +99,18 @@ final class account_test extends \advanced_testcase {
     }
 
     /**
+     * The template escapes the names in the filters, so they must not be escaped before.
+     */
+    public function test_filter_names(): void {
+        global $PAGE;
+        $templateid = $this->generator->create_template(['name' => 'Laboratory A & B']);
+        $tenantid = $this->generator->create_tenant(['name' => 'Academy "C" & D']);
+        $data = (new credits_page(2026, 0, 0))->export_for_template($PAGE->get_renderer('core'));
+        $this->assertSame('Laboratory A & B', array_column($data['templates'], 'label', 'value')[$templateid]);
+        $this->assertSame('Academy "C" & D', array_column($data['tenants'], 'label', 'value')[$tenantid]);
+    }
+
+    /**
      * The list is complete and shows changed records as such.
      */
     public function test_report(): void {

@@ -39,7 +39,7 @@ class review_form extends \moodleform {
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
         $mform->addElement('textarea', 'message', get_string('reviewmessage', 'tool_certledger'), ['rows' => 3, 'cols' => 50]);
-        $mform->setType('message', PARAM_TEXT);
+        $mform->setType('message', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('message', 'reviewmessage', 'tool_certledger');
 
         $buttons = [

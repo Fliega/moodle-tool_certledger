@@ -64,6 +64,10 @@ final class approval_page_test extends \advanced_testcase {
         $this->assertSame([true, false], array_column($page['stages'], 'done'));
         $this->assertSame([false, true], array_column($page['stages'], 'current'));
         $this->assertFalse($page['decisions'][0]['outdated']);
+        $this->assertTrue($page['stuck']);
+        $generator->create_approver('teacher');
+        $page = (new approval_page($request, progress::of($request)))->export_for_template($output);
+        $this->assertFalse($page['stuck']);
 
         template_manager::save((object) ['id' => $templateid, 'name' => 'Changed']);
         $page = (new approval_page($request, progress::of($request)))->export_for_template($output);

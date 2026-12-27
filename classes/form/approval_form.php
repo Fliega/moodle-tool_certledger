@@ -41,7 +41,7 @@ class approval_form extends \moodleform {
             $mform->setType($name, PARAM_INT);
         }
         $mform->addElement('textarea', 'note', get_string('note', 'tool_certledger'), ['rows' => 3, 'cols' => 50]);
-        $mform->setType('note', PARAM_TEXT);
+        $mform->setType('note', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('note', 'approvalnote', 'tool_certledger');
 
         $buttons = [

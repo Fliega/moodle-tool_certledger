@@ -23,7 +23,8 @@ details are sent.
 
 A connection can be limited to the credentials of one issuer. Addresses have to start with `https://`, redirects are not
 followed, and the *HTTP security* settings of the site apply. If the other system needs a token, it is sent as
-`Authorization: Bearer`.
+`Authorization: Bearer`. A stored token belongs to one server: it is removed when the protocol, host or port of the address
+changes, so enter the token again with the new address.
 
 ### Webhooks
 

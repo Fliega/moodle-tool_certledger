@@ -50,7 +50,7 @@ class print_form extends \moodleform {
         $mform->addRule('recipient', get_string('maximumchars', '', 255), 'maxlength', 255);
 
         $mform->addElement('textarea', 'address', get_string('postaladdress', 'tool_certledger'), ['rows' => 5, 'cols' => 50]);
-        $mform->setType('address', PARAM_TEXT);
+        $mform->setType('address', PARAM_RAW_TRIMMED);
         $mform->addRule('address', null, 'required', null, 'client');
         $mform->addRule('address', get_string('maximumchars', '', 1000), 'maxlength', 1000);
         $mform->addHelpButton('address', 'postaladdress', 'tool_certledger');

@@ -131,7 +131,18 @@ class document {
         if (!$issue->filehash || !$issue->userid) {
             return !$file;
         }
-        return $file && hash_equals($issue->filehash, hash('sha256', $file->get_content()));
+        return $file && hash_equals($issue->filehash, self::content_hash($file));
+    }
+
+    /**
+     * Hash of what is in a file.
+     *
+     * @param \stored_file $file
+     * @return string Empty if the file is missing on the disk
+     */
+    public static function content_hash(\stored_file $file): string {
+        $readable = get_file_storage()->get_file_system()->is_file_readable_locally_by_storedfile($file, true);
+        return $readable ? hash('sha256', $file->get_content()) : '';
     }
 
     /**

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.4 (2026-12-27)
+
+- Texts with a less-than sign are stored in full. In the notes on revocations, legal holds, approvals and print orders, in the message
+  to the holder of an external credential and in the description of a template, everything after a `<` was lost without a warning:
+  "Score <50 %" became "Score". Texts that were cut before cannot be recovered. Please look through your descriptions and notes.
+- Credentials for completing a course are issued as well when the web service is used or the task runs on its own. Both ended with an
+  error if the course had not been opened by another part of Moodle in the same run.
+- If the file of a credential or of an external certificate is missing on the server, the check of the ledger reports it and goes on.
+  Until now the check stopped with an error, so that later problems stayed unknown.
+- The lists on the page *Credits by year* show names such as "Laboratory A & B" as they are.
+- Security: in a course with separate groups, a role in this course lets people approve, see and count only requests of members of their
+  own groups. Non-editing teachers saw and approved the requests of all groups. People without a group now have nothing to approve there.
+  Roles for the whole site or a category and the right to access all groups work as before. If nobody can approve a stage, for example
+  because a learner is in no group, the request keeps waiting as before, and its page now says so. Look through *All requests* after the
+  update if you use separate groups. Accounts that are deleted, suspended or have the login method *No login* do not count as people
+  who can approve.
+- Security: when the address of a connection changes to another server, the stored token is removed, unless a new one is entered. It was
+  sent to the new server. A message says so.
+- Credentials, codes, files and the ledger do not change with this version.
+
 ## 1.0.3
 
 - Messages about signatures, wallets, connections and the check of the ledger come from the language file and can be translated.

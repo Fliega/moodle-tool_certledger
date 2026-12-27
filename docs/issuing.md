@@ -28,7 +28,10 @@ it comes about, and people with these roles have to approve it in this order. Th
 ends the request.
 
 - A role counts if someone has it for the whole site, in a course category, or in one of the *Courses to complete*. In a
-  course, the person has to be enrolled.
+  course, the person has to be enrolled. If the course has separate groups, the person needs a common group with the
+  recipient there, unless the role may access all groups.
+- If nobody can approve a stage, the request waits under *Approvals, All requests* until someone gets the role or the
+  group. The page of the request says so. Accounts that are suspended or cannot log in do not count.
 - Nobody can approve their own credential, one they asked for, or two stages of the same credential. This also applies
   to administrators, who need the role as well.
 - Only roles with the capability `tool/certledger:approve` can be chosen.

@@ -57,8 +57,8 @@ class connections {
      * Saves a connection.
      *
      * @param \stdClass $data Fields of the form; with an id an existing connection is changed. The way of a connection cannot be
-     *      changed. An empty token stays as it is, unless removetoken is set. With backlog, a new connection for files starts
-     *      with the first entry of the ledger instead of the next one
+     *      changed. An empty token stays as it is, unless removetoken is set or the address belongs to another server. With
+     *      backlog, a new connection for files starts with the first entry of the ledger instead of the next one
      * @return int Id of the connection
      */
     public static function save(\stdClass $data): int {
@@ -72,7 +72,11 @@ class connections {
             $record->token = \core\encryption::encrypt($data->token);
         }
         if (!empty($data->id)) {
-            $record->id = (int) $DB->get_field(self::TABLE, 'id', ['id' => $data->id], MUST_EXIST);
+            $stored = $DB->get_record(self::TABLE, ['id' => $data->id], '*', MUST_EXIST);
+            $record->id = (int) $stored->id;
+            if (!isset($record->token) && isset($record->url) && self::loses_token($stored, $record->url)) {
+                $record->token = null;
+            }
             $DB->update_record(self::TABLE, $record);
             connection_updated::create_from_id($record->id)->trigger();
             return $record->id;
@@ -87,6 +91,22 @@ class connections {
         $record->id = (int) $DB->insert_record(self::TABLE, $record);
         connection_created::create_from_id($record->id)->trigger();
         return $record->id;
+    }
+
+    /**
+     * Whether a new address belongs to another server, which must not get the stored token.
+     *
+     * @param \stdClass $connection As it is stored
+     * @param string $url New address
+     * @return bool
+     */
+    public static function loses_token(\stdClass $connection, string $url): bool {
+        $server = static function (?string $url): string {
+            $parts = parse_url(\core_text::strtolower((string) $url)) ?: [];
+            $port = $parts['port'] ?? (($parts['scheme'] ?? '') === 'http' ? 80 : 443);
+            return ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '') . ':' . $port;
+        };
+        return (string) $connection->token !== '' && $server($connection->url) !== $server($url);
     }
 
     /**

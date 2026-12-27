@@ -48,12 +48,18 @@ if ($form->is_cancelled()) {
 }
 if ($data = $form->get_data()) {
     $data->tenantid = (int) $data->tenantid === connection_form::ALL_ISSUERS ? null : (int) $data->tenantid;
+    $lost = $connection && (string) ($data->token ?? '') === '' && empty($data->removetoken) && isset($data->url)
+        && connections::loses_token($connection, $data->url);
     $id = connections::save($data);
     $detailsurl = new moodle_url('/admin/tool/certledger/deliveries.php', ['id' => $id]);
     $message = get_string('changessaved');
     if (!$connection && $data->way !== connections::PROGRAM) {
         $connection = $DB->get_record(connections::TABLE, ['id' => $id], '*', MUST_EXIST);
         $message = get_string('secretshown', 'tool_certledger', connections::secret($connection));
+    }
+    if ($lost) {
+        $message = get_string('tokenlost', 'tool_certledger');
+        redirect($detailsurl, $message, null, \core\output\notification::NOTIFY_WARNING);
     }
     redirect($detailsurl, $message, null, \core\output\notification::NOTIFY_SUCCESS);
 }
