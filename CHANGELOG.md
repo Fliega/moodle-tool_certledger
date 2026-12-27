@@ -14,7 +14,8 @@
   own groups. Non-editing teachers saw and approved the requests of all groups. People without a group now have nothing to approve there.
   Roles for the whole site or a category and the right to access all groups work as before. If nobody can approve a stage, for example
   because a learner is in no group, the request keeps waiting as before, and its page now says so. Look through *All requests* after the
-  update if you use separate groups.
+  update if you use separate groups. Accounts that are deleted, suspended or have the login method *No login* do not count as people
+  who can approve.
 - Security: when the address of a connection changes to another server, the stored token is removed, unless a new one is entered. It was
   sent to the new server. A message says so.
 - Credentials, codes, files and the ledger do not change with this version.

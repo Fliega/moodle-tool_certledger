@@ -147,6 +147,33 @@ final class approvers_test extends \advanced_testcase {
     }
 
     /**
+     * Accounts that cannot log in do not count as people who can approve.
+     *
+     * @dataProvider closed_accounts_provider
+     * @param array $change
+     */
+    public function test_closed_accounts(array $change): void {
+        global $DB;
+        $request = $this->generator->create_request([]);
+        $approver = $this->generator->create_approver();
+        $this->assertTrue(approvers::exist($request, progress::of($request)));
+        $this->assertSame([(int) $approver->id], array_map('intval', approvers::candidates()));
+
+        $DB->update_record('user', (object) ($change + ['id' => $approver->id]));
+        $this->assertFalse(approvers::exist($request, progress::of($request)));
+        $this->assertSame([], approvers::candidates());
+    }
+
+    /**
+     * Ways in which an account is closed.
+     *
+     * @return array[]
+     */
+    public static function closed_accounts_provider(): array {
+        return ['suspended' => [['suspended' => 1]], 'deleted' => [['deleted' => 1]], 'no login' => [['auth' => 'nologin']]];
+    }
+
+    /**
      * Nobody decides on their own credential, or on one they asked for.
      */
     public function test_own(): void {

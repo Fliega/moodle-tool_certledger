@@ -87,7 +87,8 @@ Result with 300 learners: 450 credentials, 150 requests, 603 entries in the ledg
   of learners in this group, also in the number of the daily message. A teacher without a group sees none, and the address of
   another request is refused. An editing teacher sees all. (Auto: `approvers_test`)
 - [ ] TP-35 As `clmanager`, open the request of a learner without a group in this course. It says that nobody can approve the
-  stage. Put the learner into the group of the teacher: the note is gone, and the teacher finds the request.
+  stage. Put the learner into the group of the teacher: the note is gone, and the teacher finds the request. Suspend the teacher, or
+  set the login method *No login*: the note is back, and the daily task sends this account nothing. (Auto: `approvers_test`)
 
 ## Revocation, legal hold, renewal
 

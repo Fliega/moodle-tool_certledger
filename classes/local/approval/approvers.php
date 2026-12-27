@@ -146,7 +146,7 @@ class approvers {
     }
 
     /**
-     * People to whom one of the roles is assigned where it counts for a template.
+     * People to whom one of the roles is assigned where it counts for a template, without accounts that cannot log in.
      *
      * @param int $templateid
      * @param int[] $roles
@@ -163,8 +163,11 @@ class approvers {
         }
         [$rolesql, $roleparams] = $DB->get_in_or_equal(array_unique($roles));
         [$contextsql, $contextparams] = $DB->get_in_or_equal(array_unique($contextids));
-        $select = "roleid $rolesql AND contextid $contextsql";
-        return $DB->get_fieldset_select('role_assignments', 'DISTINCT userid', $select, [...$roleparams, ...$contextparams]);
+        $sql = "SELECT DISTINCT a.userid
+                  FROM {role_assignments} a
+                  JOIN {user} u ON u.id = a.userid
+                 WHERE a.roleid $rolesql AND a.contextid $contextsql AND u.deleted = 0 AND u.suspended = 0 AND u.auth <> 'nologin'";
+        return $DB->get_fieldset_sql($sql, [...$roleparams, ...$contextparams]);
     }
 
     /**
