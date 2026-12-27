@@ -98,11 +98,11 @@ Indian scripts, a signing certificate, a time stamp authority, and accounts for 
 
 ## Quality
 
-Version 1.0.4, 26 December 2026:
+Version 1.0.4, 27 December 2026:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 360 tests with 2,469 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
+| Unit tests | 365 tests with 2,510 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
 | Browser tests | 25 scenarios with 526 steps in Chrome, Moodle 5.3 |
 | Load | 300 learners, 450 credentials and PDF files, a CSV file with 302 rows, 20 requests at the same time |
 | Outages | Webhook receiver with error 503 and without an answer, time stamp service without an answer, ended session |

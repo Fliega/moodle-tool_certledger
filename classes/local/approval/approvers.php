@@ -24,6 +24,7 @@ use tool_certledger\local\completion_rule;
  * Finds out who may decide on which request.
  *
  * An approver holds the role of the stage, either for the whole site or in a course of the template (also through its category).
+ * With a role in a course with separate groups, someone decides only on people of their own groups in this course.
  * Nobody decides on their own credential, on one they asked for, or at two stages of the same request.
  *
  * @package    tool_certledger
@@ -47,7 +48,33 @@ class approvers {
             return false;
         }
         $signed = ['requestid' => $request->id, 'version' => $progress->version, 'userid' => $userid];
-        return !$DB->record_exists(requests::SIGNOFFS, $signed) && self::holds((int) $request->templateid, $role, $userid);
+        if ($DB->record_exists(requests::SIGNOFFS, $signed)) {
+            return false;
+        }
+        $courseids = self::reach((int) $request->templateid, $role, $userid);
+        if (!$courseids) {
+            return $courseids === null;
+        }
+        [$select, $params] = self::common_group_sql($courseids, $userid, 'r.userid', 'g');
+        $sql = "SELECT 1 FROM {tool_certledger_requests} r WHERE r.id = :requestid AND $select";
+        return $DB->record_exists_sql($sql, $params + ['requestid' => $request->id]);
+    }
+
+    /**
+     * Whether there is anybody who may decide on a request now.
+     *
+     * @param \stdClass $request
+     * @param progress $progress
+     * @return bool
+     */
+    public static function exist(\stdClass $request, progress $progress): bool {
+        $userids = $progress->role() ? self::holders((int) $request->templateid, [$progress->role()]) : [];
+        foreach ($userids as $userid) {
+            if (self::can_sign($request, $progress, (int) $userid)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -111,51 +138,88 @@ class approvers {
      * @return int[] User ids; whether anything waits for them is not checked
      */
     public static function candidates(): array {
-        global $DB;
         $userids = [];
         foreach (self::open_templates() as $templateid) {
-            $contextids = [];
-            foreach (self::contexts($templateid) as $context) {
-                $contextids = array_merge($contextids, $context->get_parent_context_ids(true));
-            }
-            $roles = stages::roles($templateid);
-            if (!$roles) {
-                continue;
-            }
-            [$rolesql, $roleparams] = $DB->get_in_or_equal(array_unique($roles));
-            [$contextsql, $contextparams] = $DB->get_in_or_equal(array_unique($contextids));
-            $select = "roleid $rolesql AND contextid $contextsql";
-            $found = $DB->get_fieldset_select('role_assignments', 'userid', $select, [...$roleparams, ...$contextparams]);
-            $userids += array_fill_keys($found, true);
+            $userids += array_fill_keys(self::holders($templateid, stages::roles($templateid)), true);
         }
         return array_keys($userids);
     }
 
     /**
-     * Whether someone holds a role for a template and may approve with it.
+     * People to whom one of the roles is assigned where it counts for a template.
+     *
+     * @param int $templateid
+     * @param int[] $roles
+     * @return int[] User ids; whether they may approve is not checked
+     */
+    private static function holders(int $templateid, array $roles): array {
+        global $DB;
+        if (!$roles) {
+            return [];
+        }
+        $contextids = [];
+        foreach (self::contexts($templateid) as $context) {
+            $contextids = array_merge($contextids, $context->get_parent_context_ids(true));
+        }
+        [$rolesql, $roleparams] = $DB->get_in_or_equal(array_unique($roles));
+        [$contextsql, $contextparams] = $DB->get_in_or_equal(array_unique($contextids));
+        $select = "roleid $rolesql AND contextid $contextsql";
+        return $DB->get_fieldset_select('role_assignments', 'DISTINCT userid', $select, [...$roleparams, ...$contextparams]);
+    }
+
+    /**
+     * For whom someone may approve with a role for a template.
      *
      * @param int $templateid
      * @param int $roleid
      * @param int $userid
-     * @return bool
+     * @return int[]|null Null for everybody, otherwise the courses in which a common group is needed; empty for nobody
      */
-    private static function holds(int $templateid, int $roleid, int $userid): bool {
+    private static function reach(int $templateid, int $roleid, int $userid): ?array {
         global $DB;
+        $courseids = [];
         foreach (self::contexts($templateid) as $context) {
             [$insql, $params] = $DB->get_in_or_equal($context->get_parent_context_ids(true), SQL_PARAMS_NAMED);
             $params += ['roleid' => $roleid, 'userid' => $userid];
             $select = "roleid = :roleid AND userid = :userid AND contextid $insql";
             $found = $DB->get_fieldset_select('role_assignments', 'contextid', $select, $params);
-            // Someone whose enrolment has ended or is suspended keeps the role in the course.
-            $higher = array_diff($found, [$context->id]) || $context instanceof \core\context\system;
-            if (
-                $found && has_capability(stages::CAPABILITY, $context, $userid)
-                && ($higher || is_enrolled($context, $userid, '', true))
-            ) {
-                return true;
+            if (!$found || !has_capability(stages::CAPABILITY, $context, $userid)) {
+                continue;
             }
+            if (array_diff($found, [$context->id]) || $context instanceof \core\context\system) {
+                return null;
+            }
+            // Someone whose enrolment has ended or is suspended keeps the role in the course.
+            if (!is_enrolled($context, $userid, '', true)) {
+                continue;
+            }
+            $separate = (int) get_course($context->instanceid)->groupmode === SEPARATEGROUPS;
+            if (!$separate || has_capability('moodle/site:accessallgroups', $context, $userid)) {
+                return null;
+            }
+            $courseids[] = (int) $context->instanceid;
         }
-        return false;
+        return $courseids;
+    }
+
+    /**
+     * Condition that a recipient shares a group with an approver in one of some courses.
+     *
+     * @param int[] $courseids
+     * @param int $userid Approver
+     * @param string $recipient Column with the recipient
+     * @param string $prefix For the names of the parameters
+     * @return array Condition and parameters
+     */
+    private static function common_group_sql(array $courseids, int $userid, string $recipient, string $prefix): array {
+        global $DB;
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, "{$prefix}course");
+        $sql = "EXISTS (SELECT 1
+                          FROM {groups_members} mine
+                          JOIN {groups} g ON g.id = mine.groupid
+                          JOIN {groups_members} theirs ON theirs.groupid = mine.groupid
+                         WHERE mine.userid = :{$prefix}user AND theirs.userid = {$recipient} AND g.courseid {$insql})";
+        return [$sql, $params + ["{$prefix}user" => $userid]];
     }
 
     /**
@@ -197,13 +261,17 @@ class approvers {
         $params = ['recipient' => $userid, 'requester' => $userid, 'signer' => $userid];
         foreach (self::open_templates() as $templateid) {
             foreach (stages::roles($templateid) as $stage => $roleid) {
-                if (self::holds($templateid, $roleid, $userid)) {
+                $courseids = self::reach($templateid, $roleid, $userid);
+                if ($courseids !== []) {
                     $n = count($any);
+                    [$groups, $groupparams] = $courseids
+                        ? self::common_group_sql($courseids, $userid, 'r.userid', "g{$n}") : ['1 = 1', []];
                     $any[] = "(r.templateid = :template{$n}
                                AND (SELECT COUNT(1)
                                       FROM {tool_certledger_signoffs} c
-                                     WHERE c.requestid = r.id AND c.version = t.version) = :done{$n})";
-                    $params += ["template{$n}" => $templateid, "done{$n}" => $stage - 1];
+                                     WHERE c.requestid = r.id AND c.version = t.version) = :done{$n}
+                               AND $groups)";
+                    $params += $groupparams + ["template{$n}" => $templateid, "done{$n}" => $stage - 1];
                 }
             }
         }

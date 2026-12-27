@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace tool_certledger\output;
 
 use core\output\renderer_base;
+use tool_certledger\local\approval\approvers;
 use tool_certledger\local\approval\progress;
 use tool_certledger\local\approval\requests;
 use tool_certledger\local\approval\stages;
@@ -76,6 +77,7 @@ class approval_page implements \core\output\renderable, \core\output\templatable
             'proctoringreference' => $details['proctoringreference'] ?? null,
             'proctoringhash' => $details['proctoringhash'] ?? null,
             'open' => $this->progress->open,
+            'stuck' => $this->progress->open && !approvers::exist($request, $this->progress),
             'stages' => $this->progress->open ? $this->stages() : [],
             'decisions' => $decisions,
             'hasdecisions' => (bool) $decisions,

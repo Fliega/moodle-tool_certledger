@@ -95,6 +95,58 @@ final class approvers_test extends \advanced_testcase {
     }
 
     /**
+     * With separate groups, a role in the course counts for the members of the own groups only.
+     */
+    public function test_separate_groups(): void {
+        global $DB;
+        $dg = $this->getDataGenerator();
+        $course = $dg->create_course(['groupmode' => SEPARATEGROUPS]);
+        $other = $dg->create_course();
+        $role = $this->generator->role('teacher');
+        $templateid = $this->generator->create_template(['courses' => [$course->id], 'stages' => [$role]]);
+        $groups = [$dg->create_group(['courseid' => $course->id]), $dg->create_group(['courseid' => $course->id])];
+        $elsewhere = $dg->create_group(['courseid' => $other->id]);
+        $teacher = $dg->create_and_enrol($course, 'teacher');
+        $nogroup = $dg->create_and_enrol($course, 'teacher');
+        $requests = [];
+        foreach ([$groups[0], $groups[1], null] as $group) {
+            $student = $dg->create_and_enrol($course, 'student');
+            $dg->enrol_user($student->id, $other->id);
+            $dg->create_group_member(['groupid' => $elsewhere->id, 'userid' => $student->id]);
+            if ($group) {
+                $dg->create_group_member(['groupid' => $group->id, 'userid' => $student->id]);
+            }
+            $requests[] = $this->generator->create_request(['templateid' => $templateid, 'userid' => $student->id]);
+        }
+        $dg->create_group_member(['groupid' => $groups[0]->id, 'userid' => $teacher->id]);
+        foreach ([$teacher, $nogroup] as $user) {
+            // A common group in another course does not count.
+            $dg->enrol_user($user->id, $other->id);
+            $dg->create_group_member(['groupid' => $elsewhere->id, 'userid' => $user->id]);
+        }
+
+        $this->assert_can_sign(true, $requests[0], $teacher);
+        $this->assert_can_sign(false, $requests[1], $teacher);
+        $this->assert_can_sign(false, $requests[2], $teacher);
+        $this->assertSame(1, approvers::count_waiting((int) $teacher->id));
+        $this->assertSame(0, approvers::count_waiting((int) $nogroup->id));
+        $this->assertTrue(approvers::exist($requests[0], progress::of($requests[0])));
+        $this->assertFalse(approvers::exist($requests[1], progress::of($requests[1])));
+
+        // The role for the whole site, or the right to see all groups, counts for everybody.
+        $this->assert_can_sign(true, $requests[1], $this->generator->create_approver('teacher'));
+        $this->assertTrue(approvers::exist($requests[1], progress::of($requests[1])));
+        $context = \core\context\course::instance($course->id);
+        assign_capability('moodle/site:accessallgroups', CAP_ALLOW, $role, $context, true);
+        $this->assert_can_sign(true, $requests[1], $nogroup);
+        assign_capability('moodle/site:accessallgroups', CAP_PREVENT, $role, $context, true);
+        $this->assert_can_sign(false, $requests[1], $nogroup);
+        update_course((object) ['id' => $course->id, 'groupmode' => VISIBLEGROUPS]);
+        $this->assert_can_sign(true, $requests[1], $nogroup);
+        $this->assertSame(3, approvers::count_waiting((int) $nogroup->id));
+    }
+
+    /**
      * Nobody decides on their own credential, or on one they asked for.
      */
     public function test_own(): void {

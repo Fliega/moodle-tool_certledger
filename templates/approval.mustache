@@ -38,6 +38,7 @@
         "proctoringreference": "S-1",
         "proctoringhash": null,
         "open": true,
+        "stuck": false,
         "stages": [
             {
                 "role": "Teacher",
@@ -112,6 +113,9 @@
     </li>
     {{/stages}}
 </ol>
+{{#stuck}}
+<div class="alert alert-warning" id="certledger-stuck">{{#str}} nobodyapproves, tool_certledger {{/str}}</div>
+{{/stuck}}
 {{/open}}
 {{#hasdecisions}}
 <h3>{{#str}} decisions, tool_certledger {{/str}}</h3>

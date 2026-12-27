@@ -82,7 +82,7 @@ $string['approvalsmine'] = 'Waiting for you';
 $string['approvalstage'] = 'Approval stage {$a}';
 $string['approvalstage_help'] = 'Without stages, credentials are issued at once. With stages, someone with the role of each stage has to approve, one stage after the other; the last approval issues the credential.
 
-The role counts if it is assigned for the whole site or in one of the courses to complete. Nobody can approve their own credential, one they have asked for, or two stages of the same credential.
+The role counts if it is assigned for the whole site or in one of the courses to complete. In a course with separate groups, it counts only for people of the own groups, unless the role may access all groups. Nobody can approve their own credential, one they have asked for, or two stages of the same credential.
 
 Only roles with the capability "Approve credentials" are listed. If you change the template or its design, approval of the credentials that are waiting starts again.';
 $string['approvalstages'] = 'Stages of approval';
@@ -534,6 +534,7 @@ $string['newtemplate'] = 'New template';
 $string['newtenant'] = 'New tenant';
 $string['nextattempt'] = 'Next attempt: {$a}';
 $string['noalerts'] = 'There are no alerts.';
+$string['nobodyapproves'] = 'Nobody can approve this stage at the moment, so the request keeps waiting. Assign the role of the stage to someone. In a course with separate groups, this person needs a common group with the recipient or the right to access all groups.';
 $string['noconnections'] = 'There are no connections.';
 $string['nocredentials'] = 'You have no credentials yet.';
 $string['nocredits'] = 'Nobody has received credits in this year.';
@@ -928,7 +929,8 @@ $string['timestampby'] = '{$a->time}, {$a->authority}';
 $string['timestamps'] = 'Time stamps';
 $string['timestamps_desc'] = 'An authority outside of the site confirms when a PDF file was signed, and what the ledger looked like on a day.';
 $string['token'] = 'Token of the other system';
-$string['token_help'] = 'If the other system has given you a token, it is sent in the header "Authorization: Bearer". It is stored encrypted and not shown again. If you leave this empty, a stored token stays as it is.';
+$string['token_help'] = 'If the other system has given you a token, it is sent in the header "Authorization: Bearer". It is stored encrypted and not shown again. If you leave this empty, a stored token stays as it is, unless the address changes to another server.';
+$string['tokenlost'] = 'Changes saved. The stored token was removed, because the new address belongs to another server. Enter the token of that server if it needs one.';
 $string['tracking'] = 'Tracking';
 $string['tsapassword'] = 'Password at the time stamp authority';
 $string['tsaurl'] = 'Time stamp authority';

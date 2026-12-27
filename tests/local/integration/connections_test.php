@@ -85,6 +85,40 @@ final class connections_test extends \advanced_testcase {
     }
 
     /**
+     * Addresses of a connection to https://hr.example.com/a.
+     *
+     * @return array[]
+     */
+    public static function address_provider(): array {
+        return [
+            'other path' => ['https://HR.example.com:443/b?c=1', true],
+            'other host' => ['https://hr.example.org/a', false],
+            'other port' => ['https://hr.example.com:8443/a', false],
+            'no address' => ['', false],
+        ];
+    }
+
+    /**
+     * A token is not sent to another server than the one it was entered for.
+     *
+     * @dataProvider address_provider
+     * @param string $url New address
+     * @param bool $kept Whether the token stays
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('address_provider')]
+    public function test_token_belongs_to_server(string $url, bool $kept): void {
+        global $DB;
+        $connection = $this->generator->create_connection(['token' => 'T-1', 'url' => 'https://hr.example.com/a']);
+        $this->assertSame(!$kept, connections::loses_token($connection, $url));
+        connections::save((object) ['id' => $connection->id, 'url' => $url, 'token' => '']);
+        $token = $DB->get_field(connections::TABLE, 'token', ['id' => $connection->id]);
+        $this->assertSame($kept ? 'T-1' : null, $kept ? \core\encryption::decrypt($token) : $token);
+        connections::save((object) ['id' => $connection->id, 'url' => 'https://new.example.com', 'token' => 'T-2']);
+        $token = $DB->get_field(connections::TABLE, 'token', ['id' => $connection->id]);
+        $this->assertSame('T-2', \core\encryption::decrypt($token));
+    }
+
+    /**
      * Changes are in the logs of Moodle.
      */
     public function test_events(): void {

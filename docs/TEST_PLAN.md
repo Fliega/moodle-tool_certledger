@@ -83,6 +83,11 @@ Result with 300 learners: 450 credentials, 150 requests, 603 entries in the ledg
 - [ ] TP-32 Two people open the same request and both press *Approve*. One approval is stored, and the second person sees the
   request as it is now.
 - [ ] TP-33 `cloutsider` opens the address of a request. Refused.
+- [ ] TP-34 Set a course of the template to separate groups. A non-editing teacher in one group sees and approves only requests
+  of learners in this group, also in the number of the daily message. A teacher without a group sees none, and the address of
+  another request is refused. An editing teacher sees all. (Auto: `approvers_test`)
+- [ ] TP-35 As `clmanager`, open the request of a learner without a group in this course. It says that nobody can approve the
+  stage. Put the learner into the group of the teacher: the note is gone, and the teacher finds the request.
 
 ## Revocation, legal hold, renewal
 
@@ -155,6 +160,8 @@ Work on a copy of the database. After each step run `verify_ledger.php`; it has 
   person, template or field gives an error, not a credential.
 - [ ] TP-96 With a token of `clteacher` or a learner: refused.
 - [ ] TP-97 20 calls at the same time, 8 of them for the same person. One credential for this person, no gap in the ledger.
+- [ ] TP-98 Change the path in the address of a connection with a token: the token stays. Change the host or the port: a message says
+  that the token was removed, and the next delivery has no `Authorization` header. (Auto: `connections_test`)
 
 ## Failures
 
