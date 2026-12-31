@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,69 +6,68 @@ CertLedger: certificates and digital credentials
 
 ## Short summary
 
-Certificate management for Moodle 4.5 to 5.3: issue PDF certificates and Open Badges 3.0 after course completion, with QR code verification, expiry dates, renewal, approval steps and a tamper-evident audit log.
+Issue PDF certificates in Moodle after course completion, by hand or from a CSV file. With QR code check, expiry dates, renewal, approval, Open Badges 3.0 and a log that shows later changes. For Moodle 4.5 to 5.3.
 
 ## Description
 
-### Is this certificate real, and does it still count?
+"How many fire safety certificates did you issue last year, who approved them, and how do I know that nobody has changed a date since?"
 
-Three years after a safety training, an employer calls and asks about a certificate. The course has been changed since, the template looks different, and the person who issued it has left. Training providers and universities need an answer that does not depend on memory.
+If an auditor asks you this, a folder with PDF files is not much help. CertLedger is an admin tool for training providers, schools and companies that issue certificates in Moodle and have to answer for them later. It makes the certificates, reminds people before they run out, and keeps a record that can be checked.
 
-CertLedger manages credentials for the whole Moodle site. Each one keeps the template, design and course grades of the day it was issued. Each action is written to a ledger in which every entry contains the hash of the one before. If somebody changes a record directly in the database, the nightly check reports it.
+**A year in the life of one certificate**
 
-### Ways to issue
+You create the template "Fire safety": valid for 365 days, with a grace period of 14 days, for everybody who completes two courses. A manager has to approve each one.
 
-- Automatically, when a learner has completed one or several courses
-- By hand, or for up to 5000 people from a CSV file
-- By web service from another system
+Kim finishes the second course, the manager approves, and the certificate is issued on 10 March 2026. Kim finds it under My credentials, with the PDF file and a link to pass on. In 2027, Kim gets a message on 9 January, on 8 February and on 3 March. On 10 March the certificate expires. For 14 days the public page says "In grace period", then "Expired".
 
-A template can require approval by one or more roles. Nobody can approve their own credential. PDF files are designed in the browser in A4, Letter or card size and carry a QR code.
+Suppose somebody opens the database in between and writes 2031 instead of 2027. The check that runs every night reports it, because each entry in the log contains a fingerprint of the one before.
 
-### Checking a certificate
+**Can an employer check it without an account?**
 
-Anyone with the code or QR code opens a public page that shows whether the credential is valid, in its grace period, expired or revoked. No login is needed. A PDF file can also be uploaded there and compared with the issued one.
+Yes. They scan the QR code and see whether the certificate is valid, expired or revoked. They can also upload the PDF file to find out if it is the one you issued. Please decide early about the name: at first, everybody who has the code can see it. You can ask for a PIN instead, or hide the name.
 
-By default, this page shows the name of the holder to everyone who has the code. You can require a PIN that the holder passes on, hide the name, or turn public verification off.
+**And the auditor?**
 
-### For learners
+Gets a ZIP file for the period they ask about, with the credentials, the approvals and the whole log. A small program inside checks it on their own computer, without your site.
 
-Learners find My credentials on their profile page, with the PDF file, a link to share and a button for LinkedIn. They get a message 60, 30 and 7 days before a credential expires. They can also add certificates from other issuers, which staff then review. Open Badges 3.0 files are available, and Apple Wallet, Google Wallet and digital identity wallets can be set up.
+**Is the log really proof?**
 
-### Expiry, renewal and audits
+Not alone. Somebody with full control of the database could write all of it again. To rule that out, keep a copy of the last fingerprint outside Moodle, or connect a time stamp service.
 
-Credentials can have an expiry date, a grace period and a period for renewal, on request with a fee through the payment gateways of Moodle. Credits such as CEU or CPD are added up by year. For an audit, staff can download a ZIP file with the credentials and the ledger of a period, which can be checked without access to the site.
+**Know this before the first real certificate**
 
-### Roles and rights
+If you uninstall the plugin, all credentials are deleted. People who completed the courses before you made the template get nothing by themselves; use a CSV file for them. To renew, people can take the courses again, but for this Moodle has to delete their old results there. That option is off until you choose it. And a QR code can be copied. It shows that a certificate is real, not who is holding it.
 
-With the default roles, managers create templates, issue, revoke and see all credentials. Teachers can approve if a template names their role. Learners see their own credentials. Tenants, connections to other systems and signing keys are reserved for site administrators until they give these rights to a role.
+I have tried it with 300 learners and 450 credentials, in Chrome. Wallets of Apple and Google, print services and payment have not been tried with real accounts.
 
-### Privacy
+**From the ZIP to the first PDF**
 
-The plugin stores the name and user id of holders, their PDF files, grades on the day of issue, and who issued, approved or revoked a credential. Names are kept apart from the ledger. After an erasure through the Moodle Privacy API, the credential can still be checked, but without the name. A legal hold can delay an erasure. The user ids of staff stay in the ledger, because its entries cannot change.
+1. Install the plugin and see that cron runs. Reminders and automatic issuing need it.
+2. Go to Site administration > Plugins > Admin tools > Credential ledger > Settings and choose who may see names.
+3. Create a template. Under Design you arrange the PDF in the browser, from A4 to the size of a bank card.
+4. Issue one to yourself and scan it with your phone.
 
-Nothing is sent to other systems until you set up a connection, print service, payment, wallet or time stamp service, or a learner uses the LinkedIn button. The LinkedIn button is on by default and can be turned off. The documentation lists the data for each function.
+At first, managers issue and see everything, and teachers can only approve where a template asks for their role. Nobody can approve their own certificate.
 
-### Suite
+**The companion for courses**
 
-- `tool_certledger`: this plugin, issues, stores and verifies all credentials. Mandatory, and it also works alone.
-- `mod_certledger`: activity that shows a credential inside a course and lets other activities depend on it. Optional.
+CertLedger needs no other plugin. There is one that needs CertLedger, the activity mod_certledger. With it, a certificate from here can open or close parts of a course. If you want that, add it afterwards.
 
-### First credential
+**Names, and what happens when somebody wants to be forgotten**
 
-1. Install the plugin and make sure that cron runs. Automatic issuing and messages depend on it.
-2. Open Site administration > Plugins > Admin tools > Credential ledger > Settings and decide who may see names.
-3. Create a template under Credential templates, and choose Design to change the PDF file.
-4. Choose the courses that lead to the credential, or issue the first one by hand.
+The plugin stores names, PDF files, course grades on the day of issue, and who issued or approved. Names are kept apart from the log. If a person asks for deletion through Moodle, name and file go, and the entry can still be checked. The user numbers of staff stay in the log. Data go to other systems only if you connect one, or if a learner presses the LinkedIn button, which you can switch off.
 
-### Please read before installing
+## Pictures
 
-- Uninstalling the plugin deletes all credentials.
-- People who completed the courses before you chose them in the template get nothing automatically. Use a CSV file for them.
-- Someone with full access to the database could rewrite the whole ledger. Only a time stamp or a copy of the last hash outside Moodle shows that.
-- Tenants give credentials another name, logo and domain, but staff see the credentials of all tenants.
-- The option to reset courses for renewal deletes the learner's data in these courses. It is off by default.
-- Passes in Apple Wallet and Google Wallet do not change after a revocation.
-- PDF signatures need a certificate of your organisation.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. CertLedger. Four credentials, each tied to an entry in a chain of hashes. Somebody has changed the expiry of credential 43 from 2026 to 2031 in the database. The check reports: Credential 43 does not match the chain.
+2. List of issued certificates with name, course grades, date of issue and expiry. Most are valid, one is revoked, one is in its grace period, one has expired and one is under legal hold.
+3. The design page for the certificate "Fire safety". On the left a preview of the certificate with one line selected, on the right the page format, the list of elements and the position in millimetres.
+4. A request for the certificate "Fire safety" with the completed courses and grades. The teacher has approved it with a note, and the manager can now approve or reject it.
+5. A learner's page My credentials. The certificate is in its grace period until 5 January 2027. The open list of notifications shows three reminders sent before it expired.
+6. The public page to check a certificate, seen without logging in. For the code entered it shows the certificate "Forklift operation" as revoked, with the date and the reason.
+7. The page Alerts. The check of the ledger has found a certificate that no longer matches the record. One alert is open, an earlier one was closed after the problem was solved.
 
 ## Tags
 
