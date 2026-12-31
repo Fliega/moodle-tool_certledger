@@ -10,7 +10,7 @@ Issue PDF certificates in Moodle after course completion, by hand or from a CSV 
 
 ## Description
 
-`Admin tool` `admin/tool/certledger`
+`Admin tool [admin/tool/certledger]`
 
 Certificates in Moodle that can still be checked years later. CertLedger is an admin tool that issues them, reminds people before they run out and keeps a record of every step. It works alone; the activity **mod_certledger** is an optional companion.
 
