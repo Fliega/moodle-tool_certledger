@@ -10,52 +10,22 @@ Issue PDF certificates in Moodle after course completion, by hand or from a CSV 
 
 ## Description
 
-"How many fire safety certificates did you issue last year, who approved them, and how do I know that nobody has changed a date since?"
+`Admin tool` `admin/tool/certledger`
 
-If an auditor asks you this, a folder with PDF files is not much help. CertLedger is an admin tool for training providers, schools and companies that issue certificates in Moodle and have to answer for them later. It makes the certificates, reminds people before they run out, and keeps a record that can be checked.
+Certificates in Moodle that can still be checked years later. CertLedger is an admin tool that issues them, reminds people before they run out and keeps a record of every step. It works alone; the activity **mod_certledger** is an optional companion.
 
-**A year in the life of one certificate**
+**Highlights**
 
-You create the template "Fire safety": valid for 365 days, with a grace period of 14 days, for everybody who completes two courses. A manager has to approve each one.
+- **Issue**: after course completion, by hand or from a CSV file, with approval if you like
+- **Your design**: arrange the PDF in the browser, from A4 to the size of a bank card
+- **QR code**: anybody can check if a certificate is valid, expired or revoked
+- **Expiry**: reminders, a grace period and renewal
+- **A record that shows changes**: the check every night finds an altered date
+- **For auditors**: one file with certificates, approvals and the record, to be checked without your site
+- **Open Badges 3.0**: and wallets, if you connect them
+- **With mod_certledger**: a certificate opens or closes parts of a course. **report_complianceplus** can show the certificates in its reports
 
-Kim finishes the second course, the manager approves, and the certificate is issued on 10 March 2026. Kim finds it under My credentials, with the PDF file and a link to pass on. In 2027, Kim gets a message on 9 January, on 8 February and on 3 March. On 10 March the certificate expires. For 14 days the public page says "In grace period", then "Expired".
-
-Suppose somebody opens the database in between and writes 2031 instead of 2027. The check that runs every night reports it, because each entry in the log contains a fingerprint of the one before.
-
-**Can an employer check it without an account?**
-
-Yes. They scan the QR code and see whether the certificate is valid, expired or revoked. They can also upload the PDF file to find out if it is the one you issued. Please decide early about the name: at first, everybody who has the code can see it. You can ask for a PIN instead, or hide the name.
-
-**And the auditor?**
-
-Gets a ZIP file for the period they ask about, with the credentials, the approvals and the whole log. A small program inside checks it on their own computer, without your site.
-
-**Is the log really proof?**
-
-Not alone. Somebody with full control of the database could write all of it again. To rule that out, keep a copy of the last fingerprint outside Moodle, or connect a time stamp service.
-
-**Know this before the first real certificate**
-
-If you uninstall the plugin, all credentials are deleted. People who completed the courses before you made the template get nothing by themselves; use a CSV file for them. To renew, people can take the courses again, but for this Moodle has to delete their old results there. That option is off until you choose it. And a QR code can be copied. It shows that a certificate is real, not who is holding it.
-
-I have tried it with 300 learners and 450 credentials, in Chrome. Wallets of Apple and Google, print services and payment have not been tried with real accounts.
-
-**From the ZIP to the first PDF**
-
-1. Install the plugin and see that cron runs. Reminders and automatic issuing need it.
-2. Go to Site administration > Plugins > Admin tools > Credential ledger > Settings and choose who may see names.
-3. Create a template. Under Design you arrange the PDF in the browser, from A4 to the size of a bank card.
-4. Issue one to yourself and scan it with your phone.
-
-At first, managers issue and see everything, and teachers can only approve where a template asks for their role. Nobody can approve their own certificate.
-
-**The companion for courses**
-
-CertLedger needs no other plugin. There is one that needs CertLedger, the activity mod_certledger. With it, a certificate from here can open or close parts of a course. If you want that, add it afterwards.
-
-**Names, and what happens when somebody wants to be forgotten**
-
-The plugin stores names, PDF files, course grades on the day of issue, and who issued or approved. Names are kept apart from the log. If a person asks for deletion through Moodle, name and file go, and the entry can still be checked. The user numbers of staff stay in the log. Data go to other systems only if you connect one, or if a learner presses the LinkedIn button, which you can switch off.
+*Limits: Uninstalling deletes all certificates. The record alone is no proof against somebody who controls the database. Wallets, print services and payment are not yet tried with real accounts.*
 
 ## Pictures
 
