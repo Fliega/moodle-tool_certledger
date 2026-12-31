@@ -25,7 +25,7 @@ use Behat\Mink\Exception\ExpectationException;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -68,6 +68,69 @@ class behat_tool_certledger extends behat_base {
         $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
         $issue = $DB->get_record('tool_certledger_issues', ['userid' => $userid], '*', MUST_EXIST);
         $this->execute('behat_forms::i_set_the_field_to', [$field, \tool_certledger\local\pin::get($issue)]);
+    }
+
+    /**
+     * Opens the page of the only credential of a user, for example to revoke it.
+     *
+     * @When I open the :page page of the credential of :username
+     * @param string $page Name of the file without .php
+     * @param string $username
+     */
+    public function i_open_the_page_of_the_credential_of(string $page, string $username): void {
+        global $DB;
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $issue = $DB->get_record('tool_certledger_issues', ['userid' => $userid], '*', MUST_EXIST);
+        $params = match ($page) {
+            'verify' => ['code' => $issue->code],
+            'template' => ['id' => $issue->templateid],
+            default => ['id' => $issue->id],
+        };
+        $this->execute('behat_general::i_visit', [new \moodle_url("/admin/tool/certledger/{$page}.php", $params)]);
+    }
+
+    /**
+     * Ends the session of a user, as after a long break.
+     *
+     * @When the session of :username ends for the credential ledger
+     * @param string $username
+     */
+    public function the_session_ends(string $username): void {
+        global $DB;
+        \core\session\manager::destroy_user_sessions($DB->get_field('user', 'id', ['username' => $username], MUST_EXIST));
+    }
+
+    /**
+     * Asks for a page in the background, because a page with an error message ends a scenario.
+     *
+     * @Then the :page page of the credential ledger is refused without showing :text
+     * @param string $page
+     * @param string $text What only people with the right may read
+     */
+    public function the_page_is_refused(string $page, string $text): void {
+        $url = json_encode($this->resolve_page_url($page)->out(false));
+        $content = (string) $this->evaluate_script("(() => {
+            const request = new XMLHttpRequest();
+            request.open('GET', {$url}, false);
+            request.send();
+            return request.responseText;
+        })()");
+        if (!str_contains($content, get_string('accessdenied', 'admin')) && !str_contains($content, 'nopermissions')) {
+            throw new \Behat\Mink\Exception\ExpectationException("{$page} is open.", $this->getSession());
+        }
+        if (str_contains($content, $text)) {
+            throw new \Behat\Mink\Exception\ExpectationException("{$page} shows {$text}.", $this->getSession());
+        }
+    }
+
+    /**
+     * Opens the same page once more, as people do who work with several tabs.
+     *
+     * @When I open the same page of the credential ledger in a second tab
+     */
+    public function i_open_the_same_page_in_a_second_tab(): void {
+        $this->execute_script("window.open(window.location.href, 'certledgersecond');");
+        $this->execute('behat_general::switch_to_window', ['certledgersecond']);
     }
 
     /**

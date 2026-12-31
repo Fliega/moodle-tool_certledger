@@ -28,7 +28,7 @@ require_once($CFG->libdir . '/formslib.php');
  * Form to add a credential from another issuer.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -41,7 +41,7 @@ class external_form extends \moodleform {
         $texts = ['name' => get_string('name'), 'issuer' => get_string('issuer', 'tool_certledger')];
         foreach ($texts as $name => $label) {
             $mform->addElement('text', $name, $label, ['size' => 50, 'maxlength' => 255]);
-            $mform->setType($name, PARAM_TEXT);
+            $mform->setType($name, PARAM_RAW_TRIMMED);
             $mform->addRule($name, null, 'required', null, 'client');
             $mform->addRule($name, get_string('maximumchars', '', 255), 'maxlength', 255);
         }
@@ -49,7 +49,7 @@ class external_form extends \moodleform {
             'size' => 30,
             'maxlength' => 100,
         ]);
-        $mform->setType('reference', PARAM_TEXT);
+        $mform->setType('reference', PARAM_RAW_TRIMMED);
         $mform->addRule('reference', get_string('maximumchars', '', 100), 'maxlength', 100);
 
         $mform->addElement('date_selector', 'timeissued', get_string('issuedon', 'tool_certledger'));

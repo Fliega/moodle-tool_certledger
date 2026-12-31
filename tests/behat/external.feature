@@ -14,7 +14,7 @@ Feature: Keep credentials from other issuers
     And I set the following fields to these values:
       | Name                      | Crane licence     |
       | Issuer                    | Example Institute |
-      | Number of the certificate | K-17              |
+      | Number of the certificate | K-17, <5 t        |
     And I press "Save changes"
     And I should see "Choose a file."
     And the page should meet accessibility standards
@@ -27,7 +27,7 @@ Feature: Keep credentials from other issuers
     And I navigate to "Plugins > Admin tools > Credential ledger > External credentials" in site administration
     And the page should meet accessibility standards
     And I click on "Review" "link" in the "Crane licence" "table_row"
-    And I should see "K-17"
+    And I should see "K-17, <5 t"
     And the page should meet accessibility standards
     And I set the field "Message to the holder" to "All good"
     And I press "Accept"

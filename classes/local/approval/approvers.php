@@ -28,7 +28,7 @@ use tool_certledger\local\completion_rule;
  * Nobody decides on their own credential, on one they asked for, or at two stages of the same request.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -208,6 +208,8 @@ class approvers {
     /**
      * Condition that a recipient shares a group with an approver in one of some courses.
      *
+     * Groups that take no part in activities, for example those only for messages, do not separate anybody.
+     *
      * @param int[] $courseids
      * @param int $userid Approver
      * @param string $recipient Column with the recipient
@@ -219,7 +221,7 @@ class approvers {
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, "{$prefix}course");
         $sql = "EXISTS (SELECT 1
                           FROM {groups_members} mine
-                          JOIN {groups} g ON g.id = mine.groupid
+                          JOIN {groups} g ON g.id = mine.groupid AND g.participation = 1
                           JOIN {groups_members} theirs ON theirs.groupid = mine.groupid
                          WHERE mine.userid = :{$prefix}user AND theirs.userid = {$recipient} AND g.courseid {$insql})";
         return [$sql, $params + ["{$prefix}user" => $userid]];

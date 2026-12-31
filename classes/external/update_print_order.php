@@ -28,7 +28,7 @@ use tool_certledger\local\integration\print_orders;
  * Lets a print service report what has become of an order.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,11 +39,12 @@ class update_print_order extends external_api {
      * @return external_function_parameters
      */
     public static function execute_parameters(): external_function_parameters {
+        // Texts of the service are stored as they come and escaped where they are shown.
         return new external_function_parameters([
             'reference' => new external_value(PARAM_ALPHANUM, 'Reference of the order'),
             'status' => new external_value(PARAM_ALPHA, 'shipped or failed'),
-            'tracking' => new external_value(PARAM_TEXT, 'Number or address to follow the parcel', VALUE_DEFAULT, ''),
-            'problem' => new external_value(PARAM_TEXT, 'Why it failed', VALUE_DEFAULT, ''),
+            'tracking' => new external_value(PARAM_RAW, 'Number or address to follow the parcel', VALUE_DEFAULT, ''),
+            'problem' => new external_value(PARAM_RAW, 'Why it failed', VALUE_DEFAULT, ''),
         ]);
     }
 

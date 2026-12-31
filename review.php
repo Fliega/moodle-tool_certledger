@@ -18,7 +18,7 @@
  * Review of an external credential.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -37,7 +37,8 @@ if ($record->status !== 'pending') {
     redirect($returnurl, get_string('error:externalreviewed', 'tool_certledger'), null, \core\output\notification::NOTIFY_ERROR);
 }
 
-$form = new \tool_certledger\form\review_form();
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\review_form($PAGE->url->out(false));
 $form->set_data(['id' => $id]);
 if ($form->is_cancelled()) {
     redirect($returnurl);

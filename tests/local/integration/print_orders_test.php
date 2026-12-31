@@ -36,7 +36,7 @@ use tool_certledger\task\send_print_order;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\local\integration\print_orders
@@ -234,7 +234,31 @@ final class print_orders_test extends \advanced_testcase {
         $clock->bump(2 * DAYSECS);
         print_orders::clean();
         $this->assertNull($this->read($sent)->address);
-        $this->assertNotNull($this->read($waiting)->address);
+        // One that could never be sent is given up, so that nobody finds it a year later with an old address.
+        $given = $this->read($waiting);
+        $this->assertSame(['cancelled', null, $clock->time()], [$given->status, $given->address, (int) $given->timeclosed]);
+        $this->assertFalse(print_orders::is_open($given));
+        $this->assertSame('cancelled', print_orders::send((int) $waiting->id));
+    }
+
+    /**
+     * An order that was sent again after a failure gets the full time once more.
+     */
+    public function test_clean_after_retry(): void {
+        $clock = $this->mock_clock_with_frozen();
+        $this->generator->create_connection(['way' => 'print']);
+        $this->generator->answer_requests();
+        $order = $this->order();
+        print_orders::send((int) $order->id);
+        $clock->bump(60 * DAYSECS);
+        print_orders::report($order->reference, 'failed', '', 'Wrong postcode');
+        $clock->bump(60 * DAYSECS);
+        print_orders::clean();
+        // Failed 60 days ago, ordered 120 days ago: it can still be sent again.
+        $this->assertTrue(print_orders::is_open($this->read($order)));
+        $clock->bump(31 * DAYSECS);
+        print_orders::clean();
+        $this->assertFalse(print_orders::is_open($this->read($order)));
     }
 
     /**

@@ -38,7 +38,7 @@ use tool_certledger\local\verifier;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\privacy\provider
@@ -231,5 +231,83 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_all_users_in_context($context);
         $this->assertSame([], verifier::claims($other->id));
         $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
+     * Several people are erased at once. Others keep their data, and what a manager did stays without the manager being named.
+     */
+    public function test_several_people(): void {
+        global $DB;
+        [$manager, $ada, $issue, $other] = $this->create_data();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $bob = $this->getDataGenerator()->create_user();
+        $externals = [];
+        foreach ([$ada, $bob, \core_user::get_user($other->userid)] as $person) {
+            $this->setUser($person);
+            $externals[$person->id] = $generator->create_external(['userid' => $person->id]);
+            alerts::raise('issued', (string) $person->id, ['count' => 5], (int) $person->id);
+        }
+        $this->setUser($manager);
+        $DB->set_field(alerts::TABLE, 'closedby', $manager->id, []);
+
+        $context = \core\context\system::instance();
+        $userlist = new userlist($context, 'tool_certledger');
+        provider::get_users_in_context($userlist);
+        $people = [$manager->id, $ada->id, $bob->id, $other->userid];
+        $this->assertEqualsCanonicalizing(array_map('intval', $people), array_map('intval', $userlist->get_userids()));
+
+        $gone = [$ada->id, $bob->id, $manager->id];
+        provider::delete_data_for_users(new approved_userlist($context, 'tool_certledger', $gone));
+        $this->assertSame([], verifier::claims((int) $issue->id));
+        $this->assertNotSame([], verifier::claims((int) $other->id));
+        $this->assertSame([(int) $externals[$other->userid]->id], array_map(
+            'intval',
+            $DB->get_fieldset_select(vault::TABLE, 'id', '1 = 1')
+        ));
+        $left = $DB->get_record(alerts::TABLE, [], '*', MUST_EXIST);
+        $this->assertEquals([$other->userid, 0], [$left->userid, $left->closedby]);
+        $this->assertSame([], verifier::check_ledger());
+    }
+
+    /**
+     * Another context, for example of a course, has nothing to export or erase.
+     */
+    public function test_other_context(): void {
+        [, $user, $issue] = $this->create_data();
+        $context = \core\context\course::instance($this->getDataGenerator()->create_course()->id);
+        $userlist = new userlist($context, 'tool_certledger');
+        provider::get_users_in_context($userlist);
+        $this->assertCount(0, $userlist);
+        provider::delete_data_for_all_users_in_context($context);
+        provider::delete_data_for_users(new approved_userlist($context, 'tool_certledger', [$user->id]));
+        $this->assertNotSame([], verifier::claims((int) $issue->id));
+    }
+
+    /**
+     * A learner gets what the print service said about the order, not which server could not be reached.
+     */
+    public function test_print_problem(): void {
+        [, $user, $issue] = $this->create_data();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $generator->create_connection(['way' => 'print']);
+        $generator->answer_requests([500]);
+        $order = print_orders::order((int) $issue->id, 'Ada', 'London', 1);
+        try {
+            print_orders::send((int) $order->id);
+            $this->fail('Sent');
+        } catch (\tool_certledger\local\integration\delivery_exception $e) {
+            $this->assertStringContainsString('500', $e->reason);
+        }
+        $context = \core\context\system::instance();
+        $path = [get_string('pluginname', 'tool_certledger'), get_string('ledger', 'tool_certledger'), $issue->id];
+        $export = function () use ($user, $context, $path): array {
+            writer::reset();
+            $this->export_context_data_for_user((int) $user->id, $context, 'tool_certledger');
+            return writer::with_context($context)->get_data($path)->prints[0];
+        };
+        $this->assertNull($export()['problem']);
+        print_orders::report($order->reference, 'failed', '', 'Unknown street');
+        $this->assertSame('Unknown street', $export()['problem']);
     }
 }

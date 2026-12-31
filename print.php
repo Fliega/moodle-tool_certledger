@@ -18,7 +18,7 @@
  * Orders printed copies of a credential.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,7 +39,8 @@ if (!print_orders::is_available($issue)) {
 $user = \core_user::get_user((int) $issue->userid, '*', MUST_EXIST);
 $name = \tool_certledger\local\verifier::claims($id)['recipientname'] ?? fullname($user, true);
 $countries = get_string_manager()->get_list_of_countries(true);
-$form = new \tool_certledger\form\print_form();
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\print_form($PAGE->url->out(false));
 $form->set_data([
     'id' => $id,
     'recipient' => $name,

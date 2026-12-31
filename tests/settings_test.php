@@ -22,7 +22,7 @@ namespace tool_certledger;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @coversNothing
@@ -54,5 +54,59 @@ final class settings_test extends \advanced_testcase {
     public function test_template_risks(): void {
         $risks = (int) get_capability_info('tool/certledger:managetemplates')->riskbitmask;
         $this->assertSame(RISK_CONFIG | RISK_DATALOSS, $risks);
+    }
+
+    /**
+     * Pages and the capability that opens them.
+     *
+     * @return array[]
+     */
+    public static function page_provider(): array {
+        return [
+            'ledger' => ['ledger', 'viewledger'],
+            'alerts' => ['alerts', 'viewalerts'],
+            'templates' => ['templates', 'managetemplates'],
+            'issue' => ['issue', 'issue'],
+            'import' => ['import', 'issue'],
+            'vault' => ['vault', 'reviewexternal'],
+            'binder' => ['binder', 'exportbinder'],
+            'payments' => ['payments', 'managepayments'],
+            'prints' => ['prints', 'orderprints'],
+            'tenants' => ['tenants', 'managetenants'],
+            'connections' => ['connections', 'manageconnections'],
+            'keys' => ['keys', 'managekeys'],
+        ];
+    }
+
+    /**
+     * Someone with one capability gets the pages for it and no other, and never the settings of the site.
+     *
+     * @dataProvider page_provider
+     * @param string $page
+     * @param string $capability
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('page_provider')]
+    public function test_one_capability(string $page, string $capability): void {
+        global $CFG;
+        require_once($CFG->libdir . '/adminlib.php');
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $context = \core\context\system::instance();
+        $open = fn(): array => array_values(array_filter(
+            array_keys(self::page_provider()),
+            fn(string $name): bool => (bool) admin_get_root(true, false)->locate("tool_certledger_{$name}")?->check_access()
+        ));
+        $this->assertSame([], $open());
+
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability("tool/certledger:{$capability}", CAP_ALLOW, $roleid, $context);
+        role_assign($roleid, $user->id, $context);
+        $expected = array_keys(array_filter(self::page_provider(), fn(array $row): bool => $row[1] === $capability));
+        $this->assertSame($expected, $open());
+        $this->assertContains($page, $expected);
+        $this->assertNull(admin_get_root(true, false)->locate('tool_certledger_settings'));
+        $this->setAdminUser();
+        admin_get_root(true, false);
     }
 }

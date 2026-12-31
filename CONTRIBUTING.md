@@ -33,6 +33,12 @@ vendor/bin/phpunit --testsuite tool_certledger_testsuite
 php admin/tool/behat/cli/run.php --tags=@tool_certledger
 ```
 
+The JavaScript tests need Node 22.15 or newer and no Moodle site. In the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the cases for a check by hand, a script that creates the test data, and the real test.
 Add a case for every new function and every corrected fault.
 

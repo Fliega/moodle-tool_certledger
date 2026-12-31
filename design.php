@@ -18,7 +18,7 @@
  * The studio: design of the documents of a template.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,7 +38,8 @@ admin_externalpage_setup('tool_certledger_templates', '', null, $url);
 
 $template = $DB->get_record(template_manager::TABLE, ['id' => $id], '*', MUST_EXIST);
 $current = design_store::of_template($template);
-$form = new \tool_certledger\form\design_form($url, ['template' => $template, 'designid' => (int) $current->id]);
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\design_form($url->out(false), ['template' => $template, 'designid' => (int) $current->id]);
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/admin/tool/certledger/templates.php'));

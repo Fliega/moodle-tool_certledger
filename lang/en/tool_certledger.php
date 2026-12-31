@@ -18,7 +18,7 @@
  * English strings of the credential ledger.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -191,6 +191,7 @@ $string['connectionurl'] = 'Address';
 $string['connectionurl_help'] = 'Has to start with https://. The other system answers with a status from 200 to 299 if it has accepted the data. Redirects are not followed. The security settings of this site for outgoing requests (HTTP security) apply.';
 $string['copies'] = 'Copies';
 $string['copylink'] = 'Copy link';
+$string['coursehidden'] = 'A course that you cannot see at the moment';
 $string['coursemissing'] = 'Course deleted';
 $string['courses'] = 'Courses to complete';
 $string['courses_help'] = 'Whoever completes all of these courses gets the credential automatically, usually within a few minutes. Leave this empty to issue it only by hand, from a file or by web service.

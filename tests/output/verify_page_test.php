@@ -28,7 +28,7 @@ use tool_certledger\local\pin;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\output\verify_page
@@ -107,5 +107,67 @@ final class verify_page_test extends \advanced_testcase {
     public function test_not_found(): void {
         $this->assertFalse($this->export('')['notfound']);
         $this->assertTrue($this->export('abc')['notfound']);
+    }
+
+    /**
+     * Strangers see who holds the credential, but no number, name of an account or address.
+     */
+    public function test_strangers(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $user = $this->getDataGenerator()->create_user([
+            'username' => 'lovelace.a',
+            'email' => 'ada@example.com',
+            'idnumber' => 'P-4711',
+            'institution' => 'Plant 7',
+        ]);
+        $issue = $generator->create_credential(['userid' => $user->id]);
+        \tool_certledger\local\lifecycle\hold::set((int) $issue->id, 'Case 17');
+        $renderer = $PAGE->get_renderer('core');
+        $html = fn(string $code): string => $renderer->render_from_template('tool_certledger/verify', $this->export($code));
+        $this->assertStringContainsString(s(fullname($user)), $html($issue->code));
+        foreach (['lovelace.a', 'ada@example.com', 'P-4711', 'Plant 7', 'Case 17', "id={$user->id}"] as $detail) {
+            $this->assertStringNotContainsString($detail, $html($issue->code));
+        }
+
+        // Without the account, the credential can still be checked. An erasure also takes the name off the page.
+        \tool_certledger\local\lifecycle\hold::release((int) $issue->id);
+        delete_user($user);
+        $this->assertSame(get_string('status:active', 'tool_certledger'), $this->export($issue->code)['result']['status']['label']);
+        $userlist = new \core_privacy\local\request\approved_userlist(
+            \core\context\system::instance(),
+            'tool_certledger',
+            [$user->id]
+        );
+        \tool_certledger\privacy\provider::delete_data_for_users($userlist);
+        $this->assertStringNotContainsString(s(fullname($user)), $html($issue->code));
+        $this->assertStringContainsString(get_string('erased', 'tool_certledger'), $html($issue->code));
+        $this->assertSame('active', $DB->get_field(ledger::TABLE, 'status', ['id' => $issue->id]));
+    }
+
+    /**
+     * Whoever tries out PINs for one credential does not lock the others, and learns nothing from the answer.
+     */
+    public function test_guessing(): void {
+        $this->resetAfterTest();
+        set_config('showname', pin::SHOWNAME_WITH_PIN, 'tool_certledger');
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        [$attacked, $other, $unopened] = [
+            $generator->create_credential(),
+            $generator->create_credential(),
+            $generator->create_credential(),
+        ];
+        $pins = [pin::get($attacked), pin::get($other)];
+        for ($i = 0; $i < pin::ATTEMPTS; $i++) {
+            $this->export($attacked->code, 'wrong');
+        }
+        $result = $this->export($attacked->code, $pins[0])['result'];
+        $this->assertNull($result['recipient']);
+        $this->assertSame(get_string('pinpaused', 'tool_certledger', 15), $result['pinproblem']);
+        $this->assertNotNull($this->export($other->code, $pins[1])['result']['recipient']);
+        // A PIN that the holder has never looked at does not exist yet. That looks like a wrong one.
+        $result = $this->export($unopened->code, '000000')['result'];
+        $this->assertSame([null, get_string('pinwrong', 'tool_certledger')], [$result['recipient'], $result['pinproblem']]);
     }
 }

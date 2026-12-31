@@ -33,7 +33,7 @@ use tool_certledger\output\status_badge;
  * Nothing here checks capabilities: whoever calls it has to decide who may see the result.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -122,21 +122,23 @@ class api {
      *
      * @param int $templateid
      * @param int $userid Whose completion is returned
-     * @return array[] With id, name (plain text) and completed. Deleted courses are left out
+     * @return array[] With id, name (plain text), available and completed. Deleted courses are left out. If the person may not
+     *      see a course, available is false, and there is a note in place of the name
      */
     public static function courses(int $templateid, int $userid): array {
         global $DB;
         $ids = completion_rule::courses($templateid);
-        $records = $DB->get_records_list('course', 'id', $ids, 'fullname', 'id, fullname');
+        $records = $DB->get_records_list('course', 'id', $ids, 'fullname', 'id, fullname, visible');
         $courses = [];
         foreach ($records as $course) {
             $select = 'course = ? AND userid = ? AND timecompleted > 0';
+            $context = \core\context\course::instance($course->id);
+            $available = $course->visible || has_capability('moodle/course:viewhiddencourses', $context, $userid);
             $courses[] = [
                 'id' => (int) $course->id,
-                'name' => format_string($course->fullname, true, [
-                    'context' => \core\context\course::instance($course->id),
-                    'escape' => false,
-                ]),
+                'name' => $available ? format_string($course->fullname, true, ['context' => $context, 'escape' => false])
+                    : get_string('coursehidden', 'tool_certledger'),
+                'available' => $available,
                 'completed' => $DB->record_exists_select('course_completions', $select, [$course->id, $userid]),
             ];
         }

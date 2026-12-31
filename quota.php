@@ -18,7 +18,7 @@
  * Prepaid credentials of a tenant.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -34,7 +34,8 @@ $url = new moodle_url('/admin/tool/certledger/quota.php', ['id' => $id]);
 admin_externalpage_setup('tool_certledger_tenants', '', null, $url);
 
 $tenant = $DB->get_record(tenants::TABLE, ['id' => $id], '*', MUST_EXIST);
-$form = new \tool_certledger\form\quota_form($url);
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\quota_form($url->out(false));
 $form->set_data(['id' => $id, 'limited' => $tenant->limited]);
 
 if ($form->is_cancelled()) {

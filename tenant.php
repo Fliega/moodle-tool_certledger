@@ -18,7 +18,7 @@
  * Creates or changes a tenant.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -35,7 +35,8 @@ admin_externalpage_setup('tool_certledger_tenants', '', null, $url);
 
 $returnurl = new moodle_url('/admin/tool/certledger/tenants.php');
 $tenant = $id ? $DB->get_record(tenants::TABLE, ['id' => $id], '*', MUST_EXIST) : new stdClass();
-$form = new \tool_certledger\form\tenant_form($url, ['domain' => (string) ($tenant->domain ?? '')]);
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\tenant_form($url->out(false), ['domain' => (string) ($tenant->domain ?? '')]);
 
 $draftid = file_get_submitted_draft_itemid('logo');
 $context = \core\context\system::instance();

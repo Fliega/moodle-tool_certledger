@@ -18,7 +18,7 @@
  * One request: details, and the decision of an approver.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -50,7 +50,8 @@ if (!$request || !approvers::can_view($request, (int) $USER->id)) {
 $progress = progress::of($request);
 $form = null;
 if (approvers::can_sign($request, $progress, (int) $USER->id)) {
-    $form = new \tool_certledger\form\approval_form();
+    // As a string the address keeps its number, so that people get back here if they have to log in again.
+    $form = new \tool_certledger\form\approval_form($PAGE->url->out(false));
     if ($form->is_cancelled()) {
         redirect($listurl);
     }

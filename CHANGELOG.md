@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.5 (2027-01-01)
+
+- After a long break, sending a form led to "A required parameter (id) was missing" once people had logged in again. This happened when
+  revoking, placing a legal hold, approving, reviewing and ordering a print. Instead of the template to be changed, an empty form for a
+  new one was open. People now get back to the form they had open. What they had typed has to be entered again.
+- In courses with separate groups, only groups that can be used in activities count for approvals. A teacher who shared nothing but a
+  group for messages with a learner could see and approve the requests of this learner.
+- Learners no longer read the names of hidden courses in the list of courses for a credential. The list says that there is a course they
+  cannot see at the moment.
+- The postal address of a print order that could never be sent was kept for ever. Such orders are now cancelled after 90 days and the
+  address is deleted, as for all others. Old ones are cleaned up by the next daily task.
+- Name, issuer and number of an external credential, and the names of skills in a template, are stored in full. Everything after a `<`
+  was lost. A name of nothing but spaces is refused.
+- Print services can report a tracking code or a problem with a less-than sign. The report was refused.
+- The export of personal data shows the problem of a print order only if the order has failed.
+- Editor for certificates: a copy is as large as its original, and copies of copies stay on the page. A second finger no longer takes over
+  the element that is being dragged, and the right mouse button no longer starts to move it.
+
 ## 1.0.4 (2026-12-27)
 
 - Texts with a less-than sign are stored in full. In the notes on revocations, legal holds, approvals and print orders, in the message
