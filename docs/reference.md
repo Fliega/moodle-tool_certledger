@@ -51,7 +51,7 @@
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.6 (stable) |
+| Release | 1.0.7 (stable) |
 | Dependencies | None |
 
 Optional programs and accounts: Chromium or WeasyPrint for PDF files in Chinese, Japanese, Korean or
