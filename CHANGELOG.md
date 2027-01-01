@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7 (2027-01-01)
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.6 (2027-01-01)
 
 - The checks of the domain of a tenant and of the addresses for wallets accepted any certificate, although browsers and wallets refuse one
