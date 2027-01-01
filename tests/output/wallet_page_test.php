@@ -26,7 +26,7 @@ use tool_certledger\local\oid4vci\offers;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\output\wallet_page

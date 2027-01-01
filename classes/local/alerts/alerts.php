@@ -22,7 +22,7 @@ namespace tool_certledger\local\alerts;
  * What staff should look at. An alert stays open until someone closes it or its cause is gone.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

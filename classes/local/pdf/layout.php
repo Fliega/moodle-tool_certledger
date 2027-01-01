@@ -25,7 +25,7 @@ use tool_certledger\local\sharing;
  * A page with everything filled in. A renderer only has to draw it.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

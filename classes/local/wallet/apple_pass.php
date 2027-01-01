@@ -28,7 +28,7 @@ use tool_certledger\local\tenant\tenants;
  * It is a copy. A later revocation does not reach it, so the code on it leads to the public page.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

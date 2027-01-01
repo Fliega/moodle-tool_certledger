@@ -199,6 +199,11 @@ Work on a copy of the database. After each step run `verify_ledger.php`; it has 
 - [ ] TP-103 Stop the task that issues for completed courses, or the one that erases people, in the middle and run it again. Nobody
   gets a second credential or message, and the erasure is complete. (Auto: `interrupted_test`)
 
+- [ ] TP-104 Use a self-signed certificate for the domain of a tenant. Saving is refused, and the message names the certificate as a
+  possible reason. *Test the addresses* for wallets on a site with such a certificate fails too, and *Send test message* to such a
+  server says "SSL certificate problem". Name the certificate in `curl.cainfo` and restart PHP: all three work.
+  (Auto: `certificate_test`)
+
 ## Real test
 
 The largest day of the plugin: a whole company gets its certificates. Fresh site, 300 learners, all plugins of the site

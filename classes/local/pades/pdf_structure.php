@@ -24,7 +24,7 @@ namespace tool_certledger\local\pades;
  * This is for files that a renderer of this plugin has just made: saved once, and with a table of objects in plain text.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

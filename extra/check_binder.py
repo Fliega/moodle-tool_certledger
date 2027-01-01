@@ -17,7 +17,7 @@
 
 Usage: python3 check_binder.py [folder with the unpacked binder]
 
-Copyright 2026 Fliega, https://github.com/Fliega
+Copyright 2026 Fliega, http://fliega.com
 License: GNU GPL v3 or later
 """
 import base64

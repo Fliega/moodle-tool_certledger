@@ -22,7 +22,7 @@ namespace tool_certledger\local;
  * The hash chain: every entry contains the hash of the one before it.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -56,6 +56,7 @@ class chain {
             $transaction->allow_commit();
             return $result;
         } catch (\Throwable $e) {
+            // The rollback throws the exception again itself. The line after it is for failures without an open transaction.
             if ($transaction && !$transaction->is_disposed()) {
                 $transaction->rollback($e);
             }

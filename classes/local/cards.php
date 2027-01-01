@@ -28,7 +28,7 @@ use tool_certledger\local\signing\card_token;
  * The plugin cannot write chips itself. That needs hardware and the keys of the cards, which do not belong into Moodle.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

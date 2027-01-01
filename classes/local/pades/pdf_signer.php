@@ -25,7 +25,7 @@ namespace tool_certledger\local\pades;
  * that follow the standard warn about any later change.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -88,6 +88,8 @@ class pdf_signer {
         foreach ([$signer->certificate, ...$signer->chain] as $certificate) {
             $length += strlen($certificate->der);
         }
+        // The signature covers the positions of its own gap. Both are therefore filled up to their final length first and
+        // replaced later by text of the same length, so that no position moves.
         $range = '/ByteRange [' . str_repeat(' ', self::RANGE_LENGTH) . ']';
         $space = '<' . str_repeat('0', 2 * $length) . '>';
         $update = self::update($pdf, "{$range} /Contents {$space}");

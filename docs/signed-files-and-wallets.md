@@ -89,7 +89,9 @@ rewrite ^/\.well-known/openid-credential-issuer/admin/tool/certledger/oid4vci\.p
 rewrite ^/\.well-known/oauth-authorization-server/admin/tool/certledger/oid4vci\.php$ /admin/tool/certledger/oid4vci.php?action=authorization last;
 ```
 
-*Test the addresses* under *Signing keys* opens both. If wallets get as far as the PIN and then fail, the web server may
+*Test the addresses* under *Signing keys* opens both and, like a wallet, accepts only a certificate that it trusts. With a
+certificate authority of your own, the test needs `curl.cainfo` in the `php.ini` of the web server, and each phone has to
+know the authority too. If wallets get as far as the PIN and then fail, the web server may
 keep the header `Authorization` from PHP; Apache with PHP-FPM needs `CGIPassAuth On`. Wallets that accept only issuers
 with a certificate from a trust list, as planned for official documents in the European Union, will refuse these
 credentials.

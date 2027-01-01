@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 (2027-01-01)
+
+- The checks of the domain of a tenant and of the addresses for wallets accepted any certificate, although browsers and wallets refuse one
+  they do not trust. They now fail in this case, and the message names the certificate as a possible reason. Sites with a certificate
+  authority of their own have to make it known to PHP with `curl.cainfo`. Domains that are already in use are not checked again.
+
 ## 1.0.5 (2027-01-01)
 
 - After a long break, sending a form led to "A required parameter (id) was missing" once people had logged in again. This happened when

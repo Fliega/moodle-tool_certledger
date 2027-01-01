@@ -31,7 +31,7 @@ require_once($CFG->libdir . '/filelib.php');
  * What wallets have to know about this site before they can get a credential.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -131,7 +131,13 @@ class metadata {
         $names = ['credentials' => 'credential_issuer', 'authorization' => 'issuer'];
         foreach (self::fixed_addresses() as $action => $address) {
             $curl = new \curl();
-            $answer = $curl->get($address, [], ['CURLOPT_CONNECTTIMEOUT' => self::TIMEOUT, 'CURLOPT_TIMEOUT' => self::TIMEOUT]);
+            $answer = $curl->get($address, [], [
+                'CURLOPT_CONNECTTIMEOUT' => self::TIMEOUT,
+                'CURLOPT_TIMEOUT' => self::TIMEOUT,
+                // Moodle does not check certificates by itself, but wallets do.
+                'CURLOPT_SSL_VERIFYPEER' => 1,
+                'CURLOPT_SSL_VERIFYHOST' => 2,
+            ]);
             $document = $curl->get_errno() ? null : json_decode((string) $answer, true);
             if (!is_array($document) || ($document[$names[$action]] ?? null) !== self::issuer()) {
                 return $address;

@@ -22,7 +22,7 @@ namespace tool_certledger\local\signing;
  * What the public has to know about the site to check a signature. The address of the site is its identity.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

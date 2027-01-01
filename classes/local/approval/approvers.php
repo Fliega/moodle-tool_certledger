@@ -267,6 +267,8 @@ class approvers {
         foreach (self::open_templates() as $templateid) {
             foreach (stages::roles($templateid) as $stage => $roleid) {
                 $courseids = self::reach($templateid, $roleid, $userid);
+                // Null means everybody, an empty list nobody. A request waits at the stage after its last sign-off, and only
+                // those for the current version of the template count.
                 if ($courseids !== []) {
                     $n = count($any);
                     [$groups, $groupparams] = $courseids

@@ -26,6 +26,10 @@ followed, and the *HTTP security* settings of the site apply. If the other syste
 `Authorization: Bearer`. A stored token belongs to one server: it is removed when the protocol, host or port of the address
 changes, so enter the token again with the new address.
 
+Nothing is sent to a server whose certificate this one does not trust; the details of the connection then show "SSL
+certificate problem". If such a server uses a certificate authority of your own, set `curl.cainfo` in the `php.ini` of the
+web server and of the command line to a file that holds the usual authorities and yours.
+
 ### Webhooks
 
 Issuing never waits for another system. Messages are queued together with the change and sent by the task *Send

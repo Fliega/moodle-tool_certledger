@@ -24,7 +24,7 @@ namespace tool_certledger\local\oid4vci;
  * Wallets have no session and no account here: a code, a PIN and a token take their place.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
