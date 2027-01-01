@@ -27,7 +27,7 @@ use tool_certledger\local\template_manager;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\api
@@ -73,7 +73,7 @@ final class api_test extends \advanced_testcase {
         $templateid = $generator->create_template(['name' => 'Fire & smoke', 'courses' => [$course->id]]);
         $this->assertSame([$templateid], array_keys(api::templates()));
         $this->assertSame('Fire & smoke', api::template($templateid)->name);
-        $expected = [['id' => (int) $course->id, 'name' => 'Extinguishers', 'completed' => false]];
+        $expected = [['id' => (int) $course->id, 'name' => 'Extinguishers', 'available' => true, 'completed' => false]];
         $this->assertSame($expected, api::courses($templateid, (int) $user->id));
 
         template_manager::set_archived($templateid, true);
@@ -81,5 +81,41 @@ final class api_test extends \advanced_testcase {
         $this->assertTrue(api::template($templateid)->archived);
         $this->assertNull(api::template(0));
         $this->assertStringContainsString('my.php', api::my_url()->out(false));
+    }
+
+    /**
+     * The name of a hidden course is not told to people who may not see it, but they learn that something is missing.
+     */
+    public function test_hidden_course(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_certledger');
+        $open = $this->getDataGenerator()->create_course(['fullname' => 'Extinguishers & hoses']);
+        $hidden = $this->getDataGenerator()->create_course(['fullname' => 'Closure of plant 7', 'visible' => 0]);
+        $gone = $this->getDataGenerator()->create_course();
+        $learner = $this->getDataGenerator()->create_and_enrol($open);
+        $teacher = $this->getDataGenerator()->create_and_enrol($hidden, 'editingteacher');
+        $templateid = $generator->create_template(['courses' => [$open->id, $hidden->id, $gone->id]]);
+        delete_course($gone, false);
+
+        $courses = array_column(api::courses($templateid, (int) $learner->id), null, 'id');
+        $this->assertSame([(int) $open->id, (int) $hidden->id], $this->sorted(array_keys($courses)));
+        $this->assertSame(['Extinguishers & hoses', true], [$courses[$open->id]['name'], $courses[$open->id]['available']]);
+        $this->assertSame(get_string('coursehidden', 'tool_certledger'), $courses[$hidden->id]['name']);
+        $this->assertFalse($courses[$hidden->id]['available']);
+
+        $courses = array_column(api::courses($templateid, (int) $teacher->id), null, 'id');
+        $this->assertSame('Closure of plant 7', $courses[$hidden->id]['name']);
+        $this->assertTrue($courses[$hidden->id]['available']);
+    }
+
+    /**
+     * Sorts a list.
+     *
+     * @param int[] $list
+     * @return int[]
+     */
+    private function sorted(array $list): array {
+        sort($list);
+        return $list;
     }
 }

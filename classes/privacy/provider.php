@@ -41,7 +41,7 @@ use tool_certledger\local\verifier;
  * Exports and erases personal details.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -294,7 +294,8 @@ class provider implements
             'copies' => $order->copies,
             'status' => $order->status,
             'tracking' => $order->tracking,
-            'problem' => $order->problem,
+            // Before a report of the print service, this is an error of the connection, which may name servers.
+            'problem' => $order->status === 'failed' ? $order->problem : null,
             'timecreated' => transform::datetime($order->timecreated),
             'timeclosed' => $order->timeclosed ? transform::datetime($order->timeclosed) : null,
         ], $orders));

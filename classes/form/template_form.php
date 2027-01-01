@@ -31,7 +31,7 @@ require_once($CFG->libdir . '/formslib.php');
  * Form for a credential template.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -131,7 +131,7 @@ class template_form extends \moodleform {
         $mform = $this->_form;
         $mform->addElement('header', 'frameworks', get_string('frameworks', 'tool_certledger'));
         $mform->addElement('textarea', 'skills', get_string('skills', 'tool_certledger'), ['rows' => 4, 'cols' => 70]);
-        $mform->setType('skills', PARAM_TEXT);
+        $mform->setType('skills', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('skills', 'skills', 'tool_certledger');
         $levels = range(1, frameworks::EQF_LEVELS);
         $options = [0 => get_string('none')] + array_combine($levels, $levels);

@@ -31,7 +31,7 @@ use tool_certledger\local\approval\requests;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\local\binder
@@ -150,6 +150,8 @@ final class binder_test extends \advanced_testcase {
     public function test_program(): void {
         exec('python3 --version 2>&1', $output, $status);
         if ($status) {
+            // The checks on GitHub have Python. There a skipped test would hide that nobody tried the program.
+            $this->assertFalse(getenv('GITHUB_ACTIONS'), 'Python is missing.');
             $this->markTestSkipped('This needs Python.');
         }
         $issue = $this->generator->create_credential();

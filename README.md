@@ -69,18 +69,19 @@ The [full list](docs/reference.md#known-limitations) is in the reference.
 ## Quality
 
 <details>
-<summary>368 unit tests, and five kinds of tampering in the database, all found. Not tried with real wallet, payment or print accounts.</summary>
+<summary>416 unit tests, and five kinds of tampering in the database, all found. Not tried with real wallet, payment or print accounts.</summary>
 
 <br>
 
-| What | How much (version 1.0.4) |
+| What | How much (version 1.0.5; the rows marked * were measured with 1.0.4) |
 |---|---|
-| Unit tests | 368 tests with 2,522 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
-| Browser tests | 25 scenarios with 526 steps in Chrome, Moodle 5.3 |
-| Tampering | changed expiry, status, recipient and ledger entry, and a deleted file: all found |
-| Load | 300 learners, 450 credentials with PDF files, a CSV file with 302 rows, 20 requests at the same time |
-| Outages | webhook receiver with error 503 or silent, silent time stamp service, ended session |
-| Update | credentials, public addresses and files of the last version unchanged |
+| Unit tests | 416 tests with 3,627 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 36 scenarios with 709 steps in Chrome, Moodle 4.5 and 5.3 |
+| JavaScript tests | 21 tests of the editor for certificates |
+| Tampering * | changed expiry, status, recipient and ledger entry, and a deleted file: all found |
+| Load * | 300 learners, 450 credentials with PDF files, a CSV file with 302 rows, 20 requests at the same time |
+| Outages * | webhook receiver with error 503 or silent, silent time stamp service, ended session |
+| Update * | credentials, public addresses and files of the last version unchanged |
 
 Not tested: real accounts at Apple Wallet, Google Wallet, LinkedIn or a payment provider, a real print service, a commercial time
 stamp authority, and browsers other than Chrome. The [test plan](docs/TEST_PLAN.md) lets you try it on your own site.

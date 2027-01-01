@@ -31,7 +31,7 @@ use tool_certledger\task\send_print_order;
  * which it reports later what has become of it. The address is deleted as soon as it is no longer needed.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -257,12 +257,18 @@ class print_orders {
 
     /**
      * Deletes the addresses of orders that nobody has sent again, or on which the print service has not reported for a long time.
+     *
+     * Orders that could not be sent for just as long are cancelled.
      */
     public static function clean(): void {
         global $DB;
         $before = \core\di::get(\core\clock::class)->time() - self::KEEP;
         $select = "status IN ('sent', 'failed') AND address IS NOT NULL AND timecreated < ? AND timeclosed < ?";
         $DB->set_field_select(self::TABLE, 'address', null, $select, [$before, $before]);
+        foreach ($DB->get_records_select(self::TABLE, "status = 'pending' AND timecreated < ?", [$before], 'id') as $order) {
+            $issue = $DB->get_record(ledger::TABLE, ['id' => $order->issueid], '*', MUST_EXIST);
+            self::close($order, $issue, 'cancelled');
+        }
     }
 
     /**

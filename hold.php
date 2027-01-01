@@ -18,7 +18,7 @@
  * Places a credential under legal hold or ends it.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -36,7 +36,8 @@ require_capability('tool/certledger:legalhold', \core\context\system::instance()
 $issue = $DB->get_record(ledger::TABLE, ['id' => $id], '*', MUST_EXIST);
 $held = (bool) $issue->legalhold;
 $returnurl = new moodle_url('/admin/tool/certledger/index.php');
-$form = new \tool_certledger\form\hold_form(null, ['held' => $held]);
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\hold_form($PAGE->url->out(false), ['held' => $held]);
 $form->set_data(['id' => $id, 'release' => (int) $held]);
 
 if ($form->is_cancelled()) {

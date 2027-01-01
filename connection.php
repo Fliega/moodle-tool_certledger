@@ -18,7 +18,7 @@
  * Creates or changes a connection to another system.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -34,7 +34,8 @@ $url = new moodle_url('/admin/tool/certledger/connection.php', ['id' => $id]);
 admin_externalpage_setup('tool_certledger_connections', '', null, $url);
 
 $connection = $id ? $DB->get_record(connections::TABLE, ['id' => $id], '*', MUST_EXIST) : null;
-$form = new connection_form($url, ['connection' => $connection]);
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new connection_form($url->out(false), ['connection' => $connection]);
 if ($connection) {
     $values = clone $connection;
     // The token is never shown again.

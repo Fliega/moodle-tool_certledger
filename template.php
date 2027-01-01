@@ -18,7 +18,7 @@
  * Creates or changes a credential template.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -33,7 +33,8 @@ admin_externalpage_setup('tool_certledger_templates', '', null, $url);
 $returnurl = new moodle_url('/admin/tool/certledger/templates.php');
 $stages = array_values($id ? \tool_certledger\local\approval\stages::roles($id) : []);
 $template = $id ? $DB->get_record('tool_certledger_templates', ['id' => $id], '*', MUST_EXIST) : null;
-$form = new \tool_certledger\form\template_form(null, [
+// As a string the address keeps its number, so that people get back here if they have to log in again.
+$form = new \tool_certledger\form\template_form($url->out(false), [
     'stages' => $stages,
     'currency' => $template->feecurrency ?? '',
 ]);

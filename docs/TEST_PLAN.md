@@ -45,7 +45,11 @@ Result with 300 learners: 450 credentials, 150 requests, 603 entries in the ledg
 | Unit tests | `vendor/bin/phpunit --testsuite tool_certledger_testsuite` | no failures; one test is skipped without Python 3 |
 | One test | `vendor/bin/phpunit --filter test_missing_on_disk admin/tool/certledger/tests/local/document_test.php` | OK |
 | Browser | `php admin/tool/behat/cli/run.php --tags=@tool_certledger` | all scenarios pass; run them without plugins that show a floating button, such as ReadAssist, which covers buttons in the test browser |
+| JavaScript | `node --test 'tests/js/*.test.mjs'` | all tests pass; they cover the editor for certificates |
 | Code | `moodle-plugin-ci phpcs --max-warnings 0`, also `phplint`, `phpmd`, `phpdoc`, `validate`, `savepoints`, `mustache`, `grunt` | no error, no warning |
+
+The JavaScript tests run in the folder of the plugin. They need Node 22.15 or newer and no Moodle site. All others run from the
+Moodle root.
 
 ## Short round
 
@@ -75,6 +79,11 @@ Result with 300 learners: 450 credentials, 150 requests, 603 entries in the ledg
 - [ ] TP-26 Description `Score <50 % & p<0.05, so "not passed"`. It appears in full in the form, on the public page and in the
   PDF file. (Auto: `text_test`)
 - [ ] TP-27 Archive a template. It cannot be chosen any more, its credentials stay valid.
+- [ ] TP-28 Hide CLLAB, then open an activity *Credential* with "Laboratory A & B" as a learner without this credential. The list says
+  "A course that you cannot see at the moment", without name and link. A teacher of CLLAB sees the name.
+  (Auto: `api_test::test_hidden_course`)
+- [ ] TP-29 As `cl0022`, add an external credential with the name `Lifting <5 t`, the issuer `A & B` and the number `K <17`. The three
+  texts are complete on *My credentials* and in the review. A name of three spaces is refused. (Auto: `external_form_test`)
 
 ## Approvals
 
@@ -89,6 +98,11 @@ Result with 300 learners: 450 credentials, 150 requests, 603 entries in the ledg
 - [ ] TP-35 As `clmanager`, open the request of a learner without a group in this course. It says that nobody can approve the
   stage. Put the learner into the group of the teacher: the note is gone, and the teacher finds the request. Suspend the teacher, or
   set the login method *No login*: the note is back, and the daily task sends this account nothing. (Auto: `approvers_test`)
+- [ ] TP-36 Put a teacher and a learner only into a group that has *Group membership can be used in activities* (participation)
+  switched off, in a course with separate groups. The teacher does not find the request of the learner.
+  (Auto: `groups.feature`, `approvers_test::test_messaging_group`)
+- [ ] TP-37 Open the same request in two tabs and approve in both. The second tab shows the request as approved, without buttons.
+  (Auto: `groups.feature`)
 
 ## Revocation, legal hold, renewal
 
@@ -125,6 +139,10 @@ Without login, in a private window.
   signed. Please try again later". Other people can go on issuing. When the authority answers again, the download works.
 - [ ] TP-65 Create signing keys, download an Open Badge and an SD-JWT, and check them with a tool of your choice.
 - [ ] TP-66 Replace the keys. Files signed with the old key remain valid. Withdraw a key: its files become invalid.
+- [ ] TP-67 In the editor for certificates, select the frame around the page and choose *Duplicate*. The copy is as large as the
+  frame. Add 20 copies of the QR code: all stay on the page, and the design can be saved. (Auto: `studio.test.mjs`)
+- [ ] TP-68 On a touch screen, drag a text with one finger and touch another element with a second one. Only the text moves. With a
+  mouse, open the context menu on an element, close it and move the mouse. Nothing moves. (Auto: `studio.test.mjs`)
 
 ## Tenants, credits, connections
 
@@ -135,6 +153,10 @@ Without login, in a private window.
 - [ ] TP-73 Download the credits and open them in a spreadsheet. `=SUM(1+1)` is a text, not a formula.
 - [ ] TP-74 Webhook to a server that answers, one that answers 503, and one that never answers. The first gets the message. The
   others stay as *Waiting* with a reason and are tried again. (Auto: `outbox_test`)
+- [ ] TP-75 Let the print service report a tracking code and a problem with a less-than sign, such as `Weight <20 g`. Both are complete
+  in the list of orders. (Auto: `update_print_order_test`)
+- [ ] TP-76 Leave an order for a print service that is switched off waiting for 91 days on a test system, and run the daily cleaning. The
+  order is cancelled and its postal address is gone. (Auto: `print_orders_test::test_clean`)
 
 ## Integrity of the ledger
 
@@ -163,13 +185,19 @@ Work on a copy of the database. After each step run `verify_ledger.php`; it has 
 - [ ] TP-97 20 calls at the same time, 8 of them for the same person. One credential for this person, no gap in the ledger.
 - [ ] TP-98 Change the path in the address of a connection with a token: the token stays. Change the host or the port: a message says
   that the token was removed, and the next delivery has no `Authorization` header. (Auto: `connections_test`)
+- [ ] TP-99 A token of a manager without the right to configure the site can use all web services of its role. The settings of the
+  plugin stay closed. (Auto: `settings_test::test_one_capability`)
 
 ## Failures
 
-- [ ] TP-100 Open *Revoke*, log out in another tab, then send the form. Login page, the credential is still valid.
+- [ ] TP-100 Open *Revoke*, log out in another tab, then send the form. Login page, the credential is still valid. After the login, the
+  form for the same credential is open again. The same for *Place legal hold*, a request, a review, a print order, a design, a
+  tenant, its quota, a connection, and *Edit template*, which must not become a new template. (Auto: `access.feature`)
 - [ ] TP-101 Send a form with a wrong `sesskey`. Refused, nothing changes.
 - [ ] TP-102 Upgrade from the last published version with credentials in place. Every old address, QR code, PDF file and signed
   file gives the same answer as before, and the ledger has no problems.
+- [ ] TP-103 Stop the task that issues for completed courses, or the one that erases people, in the middle and run it again. Nobody
+  gets a second credential or message, and the erasure is complete. (Auto: `interrupted_test`)
 
 ## Real test
 

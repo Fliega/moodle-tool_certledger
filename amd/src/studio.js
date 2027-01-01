@@ -17,7 +17,7 @@
  * Editor for the design of a document. Lengths are whole tenths of a millimetre; the server checks everything again.
  *
  * @module     tool_certledger/studio
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -66,6 +66,7 @@ class Studio {
         this.config = JSON.parse(this.root.dataset.config);
         this.design = JSON.parse(this.input.value);
         this.selected = -1;
+        this.pointer = null;
         this.listen();
         this.refresh();
         new ResizeObserver(() => this.draw()).observe(this.canvas);
@@ -346,7 +347,7 @@ class Studio {
     onClick(button) {
         const {add, command, insert} = button?.dataset ?? {};
         if (add) {
-            this.add({type: add, x: 100, y: 100, ...NEW_ELEMENTS[add]});
+            this.add(this.fitted({type: add, x: 100, y: 100, ...NEW_ELEMENTS[add]}));
         } else if (insert) {
             const field = byId('text');
             field.setRangeText(insert, field.selectionStart, field.selectionEnd, 'end');
@@ -358,14 +359,24 @@ class Studio {
     }
 
     /**
+     * Makes a new element small enough for the page.
+     *
+     * @param {Object} element
+     * @returns {Object}
+     */
+    fitted(element) {
+        const [width, height] = this.size;
+        element.width = Math.min(element.width, width - 200);
+        element.height = element.type === 'qr' ? element.width : Math.min(element.height, height - 200);
+        return element;
+    }
+
+    /**
      * Adds an element in front of the others and selects it.
      *
      * @param {Object} element
      */
     add(element) {
-        const [width, height] = this.size;
-        element.width = Math.min(element.width, width - 200);
-        element.height = element.type === 'qr' ? element.width : Math.min(element.height, height - 200);
         if (element.type === 'image' && !element.file) {
             element.file = Object.keys(this.config.images)[0];
         }
@@ -387,8 +398,10 @@ class Studio {
             this.design = structuredClone(this.config.defaults[this.design.format]);
             this.selected = -1;
         } else if (command === 'duplicate') {
-            this.add({...this.element, x: this.element.x + 50, y: this.element.y + 50});
-            return;
+            // As large as the original, also if that fills the page.
+            const {x, y} = this.element;
+            this.add({...this.element});
+            this.moveTo(x + 50, y + 50);
         } else if (command === 'delete') {
             elements.splice(this.selected, 1);
             this.selected = -1;
@@ -445,6 +458,10 @@ class Studio {
      * @param {PointerEvent} e
      */
     onPointerDown(e) {
+        // Only the main button and one finger at a time: a second one would take over the element of the first.
+        if (e.button || this.pointer !== null) {
+            return;
+        }
         const resize = e.target.classList.contains('certledger-handle');
         const index = Number(e.target.dataset.index ?? -1);
         if (!resize && index !== this.selected) {
@@ -456,6 +473,9 @@ class Studio {
         }
         const start = {...this.element};
         const move = event => {
+            if (event.pointerId !== this.pointer) {
+                return;
+            }
             const x = (event.clientX - e.clientX) / this.scale;
             const y = (event.clientY - e.clientY) / this.scale;
             if (resize) {
@@ -466,11 +486,16 @@ class Studio {
             }
             this.change();
         };
-        const stop = () => {
+        const stop = event => {
+            if (event.pointerId !== this.pointer) {
+                return;
+            }
+            this.pointer = null;
             this.canvas.removeEventListener('pointermove', move);
             this.canvas.removeEventListener('pointerup', stop);
             this.canvas.removeEventListener('pointercancel', stop);
         };
+        this.pointer = e.pointerId;
         this.canvas.setPointerCapture(e.pointerId);
         this.canvas.addEventListener('pointermove', move);
         this.canvas.addEventListener('pointerup', stop);

@@ -22,7 +22,7 @@ namespace tool_certledger\local\approval;
  *
  * @package    tool_certledger
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_certledger\local\approval\approvers
@@ -152,6 +152,7 @@ final class approvers_test extends \advanced_testcase {
      * @dataProvider closed_accounts_provider
      * @param array $change
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('closed_accounts_provider')]
     public function test_closed_accounts(array $change): void {
         global $DB;
         $request = $this->generator->create_request([]);
@@ -195,5 +196,35 @@ final class approvers_test extends \advanced_testcase {
         $this->assertArrayHasKey($this->generator->role('teacher'), stages::menu());
         $this->assertArrayHasKey($student, stages::menu([$student]));
         $this->assertSame(get_string('rolemissing', 'tool_certledger'), stages::name(999999));
+    }
+
+    /**
+     * A group that exists only for messages does not separate a course, so sharing one opens nothing.
+     */
+    public function test_messaging_group(): void {
+        $dg = $this->getDataGenerator();
+        $course = $dg->create_course(['groupmode' => SEPARATEGROUPS]);
+        $role = $this->generator->role('teacher');
+        $templateid = $this->generator->create_template(['courses' => [$course->id], 'stages' => [$role]]);
+        $teacher = $dg->create_and_enrol($course, 'teacher');
+        $student = $dg->create_and_enrol($course, 'student');
+        $request = $this->generator->create_request(['templateid' => $templateid, 'userid' => $student->id]);
+
+        $chat = $dg->create_group(['courseid' => $course->id, 'participation' => 0, 'enablemessaging' => 1]);
+        $secret = $dg->create_group(['courseid' => $course->id, 'visibility' => GROUPS_VISIBILITY_NONE, 'participation' => 0]);
+        foreach ([$chat, $secret] as $group) {
+            groups_add_member($group, $teacher);
+            groups_add_member($group, $student);
+        }
+        $this->assert_can_sign(false, $request, $teacher);
+        $this->assertFalse(approvers::exist($request, progress::of($request)));
+        $this->assertFalse(approvers::can_view($request, (int) $teacher->id));
+
+        $class = $dg->create_group(['courseid' => $course->id]);
+        groups_add_member($class, $teacher);
+        groups_add_member($class, $student);
+        $this->assert_can_sign(true, $request, $teacher);
+        groups_remove_member($class, $student);
+        $this->assert_can_sign(false, $request, $teacher);
     }
 }
