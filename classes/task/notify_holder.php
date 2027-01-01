@@ -24,7 +24,7 @@ use tool_certledger\local\vault;
  * Tells someone the result of the review of an external credential. Runs as this person, so in their language.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -26,7 +26,7 @@ use tool_certledger\local\program;
  * The program gets the data on its input and writes the signature (SHA-256 with RSA PKCS #1 v1.5, or ECDSA in DER) to its output.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

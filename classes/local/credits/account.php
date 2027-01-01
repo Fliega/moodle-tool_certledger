@@ -24,7 +24,7 @@ use tool_certledger\local\ledger;
  * Credits of learners by year. They count in the year of issue, also after expiry, but not after a revocation.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -25,7 +25,7 @@ use tool_certledger\local\pades\der_node;
  * A key pair of the site. The private part is encrypted, and gone once the key is no longer in use.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

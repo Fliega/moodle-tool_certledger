@@ -34,7 +34,7 @@ use tool_certledger\local\tenant\quota;
  * template, whichever way that one is issued. If the template has courses, both are needed: payment and completion.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

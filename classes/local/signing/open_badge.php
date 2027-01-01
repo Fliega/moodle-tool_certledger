@@ -28,7 +28,7 @@ use tool_certledger\local\verifier;
  * A credential as Open Badge 3.0. It contains the name of the recipient, so it is made on request and not stored.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

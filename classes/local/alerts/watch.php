@@ -35,7 +35,7 @@ use tool_certledger\local\wallet\wallet_exception;
  * Looks for things that staff should know.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -101,6 +101,8 @@ class watch {
         $first = (int) $DB->get_field_select(chain::TABLE, 'MIN(timecreated)', 'seq > ?', [$checked]);
         [$insql, $params] = $DB->get_in_or_equal(self::ACTIONS, SQL_PARAMS_NAMED);
         $select = "actorid > 0 AND timecreated > :start AND action {$insql}";
+        // An hour can have begun before the last check. Without its first part, somebody who spreads the work over two checks
+        // would never reach the limit.
         $params['start'] = $first - HOURSECS;
         $entries = $DB->get_recordset_select(chain::TABLE, $select, $params, 'timecreated, seq');
         $times = [];

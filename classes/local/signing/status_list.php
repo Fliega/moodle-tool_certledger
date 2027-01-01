@@ -28,7 +28,7 @@ use tool_certledger\local\ledger;
  * the list does not show who it is about, and the site does not learn which credential is being checked.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

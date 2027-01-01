@@ -69,13 +69,13 @@ The [full list](docs/reference.md#known-limitations) is in the reference.
 ## Quality
 
 <details>
-<summary>416 unit tests, and five kinds of tampering in the database, all found. Not tried with real wallet, payment or print accounts.</summary>
+<summary>420 unit tests, and five kinds of tampering in the database, all found. Not tried with real wallet, payment or print accounts.</summary>
 
 <br>
 
-| What | How much (version 1.0.5; the rows marked * were measured with 1.0.4) |
+| What | How much (version 1.0.6; the rows marked * were measured with 1.0.4) |
 |---|---|
-| Unit tests | 416 tests with 3,627 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Unit tests | 420 tests with 3,652 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
 | Browser tests | 36 scenarios with 709 steps in Chrome, Moodle 4.5 and 5.3 |
 | JavaScript tests | 21 tests of the editor for certificates |
 | Tampering * | changed expiry, status, recipient and ledger entry, and a deleted file: all found |

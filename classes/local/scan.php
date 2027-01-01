@@ -24,7 +24,7 @@ use tool_certledger\local\pades\signature;
  * Compares a PDF file with the ledger and checks its signatures. The file can come from anyone and is not stored.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -157,6 +157,8 @@ class scan {
             $end += strlen('%%EOF');
             hash_update($context, substr($pdf, $done, $end - $done));
             $done = $end;
+            // Some programs end a file with a line break and some do not, so each ending that fits is a possible original.
+            // With hash_copy(), the file is not read from the start for each of them.
             foreach (['', "\n", "\r", "\r\n"] as $newline) {
                 if (substr($pdf, $end, strlen($newline)) === $newline) {
                     $version = hash_copy($context);

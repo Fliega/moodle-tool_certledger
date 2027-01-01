@@ -29,7 +29,7 @@ use tool_certledger\local\verifier;
  * Name and dates are those of the day of issue, logo and colour those of the tenant as it is now.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

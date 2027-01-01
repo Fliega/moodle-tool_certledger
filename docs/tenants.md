@@ -32,6 +32,11 @@ If Moodle is in a subfolder, add the folder before `$request_uri`. The address i
 site. When the tenant is saved, the site opens `/admin/tool/certledger/issuer.php` at the domain and accepts it only if
 that leads back to the site.
 
+The server also has to trust the certificate of the domain and of the site. This is not the case with a self-signed
+certificate, or if the web server leaves out the certificates in between. For a certificate authority of your own, or a
+test site, set `curl.cainfo` in the `php.ini` of the web server to a file that holds the usual authorities and yours.
+Visitors without this authority still get a warning.
+
 PDF files never change. If the redirect stops working, the QR codes in them stop working too, and whoever owns the
 domain decides where they lead. Keep the domain for as long as the credentials matter.
 

@@ -28,7 +28,7 @@ require_once($CFG->libdir . '/filelib.php');
  * The domain of a tenant. Its web server only has to redirect to this site, as Moodle itself answers at one address only.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -72,6 +72,9 @@ class domain {
             'CURLOPT_MAXREDIRS' => 5,
             'CURLOPT_CONNECTTIMEOUT' => self::TIMEOUT,
             'CURLOPT_TIMEOUT' => self::TIMEOUT,
+            // Moodle does not check certificates by itself. Somebody who scans the QR code would get a warning of the browser.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
         ]);
         $document = $curl->get_errno() ? null : json_decode((string) $answer, true);
         return is_array($document) && ($document['id'] ?? null) === issuer::id();

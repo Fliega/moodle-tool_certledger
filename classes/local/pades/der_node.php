@@ -22,7 +22,7 @@ namespace tool_certledger\local\pades;
  * Reads ASN.1 structures in DER. The data can come from anyone.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

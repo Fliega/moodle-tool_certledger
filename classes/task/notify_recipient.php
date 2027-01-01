@@ -25,7 +25,7 @@ use tool_certledger\local\lifecycle\renewal;
  * Tells a recipient that something has happened to a credential, or is about to. Runs as the recipient, so in their language.
  *
  * @package    tool_certledger
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
